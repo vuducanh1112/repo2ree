@@ -56,6 +56,8 @@ def author_seal_and_review(
         assert run.status == "succeeded", f"experiment {experiment.name} ended {run.status}\n{author.logs(ree_id, run)}"
     sealing = author.seal(ree_id, experiment_environment_included=False)
     assert sealing.status == "succeeded", f"seal ended {sealing.status}\n{author.logs(ree_id, sealing)}"
+    signed = author.sign(ree_id)
+    assert signed.status == "succeeded", f"signing ended {signed.status}\n{author.logs(ree_id, signed)}"
     sealed = author.archive(ree_id, "sealed")
 
     reviewed = new_reviewer_ree(f"{name}-review")
@@ -85,5 +87,9 @@ def author_seal_and_review(
             f"review experiment {experiment.name} ended {run.status}\n{reviewer.logs(reviewed, run)}"
         )
 
+    signed_review = reviewer.sign_review(reviewed, review.review_id)
+    assert signed_review.status == "succeeded", f"signing the review ended {signed_review.status}\n" + reviewer.logs(
+        reviewed, signed_review
+    )
     comparisons = reviewer.review(reviewed, review.review_id).experiment_comparisons
     return Reviewed({comparison.experiment_name: comparison for comparison in comparisons}, lfs_files)

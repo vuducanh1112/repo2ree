@@ -68,7 +68,7 @@ test-e2e-environment name: (_load-environment name)
 [group('E2E tests')]
 [metadata("runs", "testbed/suites/slurm")]
 test-e2e-slurm jobs=E2E_JOBS *select: (_load-environment "slurm")
-    python -m repo2ree_testbed e2e --script {{ quote(ROOT + "/testbed/suites/slurm/run_slurm_suite.py") }} --tier e2e-slurm --environment slurm --per-test --exit-on tests --jobs {{ quote(jobs) }} {{ if select != "" { "--select " + quote(select) } else { "" } }}
+    python -m repo2ree_testbed e2e --script {{ quote(ROOT + "/testbed/suites/slurm/run_slurm_suite.py") }} --tier e2e-slurm --environment slurm --per-test --exit-on tests --sigstore --jobs {{ quote(jobs) }} {{ if select != "" { "--select " + quote(select) } else { "" } }}
 
 # Run seeded random author sessions with faults between steps, not gated: each seed on a fresh stack, replayable.
 [group('E2E tests')]
@@ -143,7 +143,7 @@ _author-example-bundle: (_tier-showcase-cli "1" "test_the_example_ree_is_sealed_
 [group('E2E tests')]
 [metadata("runs", "testbed/suites/real_world")]
 test-showcase-real-world jobs="1" *select: (_load-environment "docker") (_load-environment "slurm")
-    python -m repo2ree_testbed e2e --script {{ quote(ROOT + "/testbed/suites/real_world/run_real_world_showcase.py") }} --tier showcase-real-world --per-test --exit-on tests --no-control-plane --machines 2 --jobs {{ quote(jobs) }} {{ if select != "" { "--select " + quote(select) } else { "" } }}
+    python -m repo2ree_testbed e2e --script {{ quote(ROOT + "/testbed/suites/real_world/run_real_world_showcase.py") }} --tier showcase-real-world --per-test --exit-on tests --no-control-plane --machines 2 --sigstore --jobs {{ quote(jobs) }} {{ if select != "" { "--select " + quote(select) } else { "" } }}
 
 # Build and load the image of each machine an API showcase runs on.
 [private]
