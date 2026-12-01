@@ -1840,6 +1840,30 @@
           ],
           "default": null,
           "title": "Corresponding Author Identifier"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
         }
       },
       "title": "ReeCatalogMetadata",

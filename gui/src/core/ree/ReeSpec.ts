@@ -79,6 +79,8 @@ export interface ReeCatalogMetadata {
   keywords: string[];
   contributors: ReeContributor[];
   correspondingAuthorIdentifier: string | null;
+  license: string | null;
+  doi: string | null;
 }
 
 export interface Hbom {
@@ -111,6 +113,8 @@ export function createEmptyReeCatalogMetadata(): ReeCatalogMetadata {
     keywords: [],
     contributors: [],
     correspondingAuthorIdentifier: null,
+    license: null,
+    doi: null,
   };
 }
 

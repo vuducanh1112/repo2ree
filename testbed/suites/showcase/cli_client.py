@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -20,6 +21,8 @@ from repo2ree_testbed.api_models import (
     Audit,
     Cpu,
     DefinitionPatch,
+    Deposit,
+    DoiReservation,
     HardwarePatch,
     InferenceReport,
     InferenceResult,
@@ -36,10 +39,14 @@ from repo2ree_testbed.cli_machine import Done, Machine, keep_histories
 from repo2ree_testbed.cli_session import LOG_LINES, CliCommand, append, kept_result, kept_stdin, session_file
 from repo2ree_testbed.run_watch import INSTANT_RUN, RunWatch
 from repo2ree_testbed.showcases import Experiment, Project
+from repo2ree_testbed.stack.dataverse import local_dataverse
 from repo2ree_testbed.stack.environments import (
     MACHINE_VARIABLE,
 )
 from repo2ree_testbed.stack.sigstore import local_sigstore
+
+LICENSE = "CC-BY-4.0"
+CONTRIBUTOR = "repo2ree testbed"
 
 BUILD_SCRIPT = "ree-scripts/build_experiment_environment.sh"
 LAUNCH_SCRIPT = "ree-scripts/launch.sh"
@@ -207,6 +214,53 @@ class CliClient:
     def declare_catalog(self, ree_id: str, *, version: str, description: str) -> None:
         self._outputs(ree_id, "patch-ree-definition", "--version", version, "--description", description)
 
+    def declare_publication(self, ree_id: str, *, description: str) -> None:
+        self._outputs(
+            ree_id,
+            "patch-ree-definition",
+            "--description",
+            description,
+            "--license",
+            LICENSE,
+            "--contributor",
+            CONTRIBUTOR,
+        )
+
+    def reserve_doi(self, ree_id: str) -> DoiReservation:
+        return DoiReservation.model_validate(self._outputs(ree_id, "reserve-doi", *self._to_dataverse(ree_id)))
+
+    def deposit(self, ree_id: str, *, publish: bool) -> Deposit:
+        published = ("--publish",) if publish else ()
+        return Deposit.model_validate(self._outputs(ree_id, "deposit", *self._to_dataverse(ree_id), *published))
+
+    def _published(self, ree_id: str, reserved: DoiReservation) -> bytes:
+        deposit = self.deposit(ree_id, publish=True)
+        seal = self.ree(ree_id).seal
+        assert seal is not None
+        assert (deposit.doi, deposit.link, deposit.state) == (reserved.doi, "declared", "published")
+        assert deposit.ree_digest == seal.ree_digest
+        dataverse = local_dataverse()
+        assert f"ree_digest: {seal.ree_digest}" in str(dataverse.record(deposit.doi)), "the record names the REE"
+        archived = dataverse.download(deposit.doi, deposit.file_name)
+        assert hashlib.md5(archived, usedforsecurity=False).hexdigest() == deposit.md5
+        return archived
+
+    def _to_dataverse(self, ree_id: str) -> tuple[str, ...]:
+        local = local_dataverse()
+        token = self._staged(ree_id, local.token.encode(), "dataverse-token")
+        return (
+            "--to",
+            "dataverse",
+            "--server",
+            local.server,
+            "--token-file",
+            token,
+            "--collection",
+            local.collection,
+            "--contact-email",
+            local.contact_email,
+        )
+
     def declare_cpu(self, ree_id: str, model: str, cpu: Cpu) -> None:
         patch = DefinitionPatch(hbom=HardwarePatch(cpus={model: cpu})).model_dump(exclude_none=True)
         self._outputs(ree_id, "patch-ree-definition", stdin=json.dumps(patch).encode())
@@ -356,14 +410,22 @@ class CliClient:
     def reproduced(self, new_ree: NewRee, fixture: Project) -> Reproduction:
         author = new_ree("review-author")
         self.author(author, fixture)
+        self.declare_publication(author, description=f"repo2ree's {fixture.name} showcase: {fixture.experiment}")
+        reserved = self.reserve_doi(author)
+        assert self.ree(author).subject.definition.catalog.doi == reserved.doi, "the REE declares the DOI it reserved"
         sealed = self.seal(author, watch=fixture.watch)
         assert sealed.status == "succeeded", self.logs(author, sealed)
         signed = self.sign(author)
         assert signed.status == "succeeded", self.logs(author, signed)
-        archive = self.archive(author, "review-baseline")
+        self.archive(author, "review-baseline")
+        archived = self._published(author, reserved)
 
         reviewer = new_ree("reviewer")
-        self.load(reviewer, archive.read_bytes())
+        self.load(reviewer, archived)
+        assert self.ree(reviewer).seal == self.ree(author).seal, (
+            "the REE the reviewer fetched by its DOI is the sealed one"
+        )
+        assert self.ree(reviewer).subject.definition.catalog.doi == reserved.doi
 
         source = self.review_acquire_source(reviewer, "auto", watch=fixture.watch)
         assert source.status == "succeeded", self.logs(reviewer, source)

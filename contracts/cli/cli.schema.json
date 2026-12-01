@@ -415,6 +415,90 @@
     },
     {
       "words": [
+        "deposit"
+      ],
+      "summary": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.",
+      "help": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.\n\nThe bundle goes in the draft of the DOI the REE declares (see reserve-doi), or of --doi, or in a new draft. The record names the REE by\nits seal's digest, and the archive's checksum of the bundle must be the one sent. Nothing in the REE changes. Publishing\ncannot be undone.",
+      "runs": false,
+      "operations": [],
+      "params": [
+        {
+          "name": "--to",
+          "kind": "option",
+          "required": true,
+          "multiple": false,
+          "help": "The archive.",
+          "choices": [
+            "zenodo",
+            "dataverse"
+          ]
+        },
+        {
+          "name": "--server",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The archive's address: a Dataverse installation's, or Zenodo's sandbox. Zenodo's own by default.",
+          "type": "text"
+        },
+        {
+          "name": "--token-file",
+          "kind": "option",
+          "required": true,
+          "multiple": false,
+          "help": "A file holding the archive's API token, which ree never writes down.",
+          "type": "file"
+        },
+        {
+          "name": "--collection",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The Dataverse collection the dataset goes in.",
+          "type": "text"
+        },
+        {
+          "name": "--contact-email",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "Who a Dataverse dataset names to contact.",
+          "type": "text"
+        },
+        {
+          "name": "--subject",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "A Dataverse dataset's subject.",
+          "type": "text"
+        },
+        {
+          "name": "--doi",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "Deposit in the draft this DOI names, one a deposit opened before.",
+          "type": "text"
+        },
+        {
+          "name": "--publish",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "Publish the record once it holds the bundle.",
+          "flag": true,
+          "default": false
+        }
+      ],
+      "stdin": null,
+      "stdout": "result",
+      "outputs": {
+        "$ref": "#/$defs/Deposit"
+      }
+    },
+    {
+      "words": [
         "edit"
       ],
       "summary": "Edit one of the REE's scripts, SCRIPT as KIND[:EXPERIMENT], in $VISUAL or $EDITOR, and write it.",
@@ -697,6 +781,30 @@
           "type": "text"
         },
         {
+          "name": "--license",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The license the REE is published under, as an SPDX identifier (CC-BY-4.0).",
+          "type": "text"
+        },
+        {
+          "name": "--doi",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The DOI the REE is published under, as 10.<registrant>/<suffix>: see reserve-doi.",
+          "type": "text"
+        },
+        {
+          "name": "--contributor",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "A contributor, as NAME or NAME <ORCID>; repeated, and together they replace the catalog's.",
+          "type": "text"
+        },
+        {
           "name": "--artifact-path",
           "kind": "option",
           "required": false,
@@ -779,6 +887,75 @@
       "stdout": "result",
       "outputs": {
         "$ref": "#/$defs/NoOutputs"
+      }
+    },
+    {
+      "words": [
+        "reserve-doi"
+      ],
+      "summary": "Reserve a DOI for the REE in an archive's new draft, and declare it in the REE's catalog.",
+      "help": "Reserve a DOI for the REE in an archive's new draft, and declare it in the REE's catalog.\n\nOnly a draft REE reserves one: the seal then covers the DOI, and the signature vouches for it. `ree deposit` later puts the sealed\nREE's bundle in that draft. The DOI resolves once the archive publishes the record.",
+      "runs": true,
+      "operations": [
+        "patch_ree_definition"
+      ],
+      "params": [
+        {
+          "name": "--to",
+          "kind": "option",
+          "required": true,
+          "multiple": false,
+          "help": "The archive.",
+          "choices": [
+            "zenodo",
+            "dataverse"
+          ]
+        },
+        {
+          "name": "--server",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The archive's address: a Dataverse installation's, or Zenodo's sandbox. Zenodo's own by default.",
+          "type": "text"
+        },
+        {
+          "name": "--token-file",
+          "kind": "option",
+          "required": true,
+          "multiple": false,
+          "help": "A file holding the archive's API token, which ree never writes down.",
+          "type": "file"
+        },
+        {
+          "name": "--collection",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The Dataverse collection the dataset goes in.",
+          "type": "text"
+        },
+        {
+          "name": "--contact-email",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "Who a Dataverse dataset names to contact.",
+          "type": "text"
+        },
+        {
+          "name": "--subject",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "A Dataverse dataset's subject.",
+          "type": "text"
+        }
+      ],
+      "stdin": null,
+      "stdout": "result",
+      "outputs": {
+        "$ref": "#/$defs/DoiReservation"
       }
     },
     {
@@ -3262,6 +3439,81 @@
       "title": "DecisionTrace",
       "type": "object"
     },
+    "Deposit": {
+      "additionalProperties": false,
+      "properties": {
+        "archive": {
+          "enum": [
+            "zenodo",
+            "dataverse"
+          ],
+          "title": "Archive",
+          "type": "string"
+        },
+        "doi": {
+          "title": "Doi",
+          "type": "string"
+        },
+        "record_url": {
+          "minLength": 1,
+          "title": "Record Url",
+          "type": "string"
+        },
+        "ree_digest": {
+          "title": "Ree Digest",
+          "type": "string"
+        },
+        "link": {
+          "enum": [
+            "declared",
+            "archive_only"
+          ],
+          "title": "Link",
+          "type": "string"
+        },
+        "file_name": {
+          "minLength": 1,
+          "title": "File Name",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        },
+        "md5": {
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Md5",
+          "type": "string"
+        },
+        "uploaded": {
+          "title": "Uploaded",
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "draft",
+            "published"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "archive",
+        "doi",
+        "record_url",
+        "ree_digest",
+        "link",
+        "file_name",
+        "size",
+        "md5",
+        "uploaded",
+        "state"
+      ],
+      "title": "Deposit",
+      "type": "object"
+    },
     "DockerExperimentEnvironmentContract": {
       "additionalProperties": false,
       "properties": {
@@ -3376,6 +3628,35 @@
         "digest"
       ],
       "title": "DockerfileBinding",
+      "type": "object"
+    },
+    "DoiReservation": {
+      "additionalProperties": false,
+      "properties": {
+        "archive": {
+          "enum": [
+            "zenodo",
+            "dataverse"
+          ],
+          "title": "Archive",
+          "type": "string"
+        },
+        "doi": {
+          "title": "Doi",
+          "type": "string"
+        },
+        "record_url": {
+          "minLength": 1,
+          "title": "Record Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "archive",
+        "doi",
+        "record_url"
+      ],
+      "title": "DoiReservation",
       "type": "object"
     },
     "DriftedFile": {
@@ -6341,6 +6622,30 @@
           ],
           "default": null,
           "title": "Corresponding Author Identifier"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
         }
       },
       "title": "ReeCatalogMetadata",

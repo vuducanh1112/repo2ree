@@ -79,6 +79,28 @@ class Swhid(StringValue):
         return value
 
 
+_DOI = re.compile(r"^10\.\d{4,9}/\S+$")
+
+
+class Doi(StringValue):
+    @classmethod
+    def validate(cls, value: str) -> str:
+        if not _DOI.match(value):
+            raise ValueError(f"a DOI is its bare name, 10.<registrant>/<suffix>, with no resolver in front: {value!r}")
+        return value
+
+
+_SPDX_LICENSE_ID = re.compile(r"^(?:LicenseRef-)?[A-Za-z0-9][A-Za-z0-9.+-]*$")
+
+
+class SpdxLicenseId(StringValue):
+    @classmethod
+    def validate(cls, value: str) -> str:
+        if not _SPDX_LICENSE_ID.match(value):
+            raise ValueError(f"a license is one SPDX license identifier, such as CC-BY-4.0 or MIT: {value!r}")
+        return value
+
+
 _LAUNCH_OPTION = re.compile(r"^[^\s'\"`$\\;|&<>(){}]+$")
 
 
@@ -93,6 +115,7 @@ class LaunchOption(StringValue):
 __all__ = [
     "ArtifactPath",
     "Digest",
+    "Doi",
     "ExperimentEnvironmentPath",
     "GitRevision",
     "LaunchOption",
@@ -103,6 +126,7 @@ __all__ = [
     "ScriptPath",
     "SourceHistory",
     "SourceType",
+    "SpdxLicenseId",
     "Swhid",
     "UtcInstant",
     "WorkspacePath",

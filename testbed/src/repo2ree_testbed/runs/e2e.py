@@ -14,6 +14,7 @@ from repo2ree_testbed.runs.prune import prune
 from repo2ree_testbed.runs.schedule import PerTest, Schedule, SuiteRun, WholeSuite
 from repo2ree_testbed.showcases import gui_machines
 from repo2ree_testbed.stack.clients import Client, Playwright, Script
+from repo2ree_testbed.stack.dataverse import DataverseStack
 from repo2ree_testbed.stack.environments import ENVIRONMENTS
 from repo2ree_testbed.stack.services import Deployment
 from repo2ree_testbed.stack.sigstore import SigstoreStack
@@ -28,6 +29,7 @@ class Invocation:
     schedule: Schedule
     exit_on: ExitOn = "tests"
     sigstore: bool = False
+    dataverse: bool = False
 
 
 class Tee(io.TextIOBase):
@@ -95,6 +97,11 @@ def parse(argv: list[str] | None = None) -> Invocation:
         action="store_true",
         help="start a Sigstore of the run's own on the machines' network, for its tests to sign with",
     )
+    parser.add_argument(
+        "--dataverse",
+        action="store_true",
+        help="start a Dataverse of the run's own on the machines' network, for its tests to deposit REEs in",
+    )
     parser.add_argument("--state-root", type=Path, default=ROOT / "test-artifacts/state")
     parser.add_argument("--cli-bundle", type=Path, default=ROOT / "dist/bundles/cli")
     parser.add_argument("--tools-bundle", type=Path, default=ROOT / "dist/bundles/tools")
@@ -137,7 +144,7 @@ def parse(argv: list[str] | None = None) -> Invocation:
         machines=args.machines,
     )
     schedule = PerTest(args.jobs, select) if args.per_test else WholeSuite()
-    return Invocation(deployment, client, schedule, args.exit_on, sigstore=args.sigstore)
+    return Invocation(deployment, client, schedule, args.exit_on, sigstore=args.sigstore, dataverse=args.dataverse)
 
 
 def exit_status(status: int, exit_on: ExitOn, completed: bool) -> int:
@@ -160,9 +167,12 @@ def main(argv: list[str] | None = None) -> int:
     log = (run.root / "tier.log").open("a", encoding="utf-8", buffering=1)
     sys.stdout, sys.stderr = Tee(sys.stdout, log), Tee(sys.stderr, log)
     sigstore = SigstoreStack(run.root / "sigstore", run.root / "sigstore.log") if invocation.sigstore else None
+    dataverse = DataverseStack(run.root / "dataverse", run.root / "dataverse.log") if invocation.dataverse else None
     try:
         if sigstore is not None:
             run.deployment = replace(run.deployment, sigstore=sigstore.start())
+        if dataverse is not None:
+            run.deployment = replace(run.deployment, dataverse=dataverse.start())
         return exit_status(run.run(), invocation.exit_on, run.completed)
     except KeyboardInterrupt:
         return 130
@@ -173,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
         run.stop()
         if sigstore is not None:
             sigstore.stop()
+        if dataverse is not None:
+            dataverse.stop()
         sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
         log.close()
 

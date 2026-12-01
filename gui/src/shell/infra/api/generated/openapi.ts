@@ -3045,6 +3045,10 @@ export interface components {
             contributors: components["schemas"]["Contributor"][];
             /** Corresponding Author Identifier */
             corresponding_author_identifier?: string | null;
+            /** License */
+            license?: string | null;
+            /** Doi */
+            doi?: string | null;
         };
         /** ReeCreatePayload */
         ReeCreatePayload: {

@@ -157,6 +157,27 @@ class Receipts(_Response):
 class Catalog(_Response):
     version: str = ""
     description: str = ""
+    license: str | None = None
+    doi: str | None = None
+
+
+class DoiReservation(_Response):
+    archive: str
+    doi: str
+    record_url: str
+
+
+class Deposit(_Response):
+    archive: str
+    doi: str
+    record_url: str
+    ree_digest: str
+    link: Literal["declared", "archive_only"]
+    file_name: str
+    size: int
+    md5: str
+    uploaded: bool
+    state: Literal["draft", "published"]
 
 
 class Cpu(_Response):

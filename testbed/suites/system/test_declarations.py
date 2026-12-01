@@ -17,6 +17,7 @@ CATALOG: dict[str, Any] = {
     "keywords": ["greeting"],
     "contributors": [contributor("https://orcid.org/0000-0000-0000-0001", "Ada")],
     "corresponding_author_identifier": "https://orcid.org/0000-0000-0000-0001",
+    "license": "CC-BY-4.0",
 }
 CHANGED: dict[str, Any] = {
     "description": "Prints a friendlier greeting",
@@ -25,6 +26,7 @@ CHANGED: dict[str, Any] = {
     "keywords": ["greeting", "example"],
     "contributors": [contributor("https://orcid.org/0000-0000-0000-0002", "Grace")],
     "corresponding_author_identifier": "https://orcid.org/0000-0000-0000-0002",
+    "license": "MIT",
 }
 CLEARED: dict[str, Any] = {
     "description": "",
@@ -33,6 +35,7 @@ CLEARED: dict[str, Any] = {
     "keywords": [],
     "contributors": [],
     "corresponding_author_identifier": None,
+    "license": None,
 }
 HARDWARE = {"cpus": {"Any x86-64": {"vendor": "any", "quantity": 1}}}
 
@@ -49,6 +52,7 @@ def test_the_catalog_is_set_changed_and_cleared_but_the_source_is_not_patched(
     for catalog in (CATALOG, CHANGED, CLEARED):
         api.patch(ree_id, {"catalog": catalog})
         assert {key: definition(api, ree_id)["catalog"][key] for key in catalog} == catalog
+    assert api.patch(ree_id, {"catalog": {**CATALOG, "license": "CC BY 4.0"}}, expect=None).status_code >= 400
     api.patch(ree_id, {"name": "renamed"})
     assert definition(api, ree_id)["name"] == "renamed"
     for blank in ("", "  "):

@@ -9,11 +9,13 @@ from repo2ree_ree.hbom import HBOM
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
     Digest,
+    Doi,
     ExperimentEnvironmentPath,
     OverlayPath,
     ReePath,
     SourceHistory,
     SourceType,
+    SpdxLicenseId,
     UtcInstant,
     WorkspacePath,
 )
@@ -66,6 +68,8 @@ class ReeCatalogMetadata(_DomainModel):
     keywords: tuple[str, ...] = ()
     contributors: tuple[Contributor, ...] = ()
     corresponding_author_identifier: str | None = None
+    license: SpdxLicenseId | None = None
+    doi: Doi | None = None
 
 
 class SourceDefinition(_DomainModel):

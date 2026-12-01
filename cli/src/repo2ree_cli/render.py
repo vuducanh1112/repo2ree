@@ -23,6 +23,7 @@ from repo2ree_protocol.outputs import (
     SignOutputs,
     SignReviewOutputs,
 )
+from repo2ree_ree.deposit import Deposit, DoiReservation
 from repo2ree_ree.hbom import HBOM
 from repo2ree_ree.receipt import ReceiptEnvelope
 from repo2ree_ree.reproducibility import ReproducibilityReport, SbomCrossCheckSummary, Severity
@@ -423,3 +424,30 @@ def _word(value: Any) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
     return str(value)
+
+
+def reservation(reserved: DoiReservation) -> str:
+    return "\n".join(
+        (
+            f"reserved {reserved.doi} in {reserved.archive}, and the REE declares it",
+            f"  draft  {reserved.record_url}",
+            "  seal and sign the REE, then `ree deposit` puts its bundle in this draft",
+        )
+    )
+
+
+def deposit(deposited: Deposit) -> str:
+    link = (
+        "the sealed REE declares this DOI"
+        if deposited.link == "declared"
+        else "only the record names the REE, by its digest"
+    )
+    held = "uploaded" if deposited.uploaded else "held already"
+    return "\n".join(
+        (
+            f"{deposited.state} {deposited.doi} in {deposited.archive}",
+            f"  record  {deposited.record_url}",
+            f"  bundle  {deposited.file_name}, {_size(deposited.size)}, MD5 {deposited.md5} ({held})",
+            f"  REE     {deposited.ree_digest}: {link}",
+        )
+    )

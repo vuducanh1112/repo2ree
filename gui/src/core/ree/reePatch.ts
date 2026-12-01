@@ -32,6 +32,8 @@ function serializeCatalogMetadata(metadata: ReeCatalogMetadata): Record<string, 
       affiliation_identifier: contributor.affiliationIdentifier,
     })),
     corresponding_author_identifier: metadata.correspondingAuthorIdentifier,
+    license: metadata.license,
+    doi: metadata.doi,
   };
 }
 

@@ -75,6 +75,8 @@ describe("toReePatchFromSlices", () => {
         keywords: ["reproducibility"],
         contributors: [],
         corresponding_author_identifier: null,
+        license: null,
+        doi: null,
       },
       experiment_environment: { artifact_path: "runtime.tar.gz" },
       experiments: [

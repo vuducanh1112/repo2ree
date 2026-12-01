@@ -22,6 +22,7 @@ from repo2ree_testbed.faults import FAULTS_URL
 from repo2ree_testbed.python_coverage import CoverageRoot, render
 from repo2ree_testbed.records import DossierManifest, read
 from repo2ree_testbed.stack.clients import Client, Launch, Started
+from repo2ree_testbed.stack.dataverse import DATAVERSE_VARIABLE
 from repo2ree_testbed.stack.environments import (
     DNS_VARIABLE,
     MACHINE_CONTAINERS_VARIABLE,
@@ -139,6 +140,7 @@ class E2EStack:
             "E2E_KEPT_JOURNAL_DIR": str(layout.kept_journals),
             "E2E_TEST_DIR": str(layout.directory),
             **({SIGSTORE_VARIABLE: str(deployment.sigstore)} if deployment.sigstore else {}),
+            **({DATAVERSE_VARIABLE: str(deployment.dataverse)} if deployment.dataverse else {}),
         }
         self.coverage_dir = run_dir() / "python/coverage/data" / deployment.tier
         self.coverage_file = self.coverage_dir / ".coverage"

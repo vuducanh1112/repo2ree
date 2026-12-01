@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:3af7338e5b1e77546539d105e2f506330a5c9ebeec49e5269bee0faeb2e0ef9e",
+    "ree_digest": "sha256:353309eb2ea7ae96ea0256e9b980fad041d0212b1748ff055253e69b184300c5",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -40,6 +40,8 @@
           }
         ],
         "corresponding_author_identifier": "https://orcid.org/0000-0002-1825-0097",
+        "license": "CC-BY-4.0",
+        "doi": "10.5281/zenodo.1234567",
         "description": "An REE that sets every field the v1 format declares.",
         "keywords": [
           "reproducibility",

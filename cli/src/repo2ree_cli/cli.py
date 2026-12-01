@@ -19,6 +19,13 @@ from repo2ree_authoring.lint import CONTRACT_ONLY, lint_script
 from repo2ree_authoring.targets import resolve_target
 from repo2ree_authoring.templates import script_template_catalog
 from repo2ree_cli import render, signing
+from repo2ree_cli.archives import (
+    ArchiveError,
+    ArchiveTarget,
+    archive_client,
+    deposit_bundle,
+    reserve_doi,
+)
 from repo2ree_cli.models import (
     CancelRequested,
     Initialized,
@@ -51,6 +58,7 @@ from repo2ree_protocol.command import (
     AcquireSourceCommand,
     Command,
     LoadReeBundleCommand,
+    PatchReeDefinitionArgs,
     PatchReeDefinitionCommand,
     ReviewAcquireSourceArgs,
     ReviewAcquireSourceCommand,
@@ -109,8 +117,11 @@ from repo2ree_protocol.queries import (
 )
 from repo2ree_protocol.result import ActionResult, FailureCategory
 from repo2ree_protocol.verbs import REVIEW, SUMMARIES, VERBS
+from repo2ree_ree.deposit import Archive, DoiReservation
+from repo2ree_ree.deposit import Deposit as DepositReport
 from repo2ree_ree.layout import REE_MANIFEST, SIGNATURES
-from repo2ree_ree.primitives import Digest
+from repo2ree_ree.model import Contributor
+from repo2ree_ree.primitives import Digest, Doi
 from repo2ree_ree.review import ReviewSet
 from repo2ree_ree.signature import PREDICATE_TYPES, REVIEW_PREDICATE_TYPE, SIGNATURE_SUFFIX, review_signature_path
 from repo2ree_ree.verification import SignatureVerifications, Signer, VerificationPolicy, VerifiedClaim
@@ -601,6 +612,13 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
     click.Option(["--description"], help="What the REE reproduces, in a sentence."),
     click.Option(["--website"], help="Where the work the REE reproduces is published."),
     click.Option(["--keyword", "keywords"], multiple=True, help="A keyword of the catalog entry; repeated."),
+    click.Option(["--license"], help="The license the REE is published under, as an SPDX identifier (CC-BY-4.0)."),
+    click.Option(["--doi"], help="The DOI the REE is published under, as 10.<registrant>/<suffix>: see reserve-doi."),
+    click.Option(
+        ["--contributor", "contributors"],
+        multiple=True,
+        help="A contributor, as NAME or NAME <ORCID>; repeated, and together they replace the catalog's.",
+    ),
     click.Option(["--artifact-path"], help="Where the build leaves the experiment environment, in the workspace."),
     click.Option(["--launch/--no-launch", "launch"], default=None, help="Run every script through launch.sh, or not."),
     click.Option(
@@ -615,12 +633,22 @@ _DEFINE_FIELDS = (
     "description",
     "website",
     "keywords",
+    "license",
+    "doi",
+    "contributors",
     "artifact_path",
     "launch",
     "experiment",
     "outputs",
     "remove_experiment",
 )
+
+
+def _contributor(given: str) -> Contributor:
+    found = re.fullmatch(r"\s*(.*?)\s*(?:<\s*([^<>]*?)\s*>)?\s*", given)
+    if found is None or not found.group(1):
+        raise click.BadParameter(f"a contributor is NAME or NAME <ORCID>: {given!r}", param_hint="--contributor")
+    return Contributor(name=found.group(1), identifier=found.group(2) or "")
 
 
 def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | None:
@@ -637,6 +665,9 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
         "description": params["description"],
         "website": params["website"],
         "keywords": list(params["keywords"]) or None,
+        "license": params["license"],
+        "doi": params["doi"],
+        "contributors": [_contributor(given).model_dump(mode="json") for given in params["contributors"]] or None,
     }
     if any(value is not None for value in catalog.values()):
         given = {key: value for key, value in catalog.items() if value is not None}
@@ -1251,6 +1282,159 @@ def verify_signatures_cmd(
         )
         finish(invocation, words, ActionResult.failed("validation", message, origin="executor", outputs=outputs))
     answer(invocation, words, report, render_with=lambda _outputs: render.verifications(report))
+
+
+_ARCHIVES: tuple[Archive, ...] = ("zenodo", "dataverse")
+_ARCHIVE_SERVERS: dict[Archive, str | None] = {"zenodo": "https://zenodo.org", "dataverse": None}
+
+
+def _archive_options(command: Callable[..., None]) -> Callable[..., None]:
+    options = (
+        click.option("--to", "archive", type=click.Choice(_ARCHIVES), required=True, help="The archive."),
+        click.option(
+            "--server",
+            default=None,
+            help="The archive's address: a Dataverse installation's, or Zenodo's sandbox. Zenodo's own by default.",
+        ),
+        click.option(
+            "--token-file",
+            type=click.Path(dir_okay=False, exists=True, path_type=Path),
+            required=True,
+            help="A file holding the archive's API token, which ree never writes down.",
+        ),
+        click.option("--collection", default=None, help="The Dataverse collection the dataset goes in."),
+        click.option("--contact-email", default=None, help="Who a Dataverse dataset names to contact."),
+        click.option("--subject", default="Other", show_default=True, help="A Dataverse dataset's subject."),
+    )
+    for option in reversed(options):
+        command = option(command)
+    return command
+
+
+def _archive_target(invocation: Invocation, words: str, params: dict[str, Any]) -> ArchiveTarget:
+    archive: Archive = params["archive"]
+    server = params["server"] or _ARCHIVE_SERVERS[archive]
+    if server is None:
+        refuse(invocation, words, "validation", f"a {archive} deposit names the --server it goes to")
+    token = cast(Path, params["token_file"]).read_text(encoding="utf-8").strip()
+    if not token:
+        refuse(invocation, words, "validation", f"{params['token_file']} holds no token")
+    return ArchiveTarget(
+        archive=archive,
+        server=server,
+        token=token,
+        collection=params["collection"],
+        contact_email=params["contact_email"],
+        subject=params["subject"],
+    )
+
+
+@cli.command(
+    "reserve-doi",
+    cls=ReeCommand,
+    words=("reserve-doi",),
+    outputs=DoiReservation,
+    runs=True,
+    operations=("patch_ree_definition",),
+    help=(
+        "Reserve a DOI for the REE in an archive's new draft, and declare it in the REE's catalog.\n\nOnly a draft "
+        "REE reserves one: the seal then covers the DOI, and the signature vouches for it. `ree deposit` later puts "
+        "the sealed\nREE's bundle in that draft. The DOI resolves once the archive publishes the record."
+    ),
+)
+@_archive_options
+def reserve_doi_cmd(**params: Any) -> None:
+    invocation = _invocation()
+    words = "reserve-doi"
+    layout = _layout_or_refuse(invocation, words)
+    ree = ReeDirectory(layout).read_ree()
+    if ree.seal is not None:
+        refuse(
+            invocation,
+            words,
+            "precondition",
+            "a sealed REE declares no more: `ree deposit` opens a draft of its own for it",
+        )
+    catalog = ree.subject.definition.catalog
+    if catalog.doi is not None:
+        refuse(invocation, words, "precondition", f"the REE declares the DOI {catalog.doi} already")
+    target = _archive_target(invocation, words, params)
+    try:
+        draft = reserve_doi(archive_client(target), ree.subject.definition)
+    except ArchiveError as exc:
+        refuse(invocation, words, exc.category, str(exc))
+    patch = {"catalog": catalog.model_dump(mode="json") | {"doi": str(draft.doi)}}
+    declared = invocation.run(
+        PatchReeDefinitionCommand(args=PatchReeDefinitionArgs(patch=patch, expected_version=str(revision_of(ree)))),
+        layout,
+    )
+    if declared.status != "succeeded":
+        failure = declared.failure
+        message = failure.message if failure else declared.status
+        finish(
+            invocation,
+            words,
+            ActionResult.failed(
+                failure.category if failure else "execution",
+                f"{target.archive} reserved {draft.doi} ({draft.record_url}), "
+                f"but the REE did not declare it: {message}",
+                origin="executor",
+            ),
+        )
+    reservation = DoiReservation(archive=target.archive, doi=draft.doi, record_url=draft.record_url)
+    answer(invocation, words, reservation, render_with=lambda _outputs: render.reservation(reservation))
+
+
+@cli.command(
+    "deposit",
+    cls=ReeCommand,
+    words=("deposit",),
+    outputs=DepositReport,
+    help=(
+        "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.\n\nThe bundle goes in the "
+        "draft of the DOI the REE declares (see reserve-doi), or of --doi, or in a new draft. The record names the "
+        "REE by\nits seal's digest, and the archive's checksum of the bundle must be the one sent. Nothing in the "
+        "REE changes. Publishing\ncannot be undone."
+    ),
+)
+@_archive_options
+@click.option("--doi", default=None, help="Deposit in the draft this DOI names, one a deposit opened before.")
+@click.option("--publish", is_flag=True, help="Publish the record once it holds the bundle.")
+def deposit_cmd(doi: str | None, publish: bool, **params: Any) -> None:
+    invocation = _invocation()
+    words = "deposit"
+    layout = _layout_or_refuse(invocation, words)
+    ree = ReeDirectory(layout).read_ree()
+    if ree.seal is None:
+        refuse(invocation, words, "precondition", "only a sealed REE is deposited: run `ree seal-ree` first")
+    if not any((layout.root / SIGNATURES).glob(f"*{SIGNATURE_SUFFIX}")):
+        refuse(invocation, words, "precondition", "only a signed REE is deposited: run `ree sign-ree` first")
+    try:
+        named = Doi(doi) if doi is not None else None
+    except ValueError as exc:
+        refuse(invocation, words, "validation", str(exc))
+    target = _archive_target(invocation, words, params)
+    sink = invocation.sink()
+    try:
+        with materialized_ree_download(layout) as bundle:
+            deposited = deposit_bundle(
+                archive_client(target),
+                target.archive,
+                ree,
+                bundle,
+                doi=named,
+                publish=publish,
+                say=lambda message: sink("system", "info", message),
+            )
+    except BundleRefusedError as exc:
+        finish(
+            invocation,
+            words,
+            ActionResult.failed("precondition", str(exc), origin="core", details={"code": "drift"}),
+        )
+    except ArchiveError as exc:
+        refuse(invocation, words, exc.category, str(exc))
+    answer(invocation, words, deposited, render_with=lambda _outputs: render.deposit(deposited))
 
 
 def _claim_named(name: str) -> VerifiedClaim | None:
