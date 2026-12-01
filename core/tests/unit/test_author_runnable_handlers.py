@@ -273,7 +273,7 @@ def test_experiment_success_captures_outputs_and_commits_named_receipt(
         layout.results_dir(_EXPERIMENT_NAME),
         ["outputs/result.txt"],
     )
-    assert not ran_in[0].exists()
+    assert ran_in[0].is_dir(), "the workspace of a run that succeeded is kept until the next step"
 
 
 @pytest.mark.parametrize(

@@ -9,11 +9,11 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.persistence.layout import ARTIFACTS_DIRNAME, ReeLayout
 from repo2ree_ree.model import Ree
 
-_SUFFIX = ".workspace"
+WORKSPACE_SUFFIX = ".workspace"
 
 
 def attempt_workspace(layout: ReeLayout, run_id: str) -> Path:
-    return layout.runs / f"{run_id}{_SUFFIX}"
+    return layout.runs / f"{run_id}{WORKSPACE_SUFFIX}"
 
 
 def environment_file(layout: ReeLayout, declared: str) -> Path:
@@ -22,7 +22,7 @@ def environment_file(layout: ReeLayout, declared: str) -> Path:
 
 def _clear(layout: ReeLayout) -> None:
     if layout.runs.is_dir():
-        for left in layout.runs.glob(f"*{_SUFFIX}"):
+        for left in layout.runs.glob(f"*{WORKSPACE_SUFFIX}"):
             shutil.rmtree(left, ignore_errors=True)
 
 
@@ -90,9 +90,5 @@ def keep_environment(layout: ReeLayout, workspace: Path, declared: str) -> Path 
         return None
     kept = environment_file(layout, declared)
     kept.parent.mkdir(parents=True, exist_ok=True)
-    produced.replace(kept)
+    shutil.copy2(produced, kept)
     return kept
-
-
-def discard(layout: ReeLayout, run_id: str) -> None:
-    shutil.rmtree(attempt_workspace(layout, run_id), ignore_errors=True)

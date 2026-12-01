@@ -92,6 +92,7 @@ def test_successful_build_commits_one_inline_receipt(
     assert receipt.artifact_path == "runtime.tar"
     assert receipt.produced_artifact_digest == digest_bytes(b"experiment_environment")
     assert layout.kept_environment("runtime.tar").read_bytes() == b"experiment_environment"
+    assert (layout.runs / "build-1.workspace" / "runtime.tar").read_bytes() == b"experiment_environment"
     assert not (layout.root / WORKSPACE_DIRNAME).exists()
     assert receipt.working_environment is not None
     assert receipt.working_environment.host.arch

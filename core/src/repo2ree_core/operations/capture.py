@@ -132,6 +132,11 @@ def capture_command(
                         staging.put_back(stage, record.scope, before, record.after_snapshot_id)
                     except (HistoryCaptureError, OSError, ValueError) as exc:
                         log("system", "error", f"Cannot put the REE's files as the attempt left them: {exc}")
+                try:
+                    for kept in staging.keep_workspaces(stage):
+                        log("system", "info", f"the attempt's workspace is kept at {kept} until the next step")
+                except OSError as exc:
+                    log("system", "warn", f"Cannot keep the attempt's workspace: {exc}")
                 staging.discard(stage)
             elif edited is not None and records_edit is not None and result.status != "succeeded":
                 layout.overlay_file(records_edit).write_bytes(edited)

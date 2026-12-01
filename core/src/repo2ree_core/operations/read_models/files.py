@@ -3,7 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from repo2ree_core.persistence.directory import ReeDirectory
-from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
+from repo2ree_core.persistence.layout import RUNS_DIRNAME, WORKSPACE_DIRNAME, ReeLayout
+from repo2ree_core.workspace.attempt import WORKSPACE_SUFFIX
 from repo2ree_protocol.files import ReeFile, WorkspaceFile, WorkspaceFileKind
 from repo2ree_ree.paths import resolve_within
 
@@ -120,7 +121,12 @@ def list_ree_files(
     entries: list[ReeFile] = []
     visible_paths: list[Path] = []
     for directory, directories, files in layout.root.walk():
-        directories[:] = [name for name in directories if not _is_history_storage(layout, directory / name)]
+        directories[:] = [
+            name
+            for name in directories
+            if not _is_history_storage(layout, directory / name)
+            and not (directory.name == RUNS_DIRNAME and name.endswith(WORKSPACE_SUFFIX))
+        ]
         visible_paths.extend(directory / name for name in files)
     for path in sorted(visible_paths):
         if (

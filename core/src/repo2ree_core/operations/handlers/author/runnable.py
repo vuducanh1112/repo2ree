@@ -19,7 +19,6 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
 from repo2ree_core.time_utils import OperationTimer, OperationTiming, format_duration_ms
-from repo2ree_core.workspace.attempt import discard
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import RunnableOperationOutputs
 from repo2ree_protocol.result import ActionResult
@@ -135,7 +134,6 @@ def handle_runnable_operation(
         return failed_from_exception(exc, f"failed to commit {kind} receipt: {exc}")
 
     outputs.receipt = receipt
-    discard(layout, run_id)
     log(
         "system",
         "info",

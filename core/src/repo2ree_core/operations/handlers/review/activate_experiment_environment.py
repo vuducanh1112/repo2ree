@@ -11,7 +11,6 @@ from repo2ree_core.operations.steps.review import (
     open_review_run,
 )
 from repo2ree_core.persistence.layout import ReeLayout
-from repo2ree_core.workspace.attempt import discard
 from repo2ree_protocol.command import ReviewActivateExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewActivateExperimentEnvironmentOutputs
@@ -109,7 +108,6 @@ def handle_review_activate_experiment_environment(
         basis=certified.basis,
         experiment_environment_digest=certified.experiment_environment_digest,
     )
-    discard(opened.review_layout, run_id)
 
     outputs = ReviewActivateExperimentEnvironmentOutputs(
         review_id=args.review_id,

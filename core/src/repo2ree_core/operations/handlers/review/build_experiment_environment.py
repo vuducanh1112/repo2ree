@@ -24,7 +24,7 @@ from repo2ree_core.operations.steps.review import (
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.time_utils import OperationTimer
-from repo2ree_core.workspace.attempt import discard, environment_in_workspace
+from repo2ree_core.workspace.attempt import environment_in_workspace
 from repo2ree_protocol.command import ReviewBasis, ReviewBuildExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewBuildExperimentEnvironmentOutputs
@@ -166,7 +166,7 @@ def handle_review_build_experiment_environment(
             None,
         )
         if produced is not None:
-            produced.replace(kept)
+            shutil.copy2(produced, kept)
 
     observed_artifact_digest = digest_file_if_exists(kept)
     if observed_artifact_digest is None:
@@ -213,8 +213,6 @@ def handle_review_build_experiment_environment(
         basis=comparison.basis,
         experiment_environment_digest=observed_artifact_digest,
     )
-
-    discard(review_layout, run_id)
 
     outputs = ReviewBuildExperimentEnvironmentOutputs(
         review_id=args.review_id,

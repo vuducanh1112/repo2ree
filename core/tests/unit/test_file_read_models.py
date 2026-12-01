@@ -5,6 +5,7 @@ from repo2ree_core.operations.read_models.files import (
     MAX_INLINE_SBOM_BYTES,
     MAX_INLINE_TEXT_BYTES,
     classify_workspace_file_kind,
+    list_ree_files,
     list_workspace_files,
     read_ree_file_bytes,
     should_inline_file_content,
@@ -99,3 +100,12 @@ def test_the_workspace_view_never_reads_a_workspace_left_on_disk(tmp_path):
     assert read_ree_file_bytes(layout, "workspace/build.sh") == b"overlay build\n"
     with pytest.raises(FileNotFoundError):
         read_ree_file_bytes(layout, "workspace/stray.txt")
+
+
+def test_a_kept_attempt_workspace_is_none_of_the_ree_s_files(tmp_path):
+    layout = _laid_out_ree(tmp_path)
+    for runs in (layout.runs, layout.review("one").runs):
+        (runs / "run-1.workspace").mkdir(parents=True)
+        (runs / "run-1.workspace" / "main.py").write_text("laid out\n")
+
+    assert not any(".workspace/" in entry.path for entry in list_ree_files(layout))

@@ -424,7 +424,7 @@ def test_bundled_experiment_environment_review_records_only_the_input_it_used(
     assert result.outputs["receipt"]["produced_artifact_digest"] == digest_bytes(_EXPERIMENT_ENVIRONMENT)
     assert result.outputs["receipt"]["overlay_digest"] == digest_tree(review.overlay)
     assert review.kept_environment("artifacts/runtime.tar").read_bytes() == _EXPERIMENT_ENVIRONMENT
-    assert not list(review.runs.glob("*.workspace")), "a build that succeeded leaves no workspace"
+    assert [path.name for path in review.runs.glob("*.workspace")] == ["review-build.workspace"]
     assert not (review.root / WORKSPACE_DIRNAME).exists()
     assert len(load_reviews(layout).reviews) == 1
 
@@ -462,7 +462,7 @@ def test_an_independent_review_build_keeps_what_it_built_beside_the_review(tmp_p
     assert result.outputs["receipt"]["build_experiment_environment_script_digest"] == digest_bytes(build)
     assert result.outputs["receipt"]["produced_artifact_digest"] == digest_bytes(b"built")
     assert review.kept_environment(_EXPERIMENT_ENVIRONMENT_PATH).read_bytes() == b"built"
-    assert not list(review.runs.glob("*.workspace"))
+    assert [path.name for path in review.runs.glob("*.workspace")] == ["review-build.workspace"]
 
 
 @pytest.mark.parametrize(("check", "status"), [(b"exit 0\n", "succeeded"), (b"echo no gpu >&2; exit 3\n", "failed")])
@@ -651,13 +651,14 @@ def _experiment_result(layout: ReeLayout):
 def test_each_review_step_runs_in_a_workspace_of_its_own(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     layout = _workbench(tmp_path, monkeypatch, activate=b'#!/bin/sh\ntest ! -e left || exit 9\ntouch left\nexec "$@"\n')
     assert _activate(layout).outputs["outcome"]["verdict"] == "passed"
-    assert not list(layout.review(_REVIEW_ID).runs.glob("*.workspace"))
+    assert [path.name for path in layout.review(_REVIEW_ID).runs.glob("*.workspace")] == ["review-activation.workspace"]
 
     result = _experiment_result(layout)
 
     assert result.status == "succeeded"
     assert result.outputs["receipt"]["run_exit_code"] == 0
     assert result.outputs["receipt"]["verify_exit_code"] == 0
+    assert [path.name for path in layout.review(_REVIEW_ID).runs.glob("*.workspace")] == ["review-experiment.workspace"]
 
 
 def test_a_review_step_refuses_an_overlay_changed_since_the_build(

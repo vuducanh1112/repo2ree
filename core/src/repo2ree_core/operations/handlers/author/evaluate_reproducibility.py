@@ -13,7 +13,6 @@ from repo2ree_core.persistence.files import write_json_atomic
 from repo2ree_core.persistence.layout import ARTIFACTS_DIRNAME, REPRODUCIBILITY_REPORT_FILENAME, ReeLayout
 from repo2ree_core.persistence.repository import load_ree, save_ree
 from repo2ree_core.time_utils import OperationTimer
-from repo2ree_core.workspace.attempt import discard
 from repo2ree_protocol.command import EvaluateReproducibilityArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import EvaluateOutputs
@@ -100,7 +99,6 @@ def handle_evaluate_reproducibility(
         return failed_from_exception(exc, f"failed to persist evaluation outputs: {exc}")
 
     outputs = _outputs(report)
-    discard(layout, run_id)
     log("system", "info", "Evaluate run succeeded")
     return ActionResult(status="succeeded", exit_code=0, outputs=outputs.model_dump())
 

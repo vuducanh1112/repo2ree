@@ -584,3 +584,29 @@ def test_an_attempt_lost_before_it_was_recorded_is_recorded_as_beginning_nothing
     (record,) = read_operation_history(ree).operations
     assert (record.attempt_id, record.run_id, record.phases) == ("lost", "run-9", ["pending", "capture_failed"])
     assert ReeDirectory(ree).read_ree().subject.definition.name == "before"
+
+
+def test_the_latest_attempt_s_workspace_is_kept_beside_the_ree_and_never_staged(ree, monkeypatch):
+    from repo2ree_core.workspace.attempt import fresh
+
+    staged_roots = []
+
+    def execute(*_args, **kwargs):
+        staged = kwargs["layout"]
+        staged_roots.append(staged.root)
+        assert not list(staged.runs.glob("*.workspace")), "a kept workspace is never staged"
+        workspace = fresh(staged, kwargs["run_id"])
+        (workspace / "left.txt").write_text(kwargs["run_id"])
+        staged.overlay_file("operation.txt").write_text(kwargs["run_id"])
+        return ActionResult(status="succeeded")
+
+    monkeypatch.setattr(dispatch, "_dispatch", execute)
+    monkeypatch.setattr(dispatch, "validate_outputs", lambda *_args: None)
+    for run_id in ("first", "second"):
+        command = PatchReeDefinitionCommand(args=PatchReeDefinitionArgs(patch={}))
+        assert dispatch.run_command(command, run_id=run_id, log=lambda *args: None, layout=ree).status == "succeeded"
+
+    assert all(root != ree.root for root in staged_roots)
+    assert [path.name for path in ree.runs.glob("*.workspace")] == ["second.workspace"]
+    assert (ree.runs / "second.workspace" / "left.txt").read_text() == "second"
+    assert "runs/second.workspace/left.txt" not in git(ree, "ls-tree", "-r", "--name-only", "HEAD").splitlines()

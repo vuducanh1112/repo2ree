@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError
-from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
+from repo2ree_core.persistence.layout import REVIEWS_DIRNAME, RUNS_DIRNAME, WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
+from repo2ree_core.workspace.attempt import WORKSPACE_SUFFIX
 from repo2ree_core.workspace.integrity import reviews_of
 from repo2ree_protocol.tools import find_tool
 
@@ -79,7 +80,11 @@ def lay_out(live: ReeLayout, attempt_id: str) -> Stage:
     left_out = (live.stages, live.root / WORKSPACE_DIRNAME)
     for directory, dirnames, filenames in live.root.walk():
         here = directory.relative_to(live.root)
-        dirnames[:] = [name for name in dirnames if name != _HISTORY and directory / name not in left_out]
+        dirnames[:] = [
+            name
+            for name in dirnames
+            if name != _HISTORY and directory / name not in left_out and not _attempt_workspace(directory, name)
+        ]
         for name in [*dirnames, *filenames]:
             path = directory / name
             relative = (here / name).as_posix()
@@ -172,7 +177,11 @@ def _put_back_unheld(stage: Stage, held: set[str]) -> None:
     present: set[str] = set()
     for directory, dirnames, filenames in stage.root.walk():
         here = directory.relative_to(stage.root)
-        dirnames[:] = [name for name in dirnames if name != _HISTORY and not (directory / name).is_symlink()]
+        dirnames[:] = [
+            name
+            for name in dirnames
+            if name != _HISTORY and not (directory / name).is_symlink() and not _attempt_workspace(directory, name)
+        ]
         for name in dirnames:
             relative = (here / name).as_posix()
             present.add(relative)
@@ -213,6 +222,24 @@ def _put_back_unheld(stage: Stage, held: set[str]) -> None:
             (live / relative).rmdir()
         except OSError:
             continue
+
+
+def _attempt_workspace(directory: Path, name: str) -> bool:
+    return directory.name == RUNS_DIRNAME and name.endswith(WORKSPACE_SUFFIX)
+
+
+def keep_workspaces(stage: Stage) -> list[str]:
+    kept = []
+    patterns = (f"{RUNS_DIRNAME}/*{WORKSPACE_SUFFIX}", f"{REVIEWS_DIRNAME}/*/{RUNS_DIRNAME}/*{WORKSPACE_SUFFIX}")
+    for staged in sorted(path for pattern in patterns for path in stage.root.glob(pattern) if path.is_dir()):
+        relative = staged.relative_to(stage.root)
+        runs = stage.live.root / relative.parent
+        runs.mkdir(parents=True, exist_ok=True)
+        for earlier in runs.glob(f"*{WORKSPACE_SUFFIX}"):
+            shutil.rmtree(earlier, ignore_errors=True)
+        staged.replace(stage.live.root / relative)
+        kept.append(relative.as_posix())
+    return kept
 
 
 def discard(stage: Stage) -> None:
