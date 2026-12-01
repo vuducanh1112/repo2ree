@@ -724,6 +724,7 @@
         "instant",
         "instant_docker",
         "java_maven",
+        "nf_core_demo",
         "notebook",
         "p_hacking_replication",
         "plotting",

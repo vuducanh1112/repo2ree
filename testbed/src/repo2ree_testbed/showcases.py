@@ -20,6 +20,7 @@ class ProjectName(StrEnum):
     INSTANT = "instant"
     INSTANT_DOCKER = "instant_docker"
     JAVA_MAVEN = "java_maven"
+    NF_CORE_DEMO = "nf_core_demo"
     NOTEBOOK = "notebook"
     P_HACKING_REPLICATION = "p_hacking_replication"
     PLOTTING = "plotting"
@@ -334,6 +335,19 @@ TRR341_DROUGHT_CAMELINA = Project(
         Experiment.kept(workflow, verdict, (f"runs/{workflow}",)) for workflow, verdict in _CAMELINA_WORKFLOWS
     ),
 )
+NF_CORE_DEMO = Project(
+    name=ProjectName.NF_CORE_DEMO,
+    experiment_environment_path=".repo2ree/artifacts/experiment-environment.tar",
+    experiment="local",
+    verdict="reproduced",
+    network=True,
+    outputs=("results",),
+    origin=GitOrigin(
+        url="https://github.com/nf-core/demo.git",
+        revision="32893afef8076a03a2767a020b3f0cab2e0b40b2",
+    ),
+    more_experiments=(Experiment.kept("slurm", "reproduced", ("results",)),),
+)
 ALL_PROJECTS: tuple[Project, ...] = (
     APPTAINER,
     CONDA,
@@ -341,6 +355,7 @@ ALL_PROJECTS: tuple[Project, ...] = (
     INSTANT,
     INSTANT_DOCKER,
     JAVA_MAVEN,
+    NF_CORE_DEMO,
     NOTEBOOK,
     P_HACKING_REPLICATION,
     PLOTTING,
@@ -424,6 +439,7 @@ if _refused := _refusals():
 
 REAL_WORLD: dict[ProjectName, EnvironmentName] = {
     ProjectName.HEAT_SUICIDE_PROJECTION: EnvironmentName.DOCKER,
+    ProjectName.NF_CORE_DEMO: EnvironmentName.SLURM,
     ProjectName.P_HACKING_REPLICATION: EnvironmentName.DOCKER,
     ProjectName.REPO2REE_DEV: EnvironmentName.DOCKER,
     ProjectName.TRR341_DROUGHT_CAMELINA: EnvironmentName.DOCKER,
