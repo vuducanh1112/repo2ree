@@ -16,11 +16,16 @@ _DIGEST_CHUNK = 1024 * 1024
 
 
 class LayoutArtifactAccessor:
-    def __init__(self, layout: ReeLayout) -> None:
+    def __init__(self, layout: ReeLayout, declared_environment: str | None = None) -> None:
         self._layout = layout
+        self._declared_environment = declared_environment
         self._digests: dict[str, str | None] = {}
 
     def _resolve(self, rel_path: str) -> Path | None:
+        if rel_path == self._declared_environment:
+            kept = self._layout.kept_environment(rel_path)
+            if kept.is_file():
+                return kept
         for base in (self._layout.overlay, self._layout.upstream):
             candidate = resolve_within(base, rel_path)
             if candidate is not None and candidate.exists():
@@ -82,8 +87,9 @@ def _declared_experiment_environment_path(definition: ReeDefinition | None) -> s
 def build_experiment_environment_inputs(
     layout: ReeLayout, definition: ReeDefinition | None
 ) -> ExperimentEnvironmentInputs:
+    declared = _declared_experiment_environment_path(definition)
     return ExperimentEnvironmentInputs(
-        declared_experiment_environment_path=_declared_experiment_environment_path(definition),
+        declared_experiment_environment_path=declared,
         experiments=list(definition.experiments) if definition else [],
-        accessor=LayoutArtifactAccessor(layout),
+        accessor=LayoutArtifactAccessor(layout, declared),
     )
