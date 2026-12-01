@@ -33,7 +33,6 @@ def test_a_declared_experiment_starts_with_the_default_scripts_and_verifies_by_p
     [experiment] = store.read_ree().subject.definition.experiments
     assert store.overlay.read_text(experiment_run_script_path("fig one")) == experiment_run_templates()[0].body
     assert store.overlay.read_text(experiment_verify_script_path("fig one")) == experiment_verify_templates()[0].body
-    assert store.workspace.read_text(experiment_verify_script_path("fig one")) == experiment_verify_templates()[0].body
     assert experiment.verify_script_path == experiment_verify_script_path("fig one")
 
 
@@ -47,9 +46,8 @@ def test_an_experiment_renamed_takes_its_scripts_along(tmp_path: Path) -> None:
     assert _patch(layout, {"experiments": [renamed]}).status == "succeeded"
 
     assert not store.overlay.is_file(experiment_run_script_path("old"))
-    assert not store.workspace.is_file(experiment_verify_script_path("old"))
+    assert not store.overlay.is_file(experiment_verify_script_path("old"))
     assert store.overlay.read_text(experiment_run_script_path("new")) == "echo old\n"
-    assert store.workspace.read_text(experiment_run_script_path("new")) == "echo old\n"
 
 
 def test_an_experiment_replaced_by_another_takes_its_scripts_away(tmp_path: Path) -> None:

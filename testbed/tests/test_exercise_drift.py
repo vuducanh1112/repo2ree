@@ -18,7 +18,7 @@ from repo2ree_testbed.exercise import (
     HistoryDrift,
     InitializeRee,
     LoadReeBundle,
-    MaterializeWorkspace,
+    ObserveHardware,
     PatchReeDefinition,
     ReflogDrift,
     RevertedDrift,
@@ -36,7 +36,7 @@ def drifted(drift: Drift) -> Exercise:
         rees=("author",),
         steps=(
             InitializeRee(ree="author"),
-            MaterializeWorkspace(ree="author"),
+            ObserveHardware(ree="author"),
             PatchReeDefinition(ree="author", patch=DefinitionPatch(name="renamed")),
         ),
         drifts=(drift,),
@@ -78,7 +78,7 @@ def test_a_history_changed_by_git_is_refused_until_it_is_put_back(tmp_path: Path
         rees=("author",),
         steps=(
             InitializeRee(ree="author"),
-            MaterializeWorkspace(ree="author"),
+            ObserveHardware(ree="author"),
             PatchReeDefinition(ree="author", patch=DefinitionPatch(name="refused")),
             PatchReeDefinition(ree="author", patch=DefinitionPatch(name="put-back")),
         ),

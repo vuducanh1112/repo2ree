@@ -24,7 +24,6 @@ from repo2ree_core.reproduction.commands import REPRODUCTION_COMMANDS
 from repo2ree_protocol.command import (
     ActivateExperimentEnvironmentCommand,
     BuildExperimentEnvironmentCommand,
-    MaterializeWorkspaceCommand,
     RunExperimentCommand,
 )
 from repo2ree_protocol.execution import ExecutionContext
@@ -83,14 +82,12 @@ def test_init_bootstraps_tree_and_metadata(root: Path) -> None:
     assert outputs(result)["snapshot_id"]
 
     layout = ReeLayout(root=root)
-    assert layout.workspace.is_dir()
     metadata = json.loads(layout.manifest.read_text())
     assert metadata["subject"]["definition"]["name"] == "demo"
     assert "seal" not in metadata
     build = metadata["subject"]["definition"]["experiment_environment"]
     assert build["build_experiment_environment_script_path"] == BUILD_SCRIPT
     assert layout.overlay_file(BUILD_SCRIPT).is_file()
-    assert layout.workspace_file(BUILD_SCRIPT).is_file()
 
 
 def test_init_is_idempotent(initialized: Path) -> None:
@@ -194,7 +191,6 @@ def test_a_command_writes_its_result_to_stdout_and_its_logs_to_stderr(initialize
     assert ActionResult.model_validate_json(result.stdout.strip()).status == "succeeded"
     layout = ReeLayout(root=initialized)
     assert layout.overlay_file(BUILD_SCRIPT).read_text() == "echo build\n"
-    assert layout.workspace_file(BUILD_SCRIPT).read_text() == "echo build\n"
     events = _stderr_events(result)
     assert events[0] == {"type": "started", "run_id": "run-1", "operation": "write_script"}
     assert all(event["type"] == "log" for event in events[1:])
@@ -421,10 +417,9 @@ def test_a_script_edited_in_place_is_picked_up_before_the_next_command(initializ
     layout = ReeLayout(root=initialized)
     layout.overlay_file(BUILD_SCRIPT).write_text("echo edited in my editor\n")
 
-    result = ree(initialized, "materialize-workspace")
+    result = ree(initialized, "lint-scripts")
 
     assert "recording your edit to overlay/" + BUILD_SCRIPT in result.stderr
-    assert layout.workspace_file(BUILD_SCRIPT).read_text() == "echo edited in my editor\n"
     operations = [record.command["operation"] for record in read_operation_history(layout).operations]
     assert "write_script" in operations
 
@@ -432,7 +427,6 @@ def test_a_script_edited_in_place_is_picked_up_before_the_next_command(initializ
 def test_the_steps_shared_with_run_sh_have_its_names_and_its_summaries() -> None:
     shared = {step.name: step.summary for step in REPRODUCTION_COMMANDS}
     for command in (
-        MaterializeWorkspaceCommand,
         BuildExperimentEnvironmentCommand,
         ActivateExperimentEnvironmentCommand,
         RunExperimentCommand,
@@ -618,9 +612,10 @@ def test_a_file_changed_outside_ree_is_shown_and_refused_until_it_is_undone(init
     assert ree(initialized, "patch-ree-definition", "--name", "renamed").exit_code == 0
 
 
-def test_an_edit_in_the_workspace_is_no_drift_since_no_step_reads_it(initialized: Path) -> None:
-    layout = ReeLayout(root=initialized)
-    assert ree(initialized, "materialize-workspace").exit_code == 0
-    layout.workspace_file(BUILD_SCRIPT).write_text("echo edited in the workspace\n")
+def test_an_edit_in_the_reproducer_s_workspace_is_no_drift_since_no_step_reads_it(initialized: Path) -> None:
+    workspace = ReeLayout(root=initialized).root / "workspace"
+    workspace.mkdir()
+    (workspace / BUILD_SCRIPT).parent.mkdir(parents=True, exist_ok=True)
+    (workspace / BUILD_SCRIPT).write_text("echo edited in the workspace\n")
 
     assert ree(initialized, "patch-ree-definition", "--name", "renamed").exit_code == 0

@@ -41,7 +41,6 @@ from repo2ree_testbed.exercise import (
     Label,
     LintScripts,
     LoadReeBundle,
-    MaterializeWorkspace,
     ObserveHardware,
     PatchReeDefinition,
     ReflogDrift,
@@ -207,7 +206,6 @@ def command_of(step: Step, staged: Path | None = None) -> Command:
         case (
             ObserveHardware()
             | CheckWorkingEnvironment()
-            | MaterializeWorkspace()
             | BuildExperimentEnvironment()
             | GenerateSbom()
             | CrossCheckSbom()

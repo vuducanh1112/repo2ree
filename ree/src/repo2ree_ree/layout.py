@@ -22,7 +22,6 @@ GIT_ATTRIBUTES = ".gitattributes"
 GIT_IGNORE = ".gitignore"
 ACQUIRE_SCRIPT = "acquire_source.sh"
 MATERIALIZE_SCRIPT = "materialize_workspace.sh"
-MATERIALIZE_MARKER = ".workspace.materialized.json"
 SNAPSHOT = "snapshot.tar.gz"
 SOURCE_HISTORY = "source-history.bundle"
 UPSTREAM = "upstream"
@@ -226,8 +225,7 @@ REE_TREE = _directory(
     _file(GIT_ATTRIBUTES, "repo2ree", "git", "Which captured paths are LFS payloads."),
     _file(GIT_IGNORE, "repo2ree", "git", "What a capture leaves out."),
     _file(ACQUIRE_SCRIPT, "repo2ree", "git", "Fills upstream/ from the origin, or from the snapshot beside it."),
-    _file(MATERIALIZE_SCRIPT, "repo2ree", "git", "Derives workspace/ from upstream/ and overlay/."),
-    _file(MATERIALIZE_MARKER, "repo2ree", "git", "What workspace/ was last materialized from, for drift checks."),
+    _file(MATERIALIZE_SCRIPT, "repo2ree", "git", "The reproducer's: derives workspace/ from upstream/ and overlay/."),
     _file(SNAPSHOT, "acquired", "lfs", "The frozen upstream archive: the source's files, without its repository."),
     _file(
         SOURCE_HISTORY,
@@ -265,12 +263,12 @@ REE_TREE = _directory(
         WORKSPACE,
         "derived",
         "never",
-        "upstream/ with overlay/ laid over it, where builds and experiments run.",
+        "upstream/ with overlay/ laid over it, where the reproducer runs; ree never reads it.",
         _file(
             "{experiment_environment}",
             "produced",
             "never",
-            "The experiment environment as the build script wrote it, at the definition's artifact_path.",
+            "The experiment environment as the reproducer restored or built it, at the definition's artifact_path.",
             key="experiment_environment",
             named_by=_ARTIFACT_PATH,
         ),

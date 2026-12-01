@@ -103,7 +103,7 @@ def test_the_files_a_source_keeps_in_lfs_arrive_whatever_the_machine_configures(
     assert [(str(file.path), file.size) for file in receipt.lfs_files] == [("data/plants.bin", len(_PAYLOAD))]
     tree = _git(repository, "rev-parse", f"{revision}^{{tree}}")
     assert receipt.observed_swhid == f"swh:1:dir:{tree}", "the identity stays the commit's tree, pointers and all"
-    assert (layout.workspace / "data" / "plants.bin").read_bytes() == _PAYLOAD
+    assert (layout.upstream / "data" / "plants.bin").read_bytes() == _PAYLOAD
 
 
 def test_a_run_workspace_holds_the_lfs_files_as_git_holds_them(

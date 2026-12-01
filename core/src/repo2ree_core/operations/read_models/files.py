@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from repo2ree_core.persistence.directory import ReeDirectory
-from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_protocol.files import ReeFile, WorkspaceFile, WorkspaceFileKind
 from repo2ree_ree.paths import resolve_within
 
@@ -44,6 +44,12 @@ def _read_text_if_possible(path: Path) -> str | None:
 
 
 def read_ree_file_bytes(layout: ReeLayout, path: str) -> bytes:
+    within, _, relative = path.partition("/")
+    if within == WORKSPACE_DIRNAME:
+        laid_out = _laid_out(layout).get(relative)
+        if laid_out is None:
+            raise FileNotFoundError(path)
+        return laid_out[0].read_bytes()
     target = resolve_within(layout.root, path)
     if target is None or _is_history_storage(layout, target):
         raise ValueError("Invalid REE file path")
@@ -67,20 +73,16 @@ def list_workspace_files(
     *,
     include_content: bool = True,
 ) -> list[WorkspaceFile]:
-    if not layout.workspace.exists():
+    if not layout.root.exists():
         raise FileNotFoundError(f"REE not found at {layout.root}")
-    directory = ReeDirectory(layout)
-    overlay_paths = {relative.as_posix() for relative in directory.overlay.iter_files()}
+    laid_out = _laid_out(layout)
     entries: list[WorkspaceFile] = []
-    for path in sorted(layout.workspace.rglob("*")):
-        if not path.is_file() or _is_history_storage(layout, path):
-            continue
-        relative = path.relative_to(layout.workspace).as_posix()
+    for relative, (path, kind) in sorted(laid_out.items()):
         size = path.stat().st_size
         entries.append(
             WorkspaceFile(
                 path=relative,
-                kind="generated" if relative in overlay_paths else classify_workspace_file_kind(relative),
+                kind=kind,
                 size=size,
                 content=(_read_text_if_possible(path) if should_inline_file_content(relative, size) else None)
                 if include_content
@@ -88,6 +90,24 @@ def list_workspace_files(
             )
         )
     return entries
+
+
+def _laid_out(layout: ReeLayout) -> dict[str, tuple[Path, WorkspaceFileKind]]:
+    laid_out: dict[str, tuple[Path, WorkspaceFileKind]] = {}
+    for base, overlay in ((layout.upstream, False), (layout.overlay, True)):
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*"):
+            if path.is_file() and not _is_history_storage(layout, path):
+                relative = path.relative_to(base).as_posix()
+                laid_out[relative] = (path, "generated" if overlay else classify_workspace_file_kind(relative))
+    directory = ReeDirectory(layout)
+    if directory.manifest_exists():
+        declared = directory.read_ree().subject.definition.experiment_environment.artifact_path
+        kept = layout.kept_environment(str(declared)) if declared else None
+        if kept is not None and kept.is_file():
+            laid_out[str(declared)] = (kept, classify_workspace_file_kind(str(declared)))
+    return laid_out
 
 
 def list_ree_files(
@@ -108,7 +128,7 @@ def list_ree_files(
             or _is_history_storage(layout, path)
             or path.is_relative_to(layout.upload_staging)
             or path.is_relative_to(layout.stages)
-            or path.is_relative_to(layout.workspace)
+            or path.is_relative_to(layout.root / WORKSPACE_DIRNAME)
         ):
             continue
         relative = path.relative_to(layout.root).as_posix()

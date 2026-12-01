@@ -15,11 +15,11 @@ from repo2ree_protocol.result import ActionResult
 
 
 def engine_probe(layout: ReeLayout) -> EngineProbe:
-    return RunnerEngineProbe(layout.workspace)
+    return RunnerEngineProbe(layout.root)
 
 
 def slurm_probe(layout: ReeLayout) -> SlurmProbeSource:
-    return RunnerSlurmProbe(layout.workspace)
+    return RunnerSlurmProbe(layout.root)
 
 
 def handle_suggest_scripts(

@@ -38,13 +38,11 @@ def test_top_level_paths_are_derived_from_root():
     assert layout.upstream == Path("/r/ree1/upstream")
     assert layout.overlay == Path("/r/ree1/overlay")
     assert layout.artifacts == Path("/r/ree1/artifacts")
-    assert layout.workspace == Path("/r/ree1/workspace")
 
 
 def test_relative_resolvers_join_under_their_subtree():
     layout = ReeLayout.for_ree("/r", "ree1")
     assert layout.overlay_file("Dockerfile") == Path("/r/ree1/overlay/Dockerfile")
-    assert layout.workspace_file("build.sh") == Path("/r/ree1/workspace/build.sh")
 
 
 def test_upload_staging_file_uses_token_as_filename():
@@ -95,7 +93,7 @@ def test_resolvers_reject_absolute_paths():
 def test_resolvers_reject_parent_traversal():
     layout = ReeLayout.for_ree("/r", "ree1")
     with pytest.raises(ValueError):
-        layout.workspace_file("../../escape")
+        layout.overlay_file("../../escape")
 
 
 @pytest.mark.parametrize("bad", ["", "with/slash", "with\\backslash", ".hidden"])
@@ -135,7 +133,6 @@ def test_an_ree_root_and_a_review_root_are_the_same_tree():
                 root_layout.snapshot_archive,
                 root_layout.upstream,
                 root_layout.overlay,
-                root_layout.workspace,
                 root_layout.artifacts,
                 root_layout.sbom,
             )

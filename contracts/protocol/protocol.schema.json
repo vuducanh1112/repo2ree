@@ -14,7 +14,6 @@
           "generate_sbom": "#/$defs/GenerateSbomCommand",
           "lint_scripts": "#/$defs/LintScriptsCommand",
           "load_ree_bundle": "#/$defs/LoadReeBundleCommand",
-          "materialize_workspace": "#/$defs/MaterializeWorkspaceCommand",
           "observe_hardware": "#/$defs/ObserveHardwareCommand",
           "patch_ree_definition": "#/$defs/PatchReeDefinitionCommand",
           "remove_source": "#/$defs/RemoveSourceCommand",
@@ -43,9 +42,6 @@
         },
         {
           "$ref": "#/$defs/ReviewRunExperimentCommand"
-        },
-        {
-          "$ref": "#/$defs/MaterializeWorkspaceCommand"
         },
         {
           "$ref": "#/$defs/AcquireSourceCommand"
@@ -177,9 +173,6 @@
     },
     "review_run_experiment": {
       "$ref": "#/$defs/ReviewRunExperimentOutputs"
-    },
-    "materialize_workspace": {
-      "$ref": "#/$defs/NoOutputs"
     },
     "acquire_source": {
       "$ref": "#/$defs/AcquireSourceOutputs"
@@ -2600,7 +2593,6 @@
         "part": {
           "enum": [
             "overlay",
-            "workspace",
             "records",
             "history"
           ],
@@ -5308,29 +5300,6 @@
         }
       },
       "title": "ManifestQuery",
-      "type": "object"
-    },
-    "MaterializeWorkspaceArgs": {
-      "additionalProperties": false,
-      "properties": {},
-      "title": "MaterializeWorkspaceArgs",
-      "type": "object"
-    },
-    "MaterializeWorkspaceCommand": {
-      "additionalProperties": false,
-      "properties": {
-        "operation": {
-          "const": "materialize_workspace",
-          "default": "materialize_workspace",
-          "title": "Operation",
-          "type": "string"
-        },
-        "args": {
-          "$ref": "#/$defs/MaterializeWorkspaceArgs",
-          "default": {}
-        }
-      },
-      "title": "MaterializeWorkspaceCommand",
       "type": "object"
     },
     "MemoryDefinition": {

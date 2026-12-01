@@ -87,7 +87,6 @@ class ReeDirectory:
         self._upstream = SubtreeStore(layout.upstream)
         self._overlay = SubtreeStore(layout.overlay)
         self._artifacts = SubtreeStore(layout.artifacts)
-        self._workspace = SubtreeStore(layout.workspace)
 
     @property
     def upstream(self) -> SubtreeStore:
@@ -100,10 +99,6 @@ class ReeDirectory:
     @property
     def artifacts(self) -> SubtreeStore:
         return self._artifacts
-
-    @property
-    def workspace(self) -> SubtreeStore:
-        return self._workspace
 
     def author_artifact(self, declared: str | None) -> Path | None:
         if not declared:
@@ -123,7 +118,6 @@ class ReeDirectory:
             self._upstream,
             self._overlay,
             self._artifacts,
-            self._workspace,
         ):
             subtree.ensure_root()
         self.layout.upload_staging.mkdir(parents=True, exist_ok=True)
@@ -140,8 +134,6 @@ class ReeDirectory:
         for path in RESERVED_OVERLAY_SCRIPTS:
             if not self.overlay.exists(path):
                 self.overlay.write_text(path, reserved_script_template(path))
-            if not self.workspace.exists(path):
-                self.workspace.write_text(path, self.overlay.read_text(path))
 
     def remove(self) -> None:
         if self.layout.root.exists():

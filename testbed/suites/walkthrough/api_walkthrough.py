@@ -411,7 +411,7 @@ def run() -> None:
     )
     check(
         "sbom.json" not in {file["path"] for file in scanned.get("workspace_files", [])},
-        "the SBOM leaked into the materialized workspace",
+        "the SBOM leaked into the workspace view",
     )
     ok(f"SBOM written to {SBOM_ARTIFACT_PATH} — REE evidence, outside the workspace")
     note("join the SBOM against the evaluate report — do the declared deps appear in the experiment environment?")

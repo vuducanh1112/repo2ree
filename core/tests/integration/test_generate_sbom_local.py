@@ -33,7 +33,8 @@ def test_scanner_process_publishes_sbom_and_commits_receipt(
     started = store.read_ree().subject.definition
     script = b"#!/bin/sh\nexit 0\n"
     experiment_environment = b"local experiment environment archive"
-    (layout.workspace / "runtime.tar").write_bytes(experiment_environment)
+    layout.kept_environment("runtime.tar").parent.mkdir(parents=True, exist_ok=True)
+    layout.kept_environment("runtime.tar").write_bytes(experiment_environment)
 
     definition = started.model_copy(
         update={

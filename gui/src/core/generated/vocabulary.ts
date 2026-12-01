@@ -38,7 +38,6 @@ export const REE_RUN_OPERATIONS = [
   "evaluate_reproducibility",
   "observe_hardware",
   "check_working_environment",
-  "materialize_workspace",
   "build_experiment_environment",
   "generate_sbom",
   "cross_check_sbom",

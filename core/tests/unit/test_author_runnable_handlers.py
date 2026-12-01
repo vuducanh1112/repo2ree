@@ -10,7 +10,7 @@ from repo2ree_core.domain.ree.transitions import commit_receipt, record_seal
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, RunnableRunOutputs
 from repo2ree_core.operations.handlers.author import activate_experiment_environment, run_experiment, runnable
 from repo2ree_core.persistence.directory import ReeDirectory
-from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError
 from repo2ree_protocol.command import ActivateExperimentEnvironmentArgs, RunExperimentArgs
 from repo2ree_ree.digest import digest_bytes
@@ -273,7 +273,6 @@ def test_experiment_success_captures_outputs_and_commits_named_receipt(
         layout.results_dir(_EXPERIMENT_NAME),
         ["outputs/result.txt"],
     )
-    assert ran_in[0] != layout.workspace
     assert not ran_in[0].exists()
 
 
@@ -466,7 +465,8 @@ def test_a_step_runs_on_what_the_ree_records_and_nothing_a_view_or_an_earlier_st
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     layout, _store = _workbench(tmp_path, monkeypatch, _ree(activated=False))
-    (layout.workspace / "left-by-a-build.so").write_bytes(b"by-product")
+    (layout.root / WORKSPACE_DIRNAME).mkdir()
+    (layout.root / WORKSPACE_DIRNAME / "left-by-a-build.so").write_bytes(b"by-product")
     layout.upstream.mkdir(exist_ok=True)
     (layout.upstream / "edited-by-hand.txt").write_text("not acquired")
     seen: list[set[str]] = []

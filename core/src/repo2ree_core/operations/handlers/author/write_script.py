@@ -53,11 +53,9 @@ def handle_write_script(
 
     log("system", "info", f"write_script: {args.path}")
     old_overlay = store.overlay.read_bytes(args.path) if store.overlay.is_file(args.path) else None
-    old_workspace = store.workspace.read_bytes(args.path) if store.workspace.is_file(args.path) else None
     before_revision = revision_of(ree)
     try:
         store.overlay.write_text(args.path, args.content)
-        store.workspace.write_text(args.path, args.content)
         definition = rehydrate_after_file_mutation(ree.subject.definition, layout)
         save_ree(
             layout,
@@ -66,10 +64,10 @@ def handle_write_script(
             expected_revision=before_revision,
         )
     except ReeRevisionConflictError as exc:
-        _restore_file(store, args.path, old_overlay=old_overlay, old_workspace=old_workspace)
+        _restore_file(store, args.path, old_overlay=old_overlay)
         return ActionResult.failed("conflict", str(exc), retryable=True)
     except Exception as exc:
-        _restore_file(store, args.path, old_overlay=old_overlay, old_workspace=old_workspace)
+        _restore_file(store, args.path, old_overlay=old_overlay)
         log("system", "error", f"write_script failed: {exc}")
         return failed_from_exception(exc, f"write_script failed: {exc}")
 
@@ -81,13 +79,8 @@ def _restore_file(
     path: str,
     *,
     old_overlay: bytes | None,
-    old_workspace: bytes | None,
 ) -> None:
     if old_overlay is None:
         store.overlay.delete_if_exists(path)
     else:
         store.overlay.write_bytes(path, old_overlay)
-    if old_workspace is None:
-        store.workspace.delete_if_exists(path)
-    else:
-        store.workspace.write_bytes(path, old_workspace)

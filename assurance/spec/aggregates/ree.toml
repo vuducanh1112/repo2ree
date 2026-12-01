@@ -4,7 +4,7 @@ name = "Ree"
 summary = "One author REE: what it declares, what its receipts prove, and whether it is sealed."
 created_by = "initialize_ree"
 restored_by = "load_ree_bundle"
-writes_nothing = ["suggest_scripts", "lint_scripts", "materialize_workspace"]
+writes_nothing = ["suggest_scripts", "lint_scripts"]
 receipt_entity = "Receipt"
 # The REE's authored files: its scripts, each the field's that declares it, and nothing else. A
 # write_script changes a file and the field claiming it together; an experiment's files, named by

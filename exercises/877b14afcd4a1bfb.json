@@ -19,17 +19,6 @@
       },
       {
         "ree": "author",
-        "operation": "materialize_workspace"
-      },
-      {
-        "ree": "author",
-        "operation": "patch_ree_definition",
-        "patch": {
-          "name": "second"
-        }
-      },
-      {
-        "ree": "author",
         "operation": "patch_ree_definition",
         "patch": {
           "name": "refused"
@@ -39,31 +28,18 @@
         "ree": "author",
         "operation": "patch_ree_definition",
         "patch": {
-          "name": "after"
+          "name": "put-back"
         }
       }
     ],
     "faults": [],
     "drifts": [
       {
-        "before": 4,
-        "ree": "author",
-        "kind": "reflog"
-      },
-      {
-        "before": 4,
-        "ree": "author",
-        "kind": "file",
-        "part": "records",
-        "change": "append",
-        "pick": 0
-      },
-      {
-        "before": 4,
+        "before": 2,
         "ree": "author",
         "kind": "history",
-        "change": "amend",
-        "until": 6
+        "change": "commit",
+        "until": 3
       }
     ]
   },
@@ -201,11 +177,6 @@
       {
         "kind": "outcome",
         "command": "initialize-ree",
-        "status": "succeeded"
-      },
-      {
-        "kind": "outcome",
-        "command": "materialize-workspace",
         "status": "succeeded"
       },
       {

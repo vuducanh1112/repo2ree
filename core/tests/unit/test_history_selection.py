@@ -18,13 +18,13 @@ def test_layout_selection_and_declared_root_artifact(tmp_path):
     for tree in layout.history_trees:
         tree.mkdir(exist_ok=True)
         (tree / "arbitrary.tmp").write_bytes(b"state")
-    layout.materialize_marker.write_text("{}")
+    layout.materialize_script.write_text("#!/bin/sh\n")
     with open_history(layout) as history:
         commit = history.capture(operation="test")
         paths = history.git("ls-tree", "-r", "--name-only", commit).stdout.decode().splitlines()
     assert "custom-runtime.tar" not in paths
     assert "unknown" not in paths
-    assert ".workspace.materialized.json" in paths
+    assert "materialize_workspace.sh" in paths
     for tree in layout.history_trees:
         assert f"{tree.name}/arbitrary.tmp" in paths
 
@@ -67,9 +67,9 @@ def test_review_history_is_not_exposed_in_file_views(tmp_path):
     review = layout.review("attempt")
     with open_history(review) as history:
         history.capture(operation="review")
-    (layout.workspace / "review-config").symlink_to(review.git_dir / "config")
+    (layout.overlay / "review-config").symlink_to(review.git_dir / "config")
     assert not any(".git/" in entry.path for entry in list_ree_files(layout))
     assert not any(entry.path == "review-config" for entry in list_workspace_files(layout))
-    for path in ("reviews/attempt/.git/config", "workspace/review-config"):
+    for path in ("reviews/attempt/.git/config", "overlay/review-config"):
         with pytest.raises(ValueError, match="Invalid REE file path"):
             read_ree_file_bytes(layout, path)

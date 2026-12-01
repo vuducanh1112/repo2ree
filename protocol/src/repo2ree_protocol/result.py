@@ -32,7 +32,7 @@ class Failure(BaseModel):
     details: dict[str, Any] | None = None
 
 
-ReePart = Literal["overlay", "workspace", "records", "history"]
+ReePart = Literal["overlay", "records", "history"]
 
 
 class DriftedFile(BaseModel):

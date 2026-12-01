@@ -36,7 +36,7 @@ from repo2ree_core.domain.ree.transitions import revision_of
 from repo2ree_core.evidence.review.store import load_reviews, read_review_record
 from repo2ree_core.execution.working_environment import machine_facts
 from repo2ree_core.operations.capture import settle_interrupted
-from repo2ree_core.operations.handlers.author.file_concurrency import workspace_content_etag
+from repo2ree_core.operations.handlers.author.file_concurrency import script_etag
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.operations.read_models.files import read_ree_file_bytes
 from repo2ree_core.operations.read_models.ree_document import get_ree_document, get_ree_status, get_ree_steps
@@ -1287,7 +1287,7 @@ def edit_cmd(script: ScriptTargetSelectorArg) -> None:
         answer(
             invocation, "edit", ScriptEdited(path=path, changed=False), render_with=lambda _outputs: f"{path} unchanged"
         )
-    etag = workspace_content_etag(store, path) or ""
+    etag = script_etag(store, path) or ""
     write = WriteScriptCommand(args=WriteScriptArgs(path=path, content=edited, expected_etag=etag))
     written = invocation.run(write, layout)
     outputs = ScriptEdited(path=path, changed=True).model_dump(mode="json")

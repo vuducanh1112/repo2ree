@@ -16,7 +16,7 @@ def test_ensure_dirs_creates_all_subtrees(tmp_path):
     assert store.layout.upstream.is_dir()
     assert store.layout.overlay.is_dir()
     assert store.layout.artifacts.is_dir()
-    assert store.layout.workspace.is_dir()
+    assert not (store.layout.root / "workspace").exists()
     assert store.layout.upload_staging.is_dir()
 
 

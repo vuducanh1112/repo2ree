@@ -469,18 +469,20 @@ def test_restoring_a_snapshot_brings_back_lfs_payloads_and_removes_new_recorded_
     from repo2ree_ree.model import CapturePolicy
     from repo2ree_ree.primitives import ReePath
 
-    experiment_environment = ree.workspace / "runtime.tar"
+    experiment_environment = ree.kept_environment("runtime.tar")
     experiment_environment.parent.mkdir(parents=True, exist_ok=True)
     experiment_environment.write_bytes(b"experiment environment built before" * 100)
     directory = ReeDirectory(ree)
     current = directory.read_ree()
     subject = current.subject.model_copy(
-        update={"capture": CapturePolicy(lfs_paths=(ReePath("workspace/runtime.tar"),))}
+        update={"capture": CapturePolicy(lfs_paths=(ReePath("artifacts/experiment-environment/runtime.tar"),))}
     )
     directory.write_ree(current.model_copy(update={"subject": subject}))
     with open_history(ree) as history:
         snapshot = history.capture(operation="observe_existing_ree")
-        assert git(ree, "show", f"{snapshot}:workspace/runtime.tar").startswith("version https://git-lfs")
+        assert git(ree, "show", f"{snapshot}:artifacts/experiment-environment/runtime.tar").startswith(
+            "version https://git-lfs"
+        )
         experiment_environment.write_bytes(b"half an experiment environment")
         ree.overlay_file("partial.sh").write_text("partial")
         history.restore(snapshot)

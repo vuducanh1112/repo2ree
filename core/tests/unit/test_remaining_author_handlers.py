@@ -109,9 +109,7 @@ def _workbench(
     store = ReeDirectory(layout)
     store.ensure_dirs()
     store.overlay.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, _BUILD)
-    store.workspace.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, _BUILD)
     store.overlay.write_bytes(RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, _ACTIVATE)
-    store.workspace.write_bytes(RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, _ACTIVATE)
     store.write_ree(with_fixed_scripts(store.layout, ree or _ree()))
     return layout, store
 
@@ -124,7 +122,6 @@ def test_definition_patch_hydrates_experiment_script_identity(
     script_path = experiment_run_script_path("analysis")
     script = b"#!/bin/sh\nprintf result\n"
     store.overlay.write_bytes(script_path, script)
-    store.workspace.write_bytes(script_path, script)
 
     result = handle_patch_ree_definition(
         PatchReeDefinitionArgs(

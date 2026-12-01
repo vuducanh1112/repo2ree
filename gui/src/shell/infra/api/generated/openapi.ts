@@ -1890,7 +1890,7 @@ export interface components {
              * Part
              * @enum {string}
              */
-            part: "overlay" | "workspace" | "records" | "history";
+            part: "overlay" | "records" | "history";
         };
         /** EngineObservation */
         EngineObservation: {
@@ -3807,7 +3807,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "observe_hardware" | "check_working_environment" | "materialize_workspace" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment";
+            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "observe_hardware" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment";
             /**
              * Status
              * @enum {string}

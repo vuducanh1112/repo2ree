@@ -7,10 +7,11 @@ from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.digest import digest_bytes
 
 
-def workspace_content_etag(store: ReeDirectory, path: str) -> str | None:
-    if not store.workspace.is_file(path):
-        return None
-    return digest_bytes(store.workspace.read_bytes(path))
+def script_etag(store: ReeDirectory, path: str) -> str | None:
+    for laid_out in (store.overlay, store.upstream):
+        if laid_out.is_file(path):
+            return digest_bytes(laid_out.read_bytes(path))
+    return None
 
 
 def check_expected_etag(
@@ -22,7 +23,7 @@ def check_expected_etag(
 ) -> ActionResult | None:
     if not expected:
         return None
-    actual = workspace_content_etag(store, path)
+    actual = script_etag(store, path)
     if expected == actual:
         return None
     log("system", "error", f"etag mismatch for {path}: expected {expected}, actual {actual}")

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import gzip
+import io
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -13,7 +16,7 @@ from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.command import RunExperimentArgs
-from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.digest import Digest, digest_bytes
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
     ExperimentDefinition,
@@ -29,6 +32,14 @@ from repo2ree_ree.reserved_paths import (
 )
 
 _NOW = parse_utc_instant("2026-08-03T00:00:00Z")
+
+
+def _empty_snapshot(layout: ReeLayout) -> Digest:
+    packed = io.BytesIO()
+    with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0) as zipped, tarfile.open(fileobj=zipped, mode="w"):
+        pass
+    layout.snapshot_archive.write_bytes(packed.getvalue())
+    return digest_bytes(packed.getvalue())
 
 
 def test_activation_and_experiment_scripts_commit_successful_receipts(
@@ -49,9 +60,9 @@ def test_activation_and_experiment_scripts_commit_successful_receipts(
     experiment_run_path = experiment_run_script_path(name)
     experiment_verify_path = experiment_verify_script_path(name)
 
-    store.workspace.write_bytes(RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, activate)
-    store.workspace.write_bytes(experiment_run_path, experiment_run)
-    store.workspace.write_bytes(experiment_verify_path, experiment_verify)
+    store.overlay.write_bytes(RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, activate)
+    store.overlay.write_bytes(experiment_run_path, experiment_run)
+    store.overlay.write_bytes(experiment_verify_path, experiment_verify)
     definition = started.model_copy(
         update={
             "activate_experiment_environment": ActivateExperimentEnvironmentDefinition(
@@ -83,7 +94,7 @@ def test_activation_and_experiment_scripts_commit_successful_receipts(
             recorded_at=_NOW,
             origin_url="https://example.test/repo.tar.gz",
             source_type="tarball",
-            snapshot_digest=digest_bytes(b"snapshot"),
+            snapshot_digest=_empty_snapshot(layout),
         ),
     )
     store.write_ree(ree)
@@ -106,8 +117,6 @@ def test_activation_and_experiment_scripts_commit_successful_receipts(
     persisted = store.read_ree().subject.receipts
     assert persisted.activate_experiment_environment is not None
     assert persisted.activate_experiment_environment.run_id == "activation-local"
-    assert (layout.workspace / "activation.out").read_text() == "enteredentered"
-    assert (layout.workspace / "handed.out").read_text().splitlines()[0] == "true"
     experiment = persisted.experiments[name]
     assert experiment.run_id == "experiment-local"
     assert experiment.produced_output_digest is not None

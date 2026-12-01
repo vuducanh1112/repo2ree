@@ -20,7 +20,6 @@ OperationName = Literal[
     "evaluate_reproducibility",
     "observe_hardware",
     "check_working_environment",
-    "materialize_workspace",
     "build_experiment_environment",
     "generate_sbom",
     "cross_check_sbom",
@@ -104,17 +103,6 @@ class ReviewRunExperimentCommand(BaseModel):
 
     operation: Literal["review_run_experiment"] = "review_run_experiment"
     args: ReviewRunExperimentArgs
-
-
-class MaterializeWorkspaceArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class MaterializeWorkspaceCommand(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    operation: Literal["materialize_workspace"] = "materialize_workspace"
-    args: MaterializeWorkspaceArgs = MaterializeWorkspaceArgs()
 
 
 class AcquireSourceArgs(BaseModel):
@@ -433,7 +421,6 @@ Command = Annotated[
     | ReviewBuildExperimentEnvironmentCommand
     | ReviewActivateExperimentEnvironmentCommand
     | ReviewRunExperimentCommand
-    | MaterializeWorkspaceCommand
     | AcquireSourceCommand
     | LoadReeBundleCommand
     | WriteScriptCommand

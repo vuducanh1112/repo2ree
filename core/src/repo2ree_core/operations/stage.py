@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError
-from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
+from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
 from repo2ree_core.workspace.integrity import reviews_of
 from repo2ree_protocol.tools import find_tool
 
@@ -76,9 +76,10 @@ def lay_out(live: ReeLayout, attempt_id: str) -> Stage:
     linked: dict[str, _Identity] = {}
     links: dict[str, str] = {}
     directories: set[str] = set()
+    left_out = (live.stages, live.root / WORKSPACE_DIRNAME)
     for directory, dirnames, filenames in live.root.walk():
         here = directory.relative_to(live.root)
-        dirnames[:] = [name for name in dirnames if name != _HISTORY and directory / name != live.stages]
+        dirnames[:] = [name for name in dirnames if name != _HISTORY and directory / name not in left_out]
         for name in [*dirnames, *filenames]:
             path = directory / name
             relative = (here / name).as_posix()

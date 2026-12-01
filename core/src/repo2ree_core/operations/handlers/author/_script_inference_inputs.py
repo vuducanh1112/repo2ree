@@ -10,6 +10,7 @@ from repo2ree_core.author_recipes.inference.experiment_environment_inputs import
 )
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_ree.model import ReeDefinition
+from repo2ree_ree.paths import resolve_within
 
 _DIGEST_CHUNK = 1024 * 1024
 
@@ -20,12 +21,9 @@ class LayoutArtifactAccessor:
         self._digests: dict[str, str | None] = {}
 
     def _resolve(self, rel_path: str) -> Path | None:
-        for resolver in (self._layout.workspace_file, self._layout.overlay_file):
-            try:
-                candidate = resolver(rel_path)
-            except (ValueError, TypeError):
-                continue
-            if candidate.exists():
+        for base in (self._layout.overlay, self._layout.upstream):
+            candidate = resolve_within(base, rel_path)
+            if candidate is not None and candidate.exists():
                 return candidate
         return None
 

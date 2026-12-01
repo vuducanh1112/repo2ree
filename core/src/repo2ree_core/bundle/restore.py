@@ -68,7 +68,6 @@ def restore_ree_bundle(
         layout.upstream,
         layout.overlay,
         layout.artifacts,
-        layout.workspace,
         layout.results,
         layout.signatures,
     ):

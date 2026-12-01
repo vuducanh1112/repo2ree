@@ -11,7 +11,18 @@
       },
       {
         "ree": "author",
-        "operation": "materialize_workspace"
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "instant"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "patch_ree_definition",
+        "patch": {
+          "name": "second"
+        }
       },
       {
         "ree": "author",
@@ -24,19 +35,23 @@
         "ree": "author",
         "operation": "patch_ree_definition",
         "patch": {
-          "name": "carried-on"
+          "name": "after"
         }
       }
     ],
     "faults": [],
     "drifts": [
       {
-        "before": 2,
+        "before": 3,
         "ree": "author",
-        "kind": "reverted",
-        "part": "overlay",
-        "change": "write",
-        "pick": 0
+        "kind": "reflog"
+      },
+      {
+        "before": 3,
+        "ree": "author",
+        "kind": "history",
+        "change": "reset",
+        "until": 4
       }
     ]
   },
@@ -44,7 +59,15 @@
     "kind": "hand_written"
   },
   "expects": {
-    "kind": "conforms"
+    "kind": "shows",
+    "problems": [
+      {
+        "kind": "violated",
+        "rule": "drift-is-found-by-the-next-attempt",
+        "subject": "Drift drift-1",
+        "detail": "Attempt 843d649022474e00969a419149619ea3, the first after it, reached pending with {'drift_found': ['ree.json']}"
+      }
+    ]
   },
   "behaviours": {
     "spec_digest": "sha256:4198047d2f6f03fff95592a90cd73843c421f6e8d4c8c81bc0fa3ee10d1d23b5",
@@ -144,6 +167,15 @@
         "aggregate": "Ree",
         "machine": "definition.source",
         "part": "field",
+        "operation": "acquire_source",
+        "source": "unset",
+        "target": "set"
+      },
+      {
+        "kind": "move",
+        "aggregate": "Ree",
+        "machine": "definition.source",
+        "part": "field",
         "operation": "initialize_ree",
         "source": "(none)",
         "target": "unset"
@@ -159,13 +191,19 @@
       },
       {
         "kind": "outcome",
+        "command": "acquire-source",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
         "command": "initialize-ree",
         "status": "succeeded"
       },
       {
         "kind": "outcome",
-        "command": "materialize-workspace",
-        "status": "succeeded"
+        "command": "patch-ree-definition",
+        "status": "failed",
+        "category": "precondition"
       },
       {
         "kind": "outcome",
@@ -195,7 +233,7 @@
       {
         "kind": "verdict",
         "rule": "drift-is-found-by-the-next-attempt",
-        "verdict": "held"
+        "verdict": "violated"
       },
       {
         "kind": "verdict",
@@ -220,6 +258,11 @@
       {
         "kind": "verdict",
         "rule": "machine:Ree",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "receipts-come-from-their-producers",
         "verdict": "held"
       },
       {

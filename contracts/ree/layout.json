@@ -47,14 +47,7 @@
         "kind": "file",
         "origin": "repo2ree",
         "capture": "git",
-        "description": "Derives workspace/ from upstream/ and overlay/."
-      },
-      {
-        "name": ".workspace.materialized.json",
-        "kind": "file",
-        "origin": "repo2ree",
-        "capture": "git",
-        "description": "What workspace/ was last materialized from, for drift checks."
+        "description": "The reproducer's: derives workspace/ from upstream/ and overlay/."
       },
       {
         "name": "snapshot.tar.gz",
@@ -202,14 +195,14 @@
         "kind": "directory",
         "origin": "derived",
         "capture": "never",
-        "description": "upstream/ with overlay/ laid over it, where builds and experiments run.",
+        "description": "upstream/ with overlay/ laid over it, where the reproducer runs; ree never reads it.",
         "children": [
           {
             "name": "{experiment_environment}",
             "kind": "file",
             "origin": "produced",
             "capture": "never",
-            "description": "The experiment environment as the build script wrote it, at the definition's artifact_path.",
+            "description": "The experiment environment as the reproducer restored or built it, at the definition's artifact_path.",
             "key": "experiment_environment",
             "named_by": "definition.experiment_environment.artifact_path"
           }

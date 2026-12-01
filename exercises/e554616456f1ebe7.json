@@ -11,17 +11,6 @@
       },
       {
         "ree": "author",
-        "operation": "materialize_workspace"
-      },
-      {
-        "ree": "author",
-        "operation": "patch_ree_definition",
-        "patch": {
-          "name": "second"
-        }
-      },
-      {
-        "ree": "author",
         "operation": "patch_ree_definition",
         "patch": {
           "name": "refused"
@@ -38,16 +27,19 @@
     "faults": [],
     "drifts": [
       {
-        "before": 3,
+        "before": 1,
         "ree": "author",
-        "kind": "reflog"
+        "kind": "file",
+        "part": "overlay",
+        "change": "append",
+        "pick": 0
       },
       {
-        "before": 3,
+        "before": 1,
         "ree": "author",
         "kind": "history",
         "change": "commit",
-        "until": 4
+        "until": 3
       }
     ]
   },
@@ -144,15 +136,6 @@
       {
         "kind": "move",
         "aggregate": "Ree",
-        "machine": "definition.name",
-        "part": "field",
-        "operation": "patch_ree_definition",
-        "source": "set",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
         "machine": "definition.source",
         "part": "field",
         "operation": "initialize_ree",
@@ -175,19 +158,9 @@
       },
       {
         "kind": "outcome",
-        "command": "materialize-workspace",
-        "status": "succeeded"
-      },
-      {
-        "kind": "outcome",
         "command": "patch-ree-definition",
         "status": "failed",
         "category": "precondition"
-      },
-      {
-        "kind": "outcome",
-        "command": "patch-ree-definition",
-        "status": "succeeded"
       },
       {
         "kind": "verdict",

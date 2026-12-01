@@ -39,7 +39,7 @@ def _store_at(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ReeDirectory:
 
 def test_matching_etag_writes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     store = _store_at(tmp_path, monkeypatch)
-    store.workspace.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, b"old body")
+    store.overlay.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, b"old body")
 
     result = handler.handle_write_script(
         WriteScriptArgs(
@@ -51,12 +51,12 @@ def test_matching_etag_writes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     )
 
     assert result.status == "succeeded"
-    assert store.workspace.read_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT) == b"new body"
+    assert store.overlay.read_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT) == b"new body"
 
 
 def test_stale_etag_conflicts_without_writing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     store = _store_at(tmp_path, monkeypatch)
-    store.workspace.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, b"current body")
+    store.overlay.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, b"current body")
 
     result = handler.handle_write_script(
         WriteScriptArgs(
@@ -71,7 +71,29 @@ def test_stale_etag_conflicts_without_writing(tmp_path: Path, monkeypatch: pytes
     assert result.outputs["error_code"] == "version_conflict"
     assert result.outputs["expected_version"] == _etag(b"stale body")
     assert result.outputs["actual_version"] == _etag(b"current body")
-    assert store.workspace.read_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT) == b"current body"
+    assert store.overlay.read_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT) == b"current body"
+
+
+def test_a_script_only_upstream_is_versioned_by_its_upstream_body(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _store_at(tmp_path, monkeypatch)
+    store.overlay.delete_if_exists(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT)
+    store.upstream.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, b"upstream body")
+
+    result = handler.handle_write_script(
+        WriteScriptArgs(
+            path=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
+            content="new body",
+            expected_etag=_etag(b"upstream body"),
+        ),
+        log=_silent_log,
+        is_canceled=_never_canceled,
+        layout=store.layout,
+    )
+
+    assert result.status == "succeeded"
+    assert store.overlay.read_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT) == b"new body"
 
 
 def test_no_expected_etag_skips_the_guard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -85,7 +107,7 @@ def test_no_expected_etag_skips_the_guard(tmp_path: Path, monkeypatch: pytest.Mo
     )
 
     assert result.status == "succeeded"
-    assert store.workspace.read_bytes(RESERVED_LAUNCH_SCRIPT) == b"body"
+    assert store.overlay.read_bytes(RESERVED_LAUNCH_SCRIPT) == b"body"
 
 
 def test_an_undeclared_experiments_script_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

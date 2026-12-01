@@ -98,9 +98,8 @@ def with_fixed_scripts(layout: ReeLayout, ree: Ree) -> Ree:
         ),
     }
     for path, (digest, default) in declared.items():
-        if digest != default or store.overlay.is_file(path) or store.workspace.is_file(path):
+        if digest != default or store.overlay.is_file(path):
             continue
         content = reserved_script_template(path)
         store.overlay.write_text(path, content)
-        store.workspace.write_text(path, content)
     return ree

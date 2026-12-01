@@ -7,7 +7,6 @@ from repo2ree_ree import layout as tree
 from repo2ree_ree.paths import validate_path_segment, validate_relative_path
 
 REE_MANIFEST_FILENAME = tree.REE_MANIFEST
-_MATERIALIZE_MARKER_FILENAME = tree.MATERIALIZE_MARKER
 _UPLOAD_STAGING_DIRNAME = tree.UPLOAD_STAGING
 ACQUIRE_SCRIPT_FILENAME = tree.ACQUIRE_SCRIPT
 MATERIALIZE_SCRIPT_FILENAME = tree.MATERIALIZE_SCRIPT
@@ -53,7 +52,6 @@ class ReeLayout:
             self.manifest,
             self.acquire_script,
             self.materialize_script,
-            self.materialize_marker,
         )
 
     @property
@@ -92,10 +90,6 @@ class ReeLayout:
     def signatures(self) -> Path:
         return self.root / SIGNATURES_DIRNAME
 
-    @property
-    def workspace(self) -> Path:
-        return self.root / WORKSPACE_DIRNAME
-
     @classmethod
     def for_ree(cls, storage_root: Path | str, ree_id: str) -> ReeLayout:
         return cls(root=Path(storage_root) / ree_id)
@@ -103,10 +97,6 @@ class ReeLayout:
     @property
     def manifest(self) -> Path:
         return self.root / REE_MANIFEST_FILENAME
-
-    @property
-    def materialize_marker(self) -> Path:
-        return self.root / _MATERIALIZE_MARKER_FILENAME
 
     @property
     def upload_staging(self) -> Path:
@@ -159,9 +149,6 @@ class ReeLayout:
 
     def overlay_file(self, rel: str | PurePosixPath) -> Path:
         return _resolve_under(self.overlay, rel)
-
-    def workspace_file(self, rel: str | PurePosixPath) -> Path:
-        return _resolve_under(self.workspace, rel)
 
     def ree_file(self, rel: str | PurePosixPath) -> Path:
         return _resolve_under(self.root, rel)

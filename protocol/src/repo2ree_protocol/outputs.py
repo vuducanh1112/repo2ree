@@ -222,7 +222,6 @@ OUTPUTS: dict[str, Any] = {
     "review_build_experiment_environment": ReviewBuildExperimentEnvironmentOutputs,
     "review_activate_experiment_environment": ReviewActivateExperimentEnvironmentOutputs,
     "review_run_experiment": ReviewRunExperimentOutputs,
-    "materialize_workspace": NoOutputs,
     "acquire_source": AcquireSourceOutputs,
     "load_ree_bundle": LoadReeBundleOutputs,
     "write_script": NoOutputs | VersionConflictOutputs,

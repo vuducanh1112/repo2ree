@@ -89,27 +89,21 @@ def _apply(store: ReeDirectory, scripts: ExperimentScripts) -> None:
         _move(store, source, target)
     for path, content in scripts.seeded.items():
         store.overlay.write_text(path, content)
-        store.workspace.write_text(path, content)
     for path in scripts.removed:
         store.overlay.delete_if_exists(path)
-        store.workspace.delete_if_exists(path)
 
 
 def _restore(store: ReeDirectory, scripts: ExperimentScripts, previous: dict[str, bytes]) -> None:
     for path in scripts.seeded:
         store.overlay.delete_if_exists(path)
-        store.workspace.delete_if_exists(path)
     for source, target in scripts.moved.items():
         if store.overlay.is_file(target):
             _move(store, target, source)
     for path, content in previous.items():
         store.overlay.write_bytes(path, content)
-        store.workspace.write_bytes(path, content)
 
 
 def _move(store: ReeDirectory, source: str, target: str) -> None:
     content = store.overlay.read_bytes(source)
     store.overlay.write_bytes(target, content)
-    store.workspace.write_bytes(target, content)
     store.overlay.delete_if_exists(source)
-    store.workspace.delete_if_exists(source)

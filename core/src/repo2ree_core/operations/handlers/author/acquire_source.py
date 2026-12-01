@@ -17,7 +17,6 @@ from repo2ree_core.domain.ree.transitions import (
 from repo2ree_core.execution.process import CancelCheck, StreamingProcessResult, format_command, run_streaming_process
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.handlers.author.extract_upload import freeze_upload
-from repo2ree_core.operations.handlers.author.materialize_workspace import materialize_workspace
 from repo2ree_core.operations.handlers.author.snapshot_upstream import SNAPSHOT_FAILURES, freeze_upstream
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import write_atomic
@@ -134,16 +133,7 @@ def handle_acquire_source(
         log("system", "error", f"failed to commit acquired source: {exc}")
         return failed_from_exception(exc, f"failed to commit acquired source: {exc}")
 
-    materialized = materialize_workspace(
-        layout,
-        snapshot_digest=snapshot_digest,
-        log=log,
-        is_canceled=is_canceled,
-    )
     outputs = _outputs(acquisition, receipt).model_dump(exclude_none=True)
-    if materialized.status != "succeeded":
-        log("system", "error", "source acquired, but the workspace could not be materialized")
-        return materialized.model_copy(update={"outputs": outputs})
     log(
         "system",
         "info",

@@ -146,7 +146,7 @@ def test_git_storage_is_not_a_visible_file_or_bundle_content(tmp_path):
     as_attempt(layout, "patch_ree_definition")
     with materialized_ree_download(layout) as archive_path, zipfile.ZipFile(archive_path) as archive:
         assert "ree/.git/HEAD" in archive.namelist()
-    (layout.workspace / "git-config").symlink_to(layout.git_dir / "config")
+    (layout.overlay / "git-config").symlink_to(layout.git_dir / "config")
     assert not any(entry.path == "git-config" for entry in list_workspace_files(layout))
     with pytest.raises(ValueError, match="Invalid REE file path"):
-        read_ree_file_bytes(layout, "workspace/git-config")
+        read_ree_file_bytes(layout, "overlay/git-config")

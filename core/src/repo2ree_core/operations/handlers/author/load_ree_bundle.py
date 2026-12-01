@@ -10,9 +10,7 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import safe_extract_zip, write_atomic
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.reproduction.acquire_source import build_acquire_sh
-from repo2ree_core.reproduction.materialize_workspace import build_materialize_sh
 from repo2ree_core.source_repo import SourceHistoryError, verify_source_history
-from repo2ree_core.workspace.materialization import record_materialization
 from repo2ree_protocol.command import LoadReeBundleArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import LoadReeBundleOutputs
@@ -67,11 +65,12 @@ def handle_load_ree_bundle(
         return ActionResult(status="canceled")
     if (refused := _refuse_unheld_history(layout, log=log)) is not None:
         return refused
-    restored = _restored_files(layout, sealed=loaded.sealed)
-    rebuilt = _rebuild_derived_trees(layout, restored_source=loaded.source_restored, log=log, is_canceled=is_canceled)
-    _put_back(restored)
-    if rebuilt is not None:
-        return rebuilt
+    if loaded.source_restored:
+        restored = _restored_files(layout)
+        rebuilt = _fill_upstream(layout, log=log, is_canceled=is_canceled)
+        _put_back(restored)
+        if rebuilt is not None:
+            return rebuilt
 
     return ActionResult(
         status="succeeded",
@@ -102,9 +101,8 @@ def _refuse_unheld_history(layout: ReeLayout, *, log: LogSink) -> ActionResult |
     return None
 
 
-def _restored_files(layout: ReeLayout, *, sealed: bool) -> dict[Path, bytes | None]:
-    paths = [layout.acquire_script, layout.materialize_script, *([layout.materialize_marker] if sealed else [])]
-    return {path: path.read_bytes() if path.is_file() else None for path in paths}
+def _restored_files(layout: ReeLayout) -> dict[Path, bytes | None]:
+    return {path: path.read_bytes() if path.is_file() else None for path in (layout.acquire_script,)}
 
 
 def _put_back(restored: dict[Path, bytes | None]) -> None:
@@ -115,31 +113,9 @@ def _put_back(restored: dict[Path, bytes | None]) -> None:
             write_atomic(path, content)
 
 
-def _rebuild_derived_trees(
-    layout: ReeLayout,
-    *,
-    restored_source: bool,
-    log: LogSink,
-    is_canceled: CancelCheck,
-) -> ActionResult | None:
-    store = ReeDirectory(layout)
-    if restored_source:
-        write_atomic(layout.acquire_script, build_acquire_sh())
-        failure = _run_script(layout.acquire_script, what="acquire", log=log, is_canceled=is_canceled)
-        if failure is not None:
-            return failure
-
-    write_atomic(layout.materialize_script, build_materialize_sh())
-    failure = _run_script(layout.materialize_script, what="materialize", log=log, is_canceled=is_canceled)
-    if failure is not None:
-        return failure
-    source_receipt = store.read_ree().subject.receipts.acquire_source
-    record_materialization(
-        layout,
-        snapshot_digest=source_receipt.snapshot_digest if source_receipt else None,
-        log=log,
-    )
-    return None
+def _fill_upstream(layout: ReeLayout, *, log: LogSink, is_canceled: CancelCheck) -> ActionResult | None:
+    write_atomic(layout.acquire_script, build_acquire_sh())
+    return _run_script(layout.acquire_script, what="acquire", log=log, is_canceled=is_canceled)
 
 
 def _run_script(script: Path, *, what: str, log: LogSink, is_canceled: CancelCheck) -> ActionResult | None:

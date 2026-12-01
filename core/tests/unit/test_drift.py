@@ -10,11 +10,10 @@ from repo2ree_core.operations import dispatch
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.operations.session import pick_up_authored_edits
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError, open_history
-from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
 from repo2ree_core.workspace.integrity import find_drift
 from repo2ree_protocol.command import (
-    MaterializeWorkspaceCommand,
     PatchReeDefinitionArgs,
     PatchReeDefinitionCommand,
     WriteScriptArgs,
@@ -46,11 +45,6 @@ def patch(layout: ReeLayout, name: str = "after"):
         log=lambda *args: None,
         layout=layout,
     )
-
-
-def materialized(layout: ReeLayout) -> ReeLayout:
-    assert dispatch.run_command(MaterializeWorkspaceCommand(), log=lambda *a: None, layout=layout).status == "succeeded"
-    return layout
 
 
 def test_a_new_ree_has_no_drift(ree):
@@ -109,10 +103,11 @@ def test_drift_stays_until_it_is_undone(ree):
     assert patch(ree).status == "succeeded"
 
 
-def test_the_workspace_and_the_source_are_views_no_step_reads_so_editing_them_is_no_drift(ree):
-    materialized(ree)
-    (ree.workspace / RESERVED_LAUNCH_SCRIPT).write_text("echo edited in the workspace\n")
-    (ree.workspace / "stray.txt").write_text("left by something")
+def test_the_reproducer_s_workspace_and_the_source_are_views_no_step_reads_so_editing_them_is_no_drift(ree):
+    workspace = ree.root / WORKSPACE_DIRNAME
+    (workspace / RESERVED_LAUNCH_SCRIPT).parent.mkdir(parents=True)
+    (workspace / RESERVED_LAUNCH_SCRIPT).write_text("echo edited in the workspace\n")
+    (workspace / "stray.txt").write_text("left by something")
     ree.upstream.mkdir(exist_ok=True)
     (ree.upstream / "added.txt").write_text("not acquired")
 
@@ -121,15 +116,13 @@ def test_the_workspace_and_the_source_are_views_no_step_reads_so_editing_them_is
 
 
 def test_a_touched_file_with_the_same_content_is_no_drift(ree):
-    materialized(ree)
-    copy = ree.workspace / RESERVED_LAUNCH_SCRIPT
-    copy.write_bytes(copy.read_bytes())
+    script = ree.overlay_file(RESERVED_LAUNCH_SCRIPT)
+    script.write_bytes(script.read_bytes())
 
     assert find_drift(ree) == []
 
 
 def test_a_script_edited_in_the_overlay_is_recorded_by_an_attempt_that_writes_it(ree):
-    materialized(ree)
     script = ree.overlay_file(RESERVED_LAUNCH_SCRIPT)
     edited = script.read_text() + "echo edited in the overlay\n"
     script.write_text(edited)
@@ -143,7 +136,6 @@ def test_a_script_edited_in_the_overlay_is_recorded_by_an_attempt_that_writes_it
     assert commit is not None
     assert git(ree, "log", "-1", "--format=%s", commit) == "write_script"
     assert git(ree, "show", f"{commit}:overlay/{RESERVED_LAUNCH_SCRIPT}") + "\n" == edited
-    assert (ree.workspace / RESERVED_LAUNCH_SCRIPT).read_text() == edited
     [record] = [item for item in read_operation_history(ree).operations if item.run_id.startswith("edit-")]
     assert record.drift_recorded == f"overlay/{RESERVED_LAUNCH_SCRIPT}"
     assert [item.path for item in record.drift_found] == [f"overlay/{RESERVED_LAUNCH_SCRIPT}"]
@@ -154,7 +146,6 @@ def test_a_script_edited_in_the_overlay_is_recorded_by_an_attempt_that_writes_it
 
 
 def test_an_overlay_edit_beside_other_drift_is_not_recorded(ree):
-    materialized(ree)
     script = ree.overlay_file(RESERVED_LAUNCH_SCRIPT)
     script.write_text(script.read_text() + "echo edited\n")
     ree.manifest.write_text(ree.manifest.read_text() + " ")
@@ -164,9 +155,8 @@ def test_an_overlay_edit_beside_other_drift_is_not_recorded(ree):
     assert script.read_text().endswith("echo edited\n")
 
 
-def test_an_attempt_rolled_back_leaves_the_workspace_scripts_as_the_ree_records_them(ree, monkeypatch):
-    materialized(ree)
-    copy = ree.workspace / RESERVED_LAUNCH_SCRIPT
+def test_an_attempt_rolled_back_leaves_the_scripts_as_the_ree_records_them(ree, monkeypatch):
+    copy = ree.overlay_file(RESERVED_LAUNCH_SCRIPT)
     before = copy.read_text()
 
     def dies(*args, **kwargs):
@@ -183,13 +173,6 @@ def test_an_attempt_rolled_back_leaves_the_workspace_scripts_as_the_ree_records_
     assert written.status == "failed"
     assert copy.read_text() == before
     assert find_drift(ree) == []
-
-
-def test_laying_the_workspace_out_again_is_refused_for_drift_elsewhere(ree):
-    materialized(ree)
-    ree.overlay_file("notes.txt").write_text("not a script")
-
-    assert dispatch.run_command(MaterializeWorkspaceCommand(), log=lambda *a: None, layout=ree).status == "failed"
 
 
 def test_a_history_reset_outside_ree_is_refused_and_kept_beside_it_until_put_back(ree):

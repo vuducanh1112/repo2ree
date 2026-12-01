@@ -116,10 +116,6 @@ class CheckWorkingEnvironment(_Step):
     operation: Literal["check_working_environment"] = "check_working_environment"
 
 
-class MaterializeWorkspace(_Step):
-    operation: Literal["materialize_workspace"] = "materialize_workspace"
-
-
 class BuildExperimentEnvironment(_Step):
     operation: Literal["build_experiment_environment"] = "build_experiment_environment"
 
@@ -195,7 +191,6 @@ type Step = Annotated[
     | EvaluateReproducibility
     | ObserveHardware
     | CheckWorkingEnvironment
-    | MaterializeWorkspace
     | BuildExperimentEnvironment
     | GenerateSbom
     | CrossCheckSbom

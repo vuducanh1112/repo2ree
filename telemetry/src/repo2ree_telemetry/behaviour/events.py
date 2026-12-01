@@ -32,7 +32,6 @@ AuthorApiActionName = Literal[
     "cross_check_sbom",
     "activate_experiment_environment",
     "check_working_environment",
-    "materialize_workspace",
     "run_experiment",
     "seal_ree",
     "sign_ree",

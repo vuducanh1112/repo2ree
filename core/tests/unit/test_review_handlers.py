@@ -20,7 +20,7 @@ from repo2ree_core.operations.handlers.review import (
 )
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import pack_directory_tar_gz
-from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
+from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
 from repo2ree_core.source_repo import pack_source_history
 from repo2ree_core.source_repo.swhid import directory_swhid
 from repo2ree_protocol.command import (
@@ -425,7 +425,7 @@ def test_bundled_experiment_environment_review_records_only_the_input_it_used(
     assert result.outputs["receipt"]["overlay_digest"] == digest_tree(review.overlay)
     assert review.kept_environment("artifacts/runtime.tar").read_bytes() == _EXPERIMENT_ENVIRONMENT
     assert not list(review.runs.glob("*.workspace")), "a build that succeeded leaves no workspace"
-    assert not review.workspace.exists()
+    assert not (review.root / WORKSPACE_DIRNAME).exists()
     assert len(load_reviews(layout).reviews) == 1
 
 

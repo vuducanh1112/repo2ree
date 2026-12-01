@@ -13,7 +13,6 @@ def test_script_report_excludes_capture_metadata(client, online_ree, monkeypatch
     initialize_ree(layout, name="reports")
     layout.upstream.mkdir(exist_ok=True)
     (layout.upstream / "Dockerfile").write_text("FROM python:3.13-slim\n")
-    (layout.workspace / "Dockerfile").write_text("FROM python:3.13-slim\n")
     outputs = {}
 
     def dispatch(handle, command, run_id, log):

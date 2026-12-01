@@ -19,10 +19,6 @@
       },
       {
         "ree": "author",
-        "operation": "materialize_workspace"
-      },
-      {
-        "ree": "author",
         "operation": "check_working_environment"
       },
       {
@@ -36,7 +32,7 @@
     "faults": [],
     "drifts": [
       {
-        "before": 3,
+        "before": 2,
         "ree": "author",
         "kind": "file",
         "part": "overlay",
@@ -193,11 +189,6 @@
       {
         "kind": "outcome",
         "command": "initialize-ree",
-        "status": "succeeded"
-      },
-      {
-        "kind": "outcome",
-        "command": "materialize-workspace",
         "status": "succeeded"
       },
       {

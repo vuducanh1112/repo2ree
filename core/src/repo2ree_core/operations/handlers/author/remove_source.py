@@ -5,7 +5,6 @@ import shutil
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, clear_source, revision_of
 from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
-from repo2ree_core.operations.handlers.author.materialize_workspace import materialize_workspace
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import load_ree, save_ree
@@ -38,12 +37,10 @@ def handle_remove_source(
         store.artifacts.clear()
         shutil.rmtree(layout.results, ignore_errors=True)
         layout.results.mkdir(parents=True, exist_ok=True)
-        store.workspace.clear()
         for path in (
             layout.snapshot_archive,
             layout.source_history,
             layout.acquire_script,
-            layout.materialize_script,
         ):
             path.unlink(missing_ok=True)
         save_ree(layout, store, updated, expected_revision=before_revision)
@@ -51,8 +48,5 @@ def handle_remove_source(
         log("system", "error", f"remove_source failed: {exc}")
         return failed_from_exception(exc, f"remove_source failed: {exc}")
 
-    materialized = materialize_workspace(layout, snapshot_digest=None, log=log, is_canceled=is_canceled)
-    if materialized.status != "succeeded":
-        return materialized
     log("system", "info", "remove_source succeeded; authored recipe files were preserved")
     return ActionResult(status="succeeded", exit_code=0)

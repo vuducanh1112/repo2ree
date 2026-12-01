@@ -17,7 +17,6 @@ from repo2ree_core.persistence.operation_history import next_operation_sequence,
 from repo2ree_core.workspace.integrity import (
     drift_refusal,
     find_drift,
-    lay_out_scripts,
     recordable_edits,
 )
 from repo2ree_protocol.command import (
@@ -104,7 +103,7 @@ def capture_command(
                 unchanged = result.status == "canceled" or (edited is not None and result.status != "succeeded")
                 if stage is None:
                     if unchanged:
-                        _restore(history, before)
+                        history.restore(before)
                     _publish(layout, scope, history, record, cmd.operation, log)
                 else:
                     if beyond := staging.changed_beyond(stage, record.scope):
@@ -304,7 +303,7 @@ def settle_interrupted(
         try:
             write_json_atomic(record_path, record.model_dump(mode="json"))
             if not staged:
-                _restore(history, record.before_snapshot_id)
+                history.restore(record.before_snapshot_id)
             _publish(layout, scope, history, record, str(record.command.get("operation", "")), log, unchanged=staged)
         except (HistoryCaptureError, OSError, ValueError) as exc:
             rolled_back = True if staged else _roll_back(history, record.before_snapshot_id, log)
@@ -389,15 +388,9 @@ class _CaptureFailedError(Exception):
         self.staged = staged
 
 
-def _restore(history: GitHistory, snapshot: str) -> None:
-    history.restore(snapshot)
-    if history.layout.workspace.is_dir():
-        lay_out_scripts(history.layout)
-
-
 def _roll_back(history: GitHistory, snapshot: str, log: LogSink) -> bool:
     try:
-        _restore(history, snapshot)
+        history.restore(snapshot)
     except (HistoryCaptureError, OSError, ValueError) as exc:
         log("system", "error", f"Cannot roll the REE back after a failed capture: {exc}")
         return False

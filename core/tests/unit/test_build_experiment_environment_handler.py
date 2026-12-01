@@ -9,7 +9,7 @@ from repo2ree_core.domain.ree.transitions import commit_receipt, record_seal
 from repo2ree_core.execution.process import StepOutcome
 from repo2ree_core.operations.handlers.author import build_experiment_environment
 from repo2ree_core.persistence.directory import ReeDirectory
-from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError
 from repo2ree_protocol.command import BuildExperimentEnvironmentArgs
 from repo2ree_ree.digest import digest_bytes
@@ -66,7 +66,6 @@ def _workbench(
 
 def _successful_build(layout: ReeLayout):
     def run(workspace: Path, *args: object, **kwargs: object) -> StepOutcome:
-        assert workspace != layout.workspace
         (workspace / "runtime.tar").write_bytes(b"experiment_environment")
         return StepOutcome(status="succeeded", exit_code=0)
 
@@ -93,7 +92,7 @@ def test_successful_build_commits_one_inline_receipt(
     assert receipt.artifact_path == "runtime.tar"
     assert receipt.produced_artifact_digest == digest_bytes(b"experiment_environment")
     assert layout.kept_environment("runtime.tar").read_bytes() == b"experiment_environment"
-    assert (layout.workspace / "runtime.tar").read_bytes() == b"experiment_environment"
+    assert not (layout.root / WORKSPACE_DIRNAME).exists()
     assert receipt.working_environment is not None
     assert receipt.working_environment.host.arch
 

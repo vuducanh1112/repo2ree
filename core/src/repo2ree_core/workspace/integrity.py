@@ -6,7 +6,7 @@ from repo2ree_core.persistence.history import HISTORY_REF, GitHistory, HistoryCa
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.result import DriftedFile, ReePart
 from repo2ree_protocol.tools import find_tool
-from repo2ree_ree.layout import OVERLAY, WORKSPACE
+from repo2ree_ree.layout import OVERLAY
 from repo2ree_ree.reserved_paths import is_overlay_path
 
 HISTORY = ".git"
@@ -23,7 +23,7 @@ def _part(relative: str) -> ReePart:
     top = PurePosixPath(relative).parts[0]
     if top == HISTORY:
         return "history"
-    return "overlay" if top == OVERLAY else "workspace" if top == WORKSPACE else "records"
+    return "overlay" if top == OVERLAY else "records"
 
 
 def reviews_of(layout: ReeLayout) -> list[ReeLayout]:
@@ -116,23 +116,3 @@ def recordable_edits(layout: ReeLayout, drift: list[DriftedFile]) -> list[str]:
             return []
         edits.append(script)
     return edits
-
-
-def lay_out_scripts(layout: ReeLayout) -> None:
-    scripts = {
-        path.relative_to(base).as_posix()
-        for base in (layout.overlay, layout.workspace)
-        if base.is_dir()
-        for path in base.rglob("*")
-        if path.is_file() and is_overlay_path(path.relative_to(base).as_posix())
-    }
-    for script in sorted(scripts):
-        copy = layout.workspace / script
-        recorded = next(
-            (base / script for base in (layout.overlay, layout.upstream) if (base / script).is_file()), None
-        )
-        if recorded is None:
-            copy.unlink(missing_ok=True)
-        elif not copy.is_file() or copy.read_bytes() != recorded.read_bytes():
-            copy.parent.mkdir(parents=True, exist_ok=True)
-            copy.write_bytes(recorded.read_bytes())

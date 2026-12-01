@@ -35,10 +35,6 @@ def _workbench(
     return layout, store
 
 
-def _successful_materialization(*args: object, **kwargs: object) -> ActionResult:
-    return ActionResult(status="succeeded", exit_code=0)
-
-
 def test_download_request_becomes_the_source_definition() -> None:
     acquisition = _acquisition_from(
         AcquireSourceArgs(
@@ -116,11 +112,6 @@ def test_successful_acquisition_commits_definition_and_one_receipt(
         lambda *args, **kwargs: _ObservedSource(
             resolved_revision=_PACKED, swhid=None, history="full", history_digest=_HISTORY_DIGEST
         ),
-    )
-    monkeypatch.setattr(
-        acquire_source,
-        "materialize_workspace",
-        _successful_materialization,
     )
 
     result = acquire_source.handle_acquire_source(
@@ -209,44 +200,6 @@ def test_identity_validation_failure_commits_no_source_evidence(
     assert committed.subject.receipts.acquire_source is None
 
 
-def test_materialization_failure_happens_after_source_commit(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _layout, store = _workbench(tmp_path, monkeypatch)
-    snapshot_digest = digest_bytes(b"snapshot")
-    monkeypatch.setattr(acquire_source, "_perform", lambda *args, **kwargs: snapshot_digest)
-    monkeypatch.setattr(
-        acquire_source,
-        "_observe_acquired_source",
-        lambda *args, **kwargs: _ObservedSource(
-            resolved_revision=_PACKED, swhid=None, history="full", history_digest=_HISTORY_DIGEST
-        ),
-    )
-    monkeypatch.setattr(
-        acquire_source,
-        "materialize_workspace",
-        lambda *args, **kwargs: ActionResult.failed("execution", "materialization failed"),
-    )
-
-    result = acquire_source.handle_acquire_source(
-        AcquireSourceArgs(
-            mode="download",
-            origin_url="https://example.test/repo.git",
-            source_type="git",
-        ),
-        run_id="source-materialize-failed",
-        log=lambda *args: None,
-        is_canceled=lambda: False,
-        layout=_layout,
-    )
-
-    committed = store.read_ree()
-    assert result.status == "failed"
-    assert committed.subject.receipts.acquire_source is not None
-    assert committed.subject.receipts.acquire_source.snapshot_digest == snapshot_digest
-
-
 def test_dirty_source_slot_rejects_acquisition_before_execution(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -295,7 +248,6 @@ def test_upload_acquisition_commits_archive_source_type(
         "_observe_acquired_source",
         lambda *args, **kwargs: _ObservedSource(resolved_revision=None, swhid=None),
     )
-    monkeypatch.setattr(acquire_source, "materialize_workspace", _successful_materialization)
 
     result = acquire_source.handle_acquire_source(
         AcquireSourceArgs(mode="upload", upload_token="upload-1", archive_name="source.zip"),  # noqa: S106

@@ -66,7 +66,7 @@ def test_local_git_download_remove_and_reacquire(
 
     assert acquired.status == "succeeded"
     assert layout.snapshot_archive.is_file()
-    assert (layout.workspace / "hello.txt").read_text() == "first\n"
+    assert (layout.upstream / "hello.txt").read_text() == "first\n"
     first_receipt = store.read_ree().subject.receipts.acquire_source
     assert first_receipt is not None
     assert first_receipt.resolved_revision == first_revision
@@ -96,7 +96,7 @@ def test_local_git_download_remove_and_reacquire(
     )
 
     assert reacquired.status == "succeeded"
-    assert (layout.workspace / "hello.txt").read_text() == "second\n"
+    assert (layout.upstream / "hello.txt").read_text() == "second\n"
     second_receipt = store.read_ree().subject.receipts.acquire_source
     assert second_receipt is not None
     assert second_receipt.resolved_revision == second_revision
@@ -133,7 +133,7 @@ def test_staged_zip_upload_is_snapshotted_extracted_and_committed(
     assert result.status == "succeeded"
     assert not staged.exists()
     assert layout.snapshot_archive.is_file()
-    assert (layout.workspace / "uploaded.txt").read_text() == "uploaded\n"
+    assert (layout.upstream / "uploaded.txt").read_text() == "uploaded\n"
     receipt = store.read_ree().subject.receipts.acquire_source
     assert receipt is not None
     assert receipt.origin_url is None

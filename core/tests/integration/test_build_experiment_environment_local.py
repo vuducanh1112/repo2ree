@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import gzip
+import io
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -9,13 +12,21 @@ from repo2ree_core.operations.handlers.author.build_experiment_environment impor
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
-from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.digest import Digest, digest_bytes
 from repo2ree_ree.model import ExperimentEnvironmentDefinition, Ree, ReeSubject, SourceDefinition
 from repo2ree_ree.primitives import ExperimentEnvironmentPath, RunId, parse_utc_instant
 from repo2ree_ree.receipt import AcquireSourceReceipt
 from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
 
 _NOW = parse_utc_instant("2026-08-03T00:00:00Z")
+
+
+def _empty_snapshot(layout: ReeLayout) -> Digest:
+    packed = io.BytesIO()
+    with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0) as zipped, tarfile.open(fileobj=zipped, mode="w"):
+        pass
+    layout.snapshot_archive.write_bytes(packed.getvalue())
+    return digest_bytes(packed.getvalue())
 
 
 def test_build_experiment_environment_script_runs_and_commits_the_produced_experiment_environment(
@@ -28,7 +39,6 @@ def test_build_experiment_environment_script_runs_and_commits_the_produced_exper
     started = store.read_ree().subject.definition
     script = b"#!/bin/sh\nset -eu\nprintf 'local experiment environment' > runtime.tar\n"
     store.overlay.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, script)
-    store.workspace.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, script)
     ree = Ree(
         subject=ReeSubject(
             definition=started.model_copy(
@@ -53,7 +63,7 @@ def test_build_experiment_environment_script_runs_and_commits_the_produced_exper
             recorded_at=_NOW,
             origin_url="https://example.test/repo.tar.gz",
             source_type="tarball",
-            snapshot_digest=digest_bytes(b"snapshot"),
+            snapshot_digest=_empty_snapshot(layout),
         ),
     )
     store.write_ree(ree)
@@ -65,7 +75,7 @@ def test_build_experiment_environment_script_runs_and_commits_the_produced_exper
     )
 
     assert result.status == "succeeded"
-    assert (layout.workspace / "runtime.tar").read_bytes() == b"local experiment environment"
+    assert layout.kept_environment("runtime.tar").read_bytes() == b"local experiment environment"
     receipt = store.read_ree().subject.receipts.build_experiment_environment
     assert receipt is not None
     assert receipt.run_id == "build-local"

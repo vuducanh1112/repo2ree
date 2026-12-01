@@ -4,7 +4,7 @@ from repo2ree_authoring.targets import resolve_target
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.steps import ree_steps
 from repo2ree_core.domain.ree.transitions import revision_of
-from repo2ree_core.operations.handlers.author.file_concurrency import workspace_content_etag
+from repo2ree_core.operations.handlers.author.file_concurrency import script_etag
 from repo2ree_core.operations.read_models.files import list_ree_files, list_workspace_files
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
@@ -57,7 +57,7 @@ def get_ree_status(layout: ReeLayout) -> ReeStatusReport:
         steps=ree_steps(ree, ree_audit),
         audit=ree_audit,
         scripts=[
-            ScriptState(**target.model_dump(), etag=workspace_content_etag(directory, target.path))
+            ScriptState(**target.model_dump(), etag=script_etag(directory, target.path))
             for target in _script_targets(ree)
         ],
     )

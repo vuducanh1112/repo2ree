@@ -91,7 +91,7 @@ def status(report: ReeStatusReport) -> str:
     if report.drift:
         lines += ["", "changed outside ree, so the next command is refused:"]
         lines += [f"  {item.path}" for item in report.drift]
-        lines.append("edit scripts in overlay/; `ree materialize-workspace` lays the workspace out again")
+        lines.append("edit scripts in overlay/, or `git restore` what ree records")
         return "\n".join(lines)
     lines += ["", next_hint(report.steps) or _closing(report)]
     return "\n".join(lines)

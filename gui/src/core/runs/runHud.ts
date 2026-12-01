@@ -20,12 +20,7 @@ export const RUN_HUD_TABS = [
     key: "source",
     abbrev: "SRC",
     label: "Source",
-    operations: [
-      "acquire_source",
-      "remove_source",
-      "materialize_workspace",
-      "review_acquire_source",
-    ],
+    operations: ["acquire_source", "remove_source", "review_acquire_source"],
   },
   {
     key: "authoring",

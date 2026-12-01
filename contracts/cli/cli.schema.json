@@ -630,23 +630,6 @@
     },
     {
       "words": [
-        "materialize-workspace"
-      ],
-      "summary": "Lay out the workspace from the source and the REE overlay",
-      "help": "Lay out the workspace from the source and the REE overlay",
-      "runs": true,
-      "operations": [
-        "materialize_workspace"
-      ],
-      "params": [],
-      "stdin": null,
-      "stdout": "result",
-      "outputs": {
-        "$ref": "#/$defs/NoOutputs"
-      }
-    },
-    {
-      "words": [
         "observe-hardware"
       ],
       "summary": "Record the hardware this machine offers (HBOM)",
@@ -3405,7 +3388,6 @@
         "part": {
           "enum": [
             "overlay",
-            "workspace",
             "records",
             "history"
           ],

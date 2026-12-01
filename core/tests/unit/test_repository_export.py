@@ -209,7 +209,6 @@ def test_a_loaded_sealed_ree_holds_exactly_the_files_its_seal_lists(tmp_path, mo
     destination = ReeLayout(root=tmp_path / "destination")
     initialize_ree(destination, name="blank")
     destination.acquire_script.write_bytes(b"#!/bin/sh\n# the blank REE's own\n")
-    destination.materialize_marker.write_text("{}")
     as_recorded(destination)
     destination.upload_staging_file("offline").write_bytes(data)
     loaded = run_command(
@@ -221,7 +220,7 @@ def test_a_loaded_sealed_ree_holds_exactly_the_files_its_seal_lists(tmp_path, mo
     sealed = ReeDirectory(destination).read_ree()
     assert sealed.seal is not None
     listed = {str(entry.path): entry.digest for entry in sealed.subject.contents.entries}
-    for path in (destination.acquire_script, destination.materialize_script, destination.materialize_marker):
+    for path in (destination.acquire_script, destination.materialize_script):
         relative = path.relative_to(destination.root).as_posix()
         if relative in listed:
             assert digest_file(path) == listed[relative], relative

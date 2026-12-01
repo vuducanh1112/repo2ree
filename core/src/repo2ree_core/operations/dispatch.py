@@ -20,9 +20,6 @@ from repo2ree_core.operations.handlers.author.evaluate_reproducibility import (
 from repo2ree_core.operations.handlers.author.generate_sbom import handle_generate_sbom
 from repo2ree_core.operations.handlers.author.lint_scripts import handle_lint_scripts
 from repo2ree_core.operations.handlers.author.load_ree_bundle import handle_load_ree_bundle
-from repo2ree_core.operations.handlers.author.materialize_workspace import (
-    handle_materialize_workspace,
-)
 from repo2ree_core.operations.handlers.author.observe_hardware import handle_observe_hardware
 from repo2ree_core.operations.handlers.author.patch_ree_definition import handle_patch_ree_definition
 from repo2ree_core.operations.handlers.author.remove_source import handle_remove_source
@@ -54,7 +51,6 @@ from repo2ree_protocol.command import (
     GenerateSbomCommand,
     LintScriptsCommand,
     LoadReeBundleCommand,
-    MaterializeWorkspaceCommand,
     ObserveHardwareCommand,
     PatchReeDefinitionCommand,
     RemoveSourceCommand,
@@ -164,8 +160,6 @@ def _dispatch(
         )
     if isinstance(cmd, ReviewRunExperimentCommand):
         return handle_review_run_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
-    if isinstance(cmd, MaterializeWorkspaceCommand):
-        return handle_materialize_workspace(layout=layout, log=log, is_canceled=cancel)
     if isinstance(cmd, LoadReeBundleCommand):
         return handle_load_ree_bundle(cmd.args, layout=layout, log=log, is_canceled=cancel)
     if isinstance(cmd, SignReeCommand):
