@@ -181,7 +181,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:2f7b16ba6dea0ea0c2f4684064e823b4aa7ae96ac400463626401aafac49b35b",
+    "spec_digest": "sha256:eb5bd9dd28620819a58b95568e24db5ff00100ce164b6a63f8f38e153a8e41f3",
     "behaviours": [
       {
         "kind": "move",
