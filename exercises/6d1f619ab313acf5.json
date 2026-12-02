@@ -180,7 +180,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:4198047d2f6f03fff95592a90cd73843c421f6e8d4c8c81bc0fa3ee10d1d23b5",
+    "spec_digest": "sha256:2f7b16ba6dea0ea0c2f4684064e823b4aa7ae96ac400463626401aafac49b35b",
     "behaviours": [
       {
         "kind": "move",
