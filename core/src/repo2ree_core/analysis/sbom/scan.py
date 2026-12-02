@@ -11,11 +11,11 @@ from repo2ree_protocol.tools import resolve_tool
 
 SBOM_FORMAT = "cyclonedx-json"
 
-EXPERIMENT_ENVIRONMENT_ARCHIVE_SUFFIXES = (".tar", ".tar.gz", ".tgz")
+SCANNABLE_SUFFIXES = (".tar", ".tar.gz", ".tgz", ".sif")
 
-CATALOGERS = "image"
+CATALOGERS = "image,conda-meta-cataloger"
 
-SOURCES = ("docker-archive", "oci-archive", "file")
+SOURCES = ("docker-archive", "oci-archive", "singularity", "file")
 
 
 @dataclass(frozen=True)
@@ -26,8 +26,8 @@ class ScanOutcome:
     source_kind: str | None = None
 
 
-def is_experiment_environment_archive(path: str) -> bool:
-    return path.lower().endswith(EXPERIMENT_ENVIRONMENT_ARCHIVE_SUFFIXES)
+def is_scannable(path: str) -> bool:
+    return path.lower().endswith(SCANNABLE_SUFFIXES)
 
 
 def scan_experiment_environment_archive(

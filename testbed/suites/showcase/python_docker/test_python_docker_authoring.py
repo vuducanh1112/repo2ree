@@ -56,6 +56,10 @@ def authored(client: Client, new_ree: NewRee) -> str:
     assert sbom is not None
     assert sbom.sbom_path == SBOM
     assert client.cross_check_sbom(ree_id, watch=F.watch).status == "succeeded"
+    checked = client.ree(ree_id).subject.receipts.cross_check_sbom
+    assert checked is not None
+    assert checked.declared_direct_total > 0
+    assert (checked.observed_matched, checked.version_mismatches) == (checked.declared_direct_total, 0)
 
     activate = client.infer(ree_id, "activate_experiment_environment").first_body()
     assert "docker load --input" in activate

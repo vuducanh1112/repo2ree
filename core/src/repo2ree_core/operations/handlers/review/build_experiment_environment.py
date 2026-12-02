@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 from repo2ree_core.analysis.sbom.cyclonedx import ObservedPackage, parse_cyclonedx
-from repo2ree_core.analysis.sbom.scan import is_experiment_environment_archive, scan_experiment_environment_archive
+from repo2ree_core.analysis.sbom.scan import is_scannable, scan_experiment_environment_archive
 from repo2ree_core.digests import digest_file_if_exists, digest_tree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.evidence.review.comparison import compare_build_experiment_environments
@@ -254,11 +254,11 @@ def _certify(
 
     observed_packages: list[ObservedPackage] = []
     tool_version: str | None = None
-    if not is_experiment_environment_archive(experiment_environment_path):
+    if not is_scannable(experiment_environment_path):
         log(
             "system",
             "warn",
-            f"cannot scan {experiment_environment_path}: SBOM comparison supports experiment environment tarballs only",
+            f"cannot scan {experiment_environment_path}: an SBOM is compared for a tarball or SIF image only",
         )
     else:
         review_layout.artifacts.mkdir(parents=True, exist_ok=True)

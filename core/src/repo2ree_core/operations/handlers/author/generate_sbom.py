@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from repo2ree_core.analysis.sbom.scan import (
     SBOM_FORMAT,
-    is_experiment_environment_archive,
+    is_scannable,
     scan_experiment_environment_archive,
 )
 from repo2ree_core.digests import digest_file
@@ -163,8 +163,8 @@ def _check_preconditions(
     experiment_environment_path = experiment_environment.artifact_path
     if experiment_environment_path is None:
         raise ReePreconditionError("no experiment environment artifact path is declared")
-    if not is_experiment_environment_archive(str(experiment_environment.artifact_path)):
-        raise ValueError("SBOM generation currently supports experiment environment tarballs only")
+    if not is_scannable(str(experiment_environment.artifact_path)):
+        raise ValueError("an SBOM is generated from an experiment environment tarball or SIF image only")
     build = ree.subject.receipts.build_experiment_environment
     if build is None:
         raise ReePreconditionError("experiment environment has not been built")

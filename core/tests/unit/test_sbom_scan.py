@@ -6,7 +6,7 @@ import pytest
 from repo2ree_core.analysis.sbom import scan as scan_module
 from repo2ree_core.analysis.sbom.scan import (
     ScanOutcome,
-    is_experiment_environment_archive,
+    is_scannable,
     scan_experiment_environment_archive,
 )
 from repo2ree_core.execution.process import StreamingProcessResult
@@ -52,13 +52,18 @@ def test_the_scanner_detects_the_kind_of_tarball_but_never_looks_beyond_it(
     scan_experiment_environment_archive(experiment_environment, tmp_path / "sbom.json", log=lambda *_: None)
     cmd = fake_syft["cmd"]
     assert cmd[1] == str(experiment_environment)
-    assert [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--from"] == ["docker-archive", "oci-archive", "file"]
+    assert [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--from"] == [
+        "docker-archive",
+        "oci-archive",
+        "singularity",
+        "file",
+    ]
 
 
 def test_catalogers_stay_pinned_to_installed_packages(fake_syft: dict[str, Any], tmp_path: Path) -> None:
     scan_experiment_environment_archive(tmp_path / "rt.tar", tmp_path / "sbom.json", log=lambda *_: None)
     cmd = fake_syft["cmd"]
-    assert cmd[cmd.index("--override-default-catalogers") + 1] == "image"
+    assert cmd[cmd.index("--override-default-catalogers") + 1] == "image,conda-meta-cataloger"
 
 
 def test_a_canceled_scan_is_not_reported_as_a_failed_one(fake_syft: dict[str, Any], tmp_path: Path) -> None:
@@ -116,7 +121,7 @@ def test_scanner_output_is_streamed_not_captured_and_replayed(fake_syft: dict[st
 
 @pytest.mark.parametrize(
     ("path", "expected"),
-    [("rt.tar", True), ("rt.tar.gz", True), ("rt.TGZ", True), ("rt.zip", False), ("rt", False)],
+    [("rt.tar", True), ("rt.tar.gz", True), ("rt.TGZ", True), ("rt.sif", True), ("rt.zip", False), ("rt", False)],
 )
 def test_recognizes_the_archive_shapes_the_scanner_consumes(path: str, expected: bool) -> None:
-    assert is_experiment_environment_archive(path) is expected
+    assert is_scannable(path) is expected

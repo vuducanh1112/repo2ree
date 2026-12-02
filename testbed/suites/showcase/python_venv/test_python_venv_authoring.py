@@ -41,5 +41,14 @@ def test_a_pip_venv_is_inferred_built_run_sealed_and_released(client: Client, ne
     assert run.status == "succeeded", logs
     assert "Pandas Hello World" in logs
 
+    assert client.generate_sbom(ree_id, watch=F.watch).status == "succeeded"
+    assert client.cross_check_sbom(ree_id, watch=F.watch).status == "succeeded"
+    checked = client.ree(ree_id).subject.receipts.cross_check_sbom
+    assert checked is not None
+    assert checked.declared_direct_total > 0
+    assert (checked.observed_matched, checked.version_mismatches) == (checked.declared_direct_total, 0), (
+        "every requirement pinned in requirements.txt is in the venv at its pinned version"
+    )
+
     assert client.seal(ree_id, watch=F.watch).status == "succeeded"
     assert f"ree/results/{F.experiment}/{RESULT}" in zipfile.ZipFile(client.archive(ree_id, "sealed")).namelist()

@@ -4,17 +4,19 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from repo2ree_core.analysis.sbom.cyclonedx import ObservedPackage
-from repo2ree_core.analysis.sbom.versions import versions_match
-from repo2ree_ree.dependency import Ecosystem
+from repo2ree_core.analysis.sbom.versions import normalize_version
+from repo2ree_ree.dependency import PackageEcosystem
 
 ClosureVerdict = Literal["equivalent", "different", "inconclusive"]
 
-_ADVISORY_ECOSYSTEM: Ecosystem = "other"
+_ADVISORY_ECOSYSTEM: PackageEcosystem = "other"
+
+Key = tuple[PackageEcosystem, str]
 
 
 @dataclass(frozen=True)
 class PackageDelta:
-    ecosystem: Ecosystem
+    ecosystem: PackageEcosystem
     name: str
     expected_version: str | None = None
     observed_version: str | None = None
@@ -43,8 +45,8 @@ def compare_sbom_closures(
     expected: list[ObservedPackage],
     observed: list[ObservedPackage],
 ) -> ClosureDelta:
-    expected_by_key = _by_key(expected)
-    observed_by_key = _by_key(observed)
+    expected_by_key = _versions_by_key(expected)
+    observed_by_key = _versions_by_key(observed)
 
     matched = 0
     missing: list[PackageDelta] = []
@@ -52,44 +54,28 @@ def compare_sbom_closures(
     mismatched: list[PackageDelta] = []
     advisory: list[PackageDelta] = []
 
-    for key, package in expected_by_key.items():
-        counterpart = observed_by_key.get(key)
-        if counterpart is None:
-            _route(
-                advisory,
-                missing,
-                PackageDelta(
-                    ecosystem=package.ecosystem,
-                    name=package.name,
-                    expected_version=package.version,
-                ),
-            )
-        elif _same_version(package.version, counterpart.version):
-            matched += 1
-        else:
-            _route(
-                advisory,
-                mismatched,
-                PackageDelta(
-                    ecosystem=package.ecosystem,
-                    name=package.name,
-                    expected_version=package.version,
-                    observed_version=counterpart.version,
-                ),
-            )
-
-    for key, package in observed_by_key.items():
-        if key in expected_by_key:
+    for key in sorted(expected_by_key.keys() | observed_by_key.keys()):
+        ecosystem, name = key
+        wanted = expected_by_key.get(key)
+        found = observed_by_key.get(key)
+        if wanted is None:
+            deltas = [PackageDelta(ecosystem, name, observed_version=version) for version in _shown(found)]
+            _route(advisory, extra, deltas)
             continue
-        _route(
-            advisory,
-            extra,
-            PackageDelta(
-                ecosystem=package.ecosystem,
-                name=package.name,
-                observed_version=package.version,
-            ),
-        )
+        if found is None:
+            deltas = [PackageDelta(ecosystem, name, expected_version=version) for version in _shown(wanted)]
+            _route(advisory, missing, deltas)
+            continue
+        if _same_versions(wanted, found):
+            matched += 1
+            continue
+        only_wanted = _unmatched(wanted, found)
+        only_found = _unmatched(found, wanted)
+        if len(only_wanted) == 1 and len(only_found) == 1:
+            _route(advisory, mismatched, [PackageDelta(ecosystem, name, only_wanted[0], only_found[0])])
+            continue
+        _route(advisory, missing, [PackageDelta(ecosystem, name, expected_version=version) for version in only_wanted])
+        _route(advisory, extra, [PackageDelta(ecosystem, name, observed_version=version) for version in only_found])
 
     return ClosureDelta(
         expected_total=len(expected_by_key),
@@ -99,10 +85,10 @@ def compare_sbom_closures(
         extra_count=len(extra),
         version_mismatch_count=len(mismatched),
         advisory_count=len(advisory),
-        missing=_sorted(missing),
-        extra=_sorted(extra),
-        version_mismatches=_sorted(mismatched),
-        advisory=_sorted(advisory),
+        missing=missing,
+        extra=extra,
+        version_mismatches=mismatched,
+        advisory=advisory,
     )
 
 
@@ -112,22 +98,35 @@ def closure_verdict(delta: ClosureDelta) -> ClosureVerdict:
     return "equivalent" if delta.decisive_count == 0 else "different"
 
 
-def _by_key(packages: list[ObservedPackage]) -> dict[tuple[Ecosystem, str], ObservedPackage]:
-    table: dict[tuple[Ecosystem, str], ObservedPackage] = {}
+def _versions_by_key(packages: list[ObservedPackage]) -> dict[Key, set[str | None]]:
+    table: dict[Key, set[str | None]] = {}
     for package in packages:
-        table.setdefault((package.ecosystem, package.name), package)
+        table.setdefault((package.ecosystem, package.name), set()).add(package.version)
     return table
 
 
-def _same_version(expected: str | None, observed: str | None) -> bool:
-    if not expected or not observed:
+def _same_versions(wanted: set[str | None], found: set[str | None]) -> bool:
+    return all(_held(version, found) for version in wanted) and all(_held(version, wanted) for version in found)
+
+
+def _held(version: str | None, versions: set[str | None]) -> bool:
+    if version is None or None in versions:
         return True
-    return versions_match(expected, observed)
+    normalized = normalize_version(version)
+    return any(other is not None and normalize_version(other) == normalized for other in versions)
 
 
-def _route(advisory: list[PackageDelta], decisive: list[PackageDelta], delta: PackageDelta) -> None:
-    (advisory if delta.ecosystem == _ADVISORY_ECOSYSTEM else decisive).append(delta)
+def _unmatched(versions: set[str | None], others: set[str | None]) -> list[str | None]:
+    unmatched: list[str | None] = []
+    unmatched.extend(sorted(version for version in versions if version is not None and not _held(version, others)))
+    return unmatched
 
 
-def _sorted(deltas: list[PackageDelta]) -> list[PackageDelta]:
-    return sorted(deltas, key=lambda delta: (delta.ecosystem, delta.name))
+def _shown(versions: set[str | None] | None) -> list[str | None]:
+    known = sorted(version for version in versions or set() if version is not None)
+    return [*known] or [None]
+
+
+def _route(advisory: list[PackageDelta], decisive: list[PackageDelta], deltas: list[PackageDelta]) -> None:
+    for delta in deltas:
+        (advisory if delta.ecosystem == _ADVISORY_ECOSYSTEM else decisive).append(delta)

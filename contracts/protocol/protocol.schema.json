@@ -7125,8 +7125,44 @@
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
-          "title": "Ecosystem",
-          "type": "string"
+          "anyOf": [
+            {
+              "enum": [
+                "pypi",
+                "conda",
+                "npm",
+                "apt",
+                "oci",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "cran",
+                "maven",
+                "golang",
+                "cargo",
+                "gem",
+                "rpm",
+                "apk",
+                "alpm",
+                "nix",
+                "nuget",
+                "composer",
+                "hex",
+                "swift",
+                "cocoapods",
+                "pub",
+                "hackage",
+                "conan",
+                "luarocks",
+                "binary"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Ecosystem"
         },
         "name": {
           "title": "Name",

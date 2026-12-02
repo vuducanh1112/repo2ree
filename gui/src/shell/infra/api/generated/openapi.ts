@@ -3365,7 +3365,7 @@ export interface components {
         /** PackageDeltaRecord */
         PackageDeltaRecord: {
             /** Ecosystem */
-            ecosystem: string;
+            ecosystem: ("pypi" | "conda" | "npm" | "apt" | "oci" | "other") | ("cran" | "maven" | "golang" | "cargo" | "gem" | "rpm" | "apk" | "alpm" | "nix" | "nuget" | "composer" | "hex" | "swift" | "cocoapods" | "pub" | "hackage" | "conan" | "luarocks" | "binary");
             /** Name */
             name: string;
             /** Expected Version */

@@ -196,7 +196,7 @@ def test_canceled_scan_preserves_existing_document_and_commits_no_receipt(
         (
             _ree(experiment_environment_path="runtime.img"),
             _EXPERIMENT_ENVIRONMENT,
-            "tarballs only",
+            "tarball or SIF image only",
             "validation",
         ),
         (_ree(), b"changed", "does not match the selected build", "precondition"),

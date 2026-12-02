@@ -90,3 +90,26 @@ def test_a_package_listed_twice_joins_once() -> None:
     assert delta.expected_total == 1
     assert delta.matched == 1
     assert closure_verdict(delta) == "equivalent"
+
+
+def test_a_package_held_in_several_versions_is_compared_as_the_set_of_them() -> None:
+    author = [_pkg("syn", "1.0.109", ecosystem="cargo"), _pkg("syn", "2.0.87", ecosystem="cargo")]
+    reviewer = [_pkg("syn", "2.0.87", ecosystem="cargo"), _pkg("syn", "1.0.109", ecosystem="cargo")]
+
+    assert closure_verdict(compare_sbom_closures(author, reviewer)) == "equivalent"
+
+    drifted = compare_sbom_closures(author, [_pkg("syn", "2.0.87", ecosystem="cargo")])
+    assert (drifted.matched, drifted.missing_count, drifted.extra_count) == (0, 1, 0)
+    assert drifted.missing[0].expected_version == "1.0.109"
+
+    bumped = compare_sbom_closures(
+        author, [_pkg("syn", "1.0.109", ecosystem="cargo"), _pkg("syn", "2.0.88", ecosystem="cargo")]
+    )
+    assert [(row.expected_version, row.observed_version) for row in bumped.version_mismatches] == [("2.0.87", "2.0.88")]
+
+
+def test_packages_of_every_known_ecosystem_are_decisive() -> None:
+    delta = compare_sbom_closures([_pkg("DBI", "1.2.3", ecosystem="cran")], [_pkg("DBI", "1.2.4", ecosystem="cran")])
+
+    assert closure_verdict(delta) == "different"
+    assert delta.advisory_count == 0

@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from repo2ree_ree.dependency import PackageEcosystem
 from repo2ree_ree.primitives import (
     Digest,
     GitRevision,
@@ -123,7 +124,7 @@ class SourceComparison(_ReviewModel):
 
 
 class PackageDeltaRecord(_ReviewModel):
-    ecosystem: str
+    ecosystem: PackageEcosystem
     name: str
     expected_version: str | None = None
     observed_version: str | None = None

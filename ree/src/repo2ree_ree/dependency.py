@@ -6,6 +6,30 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Ecosystem = Literal["pypi", "conda", "npm", "apt", "oci", "other"]
+PackageEcosystem = (
+    Ecosystem
+    | Literal[
+        "cran",
+        "maven",
+        "golang",
+        "cargo",
+        "gem",
+        "rpm",
+        "apk",
+        "alpm",
+        "nix",
+        "nuget",
+        "composer",
+        "hex",
+        "swift",
+        "cocoapods",
+        "pub",
+        "hackage",
+        "conan",
+        "luarocks",
+        "binary",
+    ]
+)
 
 
 class Dependency(BaseModel):
@@ -36,7 +60,7 @@ class DependencyInventory(BaseModel):
     dependencies: list[Dependency] = Field(default_factory=list)
 
 
-def normalize_package_name(ecosystem: Ecosystem, name: str) -> str:
+def normalize_package_name(ecosystem: PackageEcosystem, name: str) -> str:
     if ecosystem in ("pypi", "conda"):
         return re.sub(r"[-_.]+", "-", name).lower()
     return name

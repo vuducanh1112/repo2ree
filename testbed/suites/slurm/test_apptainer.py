@@ -63,9 +63,13 @@ def test_a_failure_in_the_container_fails_the_experiment_and_leaves_no_receipt(
     assert APPTAINER.experiment not in api.ree(ree_id)["subject"]["receipts"]["experiments"]
 
 
-def test_a_sif_has_no_sbom_and_the_ree_says_so(api: Api, new_ree: Callable[..., str]) -> None:
+def test_a_sif_has_an_sbom_of_its_packages_and_the_ree_says_so(api: Api, new_ree: Callable[..., str]) -> None:
     ree_id = new_ree()
     built(api, ree_id)
 
-    assert api.stage(ree_id, "generate-sbom")["status"] == "failed"
-    assert api.audit(ree_id)["generate_sbom"]["evidence"] == "missing"
+    scanned = api.succeed(ree_id, "generate-sbom")
+    assert "Scanned the experiment environment as: container" in api.logs(ree_id, scanned["run_id"]), (
+        "syft read the SIF as the image it is, not as one opaque file"
+    )
+    assert api.audit(ree_id)["generate_sbom"]["evidence"] == "current"
+    assert api.ree(ree_id)["subject"]["receipts"]["generate_sbom"]["sbom_path"] == "artifacts/sbom.json"

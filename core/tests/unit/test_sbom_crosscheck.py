@@ -28,13 +28,69 @@ def test_parse_maps_purl_types_to_ecosystems() -> None:
         ObservedPackage(ecosystem="conda", name="numpy", version="1.26.4"),
         ObservedPackage(ecosystem="npm", name="@scope/leftpad", version="1.0.0"),
         ObservedPackage(ecosystem="apt", name="libssl3", version="3.0.11-1"),
-        ObservedPackage(ecosystem="other", name="musl", version="1.2.4"),
+        ObservedPackage(ecosystem="apk", name="musl", version="1.2.4"),
+    ]
+
+
+def test_a_package_keeps_the_namespace_that_names_it_and_drops_the_distribution() -> None:
+    packages = parse_cyclonedx(
+        _doc(
+            [
+                {"name": "guava", "purl": "pkg:maven/com.google.guava/guava@33.0.0-jre"},
+                {"name": "mergo", "purl": "pkg:golang/dario.cat/mergo@v1.0.1"},
+                {"name": "grep", "purl": "pkg:deb/debian/grep@3.11-4%2Bb1?arch=arm64"},
+                {"name": "openssl", "purl": "pkg:rpm/redhat/openssl@3.0.7-27.el9"},
+                {"name": "DBI", "purl": "pkg:cran/DBI@1.2.3"},
+                {"name": "adler2", "purl": "pkg:cargo/adler2@2.0.0"},
+                {"name": "python", "purl": "pkg:generic/python@3.11.17"},
+            ]
+        )
+    )
+    assert packages == [
+        ObservedPackage(ecosystem="maven", name="com.google.guava/guava", version="33.0.0-jre"),
+        ObservedPackage(ecosystem="golang", name="dario.cat/mergo", version="v1.0.1"),
+        ObservedPackage(ecosystem="apt", name="grep", version="3.11-4+b1"),
+        ObservedPackage(ecosystem="rpm", name="openssl", version="3.0.7-27.el9"),
+        ObservedPackage(ecosystem="cran", name="DBI", version="1.2.3"),
+        ObservedPackage(ecosystem="cargo", name="adler2", version="2.0.0"),
+        ObservedPackage(ecosystem="binary", name="python", version="3.11.17"),
+    ]
+
+
+def test_an_unknown_purl_type_stays_other() -> None:
+    assert parse_cyclonedx(_doc([{"name": "x", "purl": "pkg:bitbucket/team/x@1"}])) == [
+        ObservedPackage(ecosystem="other", name="x", version="1")
     ]
 
 
 def test_parse_falls_back_to_component_name_without_purl() -> None:
     packages = parse_cyclonedx(_doc([{"name": "mystery", "version": "1"}]))
     assert packages == [ObservedPackage(ecosystem="other", name="mystery", version="1")]
+
+
+def test_files_are_not_packages() -> None:
+    packages = parse_cyclonedx(
+        _doc(
+            [
+                {"type": "file", "name": "/etc/alternatives/README", "hashes": [{"alg": "SHA-256", "content": "a4"}]},
+                {"type": "library", "name": "ok", "purl": "pkg:pypi/ok@1.0"},
+            ]
+        )
+    )
+    assert packages == [ObservedPackage(ecosystem="pypi", name="ok", version="1.0")]
+
+
+def test_without_purl_the_ecosystem_is_the_package_type_syft_found() -> None:
+    def typed(name: str, package_type: str) -> dict[str, object]:
+        properties = [{"name": "syft:package:type", "value": package_type}]
+        return {"type": "library", "name": name, "version": "1.26.4", "properties": properties}
+
+    packages = parse_cyclonedx(_doc([typed("NumPy_Base", "conda"), typed("ggplot2", "R-package")]))
+
+    assert packages == [
+        ObservedPackage(ecosystem="conda", name="numpy-base", version="1.26.4"),
+        ObservedPackage(ecosystem="cran", name="ggplot2", version="1.26.4"),
+    ]
 
 
 def test_parse_is_total_over_malformed_input() -> None:
@@ -159,3 +215,14 @@ def test_transitive_rows_are_enriched_but_not_in_the_direct_aggregate() -> None:
     assert result.dependencies[0].experiment_environment_presence == "observed"
     assert result.summary.declared_direct_total == 0
     assert result.summary.observed_matched == 0
+
+
+def test_a_dependency_installed_in_two_versions_is_observed_at_the_pinned_one() -> None:
+    result = cross_check(
+        [_dep("six", locked="1.16.0", status="locked")],
+        [_obs("six", "1.15.0"), _obs("six", "1.16.0")],
+    )
+
+    (row,) = (row for row in result.dependencies if row.status != "undeclared")
+    assert (row.experiment_environment_presence, row.observed_version) == ("observed", "1.16.0")
+    assert result.summary.version_mismatches == 0
