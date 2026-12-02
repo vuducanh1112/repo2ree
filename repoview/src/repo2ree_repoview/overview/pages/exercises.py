@@ -374,7 +374,7 @@ def _problems(problems: Sequence[ExerciseProblem]) -> str:
     rows = [
         [
             "" if problem.step is None else str(problem.step),
-            rule_link(problem.rule) if problem.kind == "violated" else f"<code>{esc(problem.rule)}</code>",
+            f"<code>{esc(problem.rule)}</code>" if problem.kind == "answer" else rule_link(problem.rule),
             esc(problem.subject),
             esc(problem.detail),
         ]

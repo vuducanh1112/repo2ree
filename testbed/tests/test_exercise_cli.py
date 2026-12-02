@@ -54,6 +54,7 @@ from repo2ree_testbed.exercise_verdict import (
     SoFar,
     Trace,
     answer_problems,
+    checked_problems,
     digest,
     keep,
     schema_command,
@@ -226,6 +227,40 @@ def test_a_case_expects_what_its_trace_showed_and_is_read_back_by_its_exercise(t
     assert write(conforming, tmp_path).name == f"{digest(ALONE_EXERCISE)}.json"
     write(showing, tmp_path)
     assert set(cases(tmp_path)) == {conforming, showing}
+
+
+UNORDERED = Problem(
+    kind="inconclusive",
+    rule="drift-is-found-by-the-next-attempt",
+    subject="Drift drift-0",
+    detail="the evidence cannot tell which Attempt came first after it",
+)
+
+
+def test_the_checker_s_violated_and_inconclusive_findings_are_problems_and_what_held_is_not() -> None:
+    report = {
+        "rules": [
+            {
+                "rule": "aggregate:Ree",
+                "findings": [{"verdict": "violated", "subject": "Ree author", "reason": "no edge allows it"}],
+            },
+            {
+                "rule": UNORDERED.rule,
+                "findings": [{"verdict": "inconclusive", "subject": UNORDERED.subject, "reason": UNORDERED.detail}],
+            },
+            {"rule": "machine:Attempt", "findings": []},
+        ]
+    }
+    assert checked_problems(report) == (NO_EDGE, UNORDERED)
+
+
+def test_a_case_that_showed_an_inconclusive_rule_expects_it_until_it_conforms() -> None:
+    showing = case_of(trace_of(ALONE_EXERCISE, UNORDERED), HandWritten())
+    assert showing.expects == Shows(problems=(UNORDERED,))
+    assert unmet(showing, trace_of(ALONE_EXERCISE, UNORDERED)) == []
+    assert unmet(showing, trace_of(ALONE_EXERCISE))[0].startswith("stale:")
+    conforming = case_of(trace_of(ALONE_EXERCISE), HandWritten())
+    assert unmet(conforming, trace_of(ALONE_EXERCISE, UNORDERED)) == [f"shown, though the case conforms: {UNORDERED}"]
 
 
 def test_a_case_is_unmet_by_a_problem_it_does_not_name_or_one_no_longer_shown() -> None:

@@ -22,7 +22,8 @@ from repo2ree_testbed.exercise_cli import CliReplay, Measuring, Ran, Replayed, R
 
 CLI_SCHEMA: Final = ROOT / "contracts/cli/cli.schema.json"
 
-ProblemKind = Literal["answer", "violated"]
+CheckedKind = Literal["violated", "inconclusive"]
+ProblemKind = Literal["answer", CheckedKind]
 AnswerRule = Literal["exit_status", "no_result", "result_shape", "outputs_shape"]
 
 
@@ -166,13 +167,19 @@ def behaviour(histories: Sequence[Path], output: Path, journals: Path | None = N
     if not report.is_file():
         raise RuntimeError(f"the checker wrote no report (exit {done.returncode}):\n{done.stderr}")
     result = json.loads(report.read_text())
-    violated = [
-        Problem(kind="violated", rule=rule["rule"], subject=finding["subject"], detail=finding["reason"])
-        for rule in result["rules"]
+    return Judged(problems=checked_problems(result), behaviours=from_report(result), spec_digest=result["spec_digest"])
+
+
+_CHECKED: dict[str, CheckedKind] = {"violated": "violated", "inconclusive": "inconclusive"}
+
+
+def checked_problems(report: dict[str, Any]) -> tuple[Problem, ...]:
+    return tuple(
+        Problem(kind=kind, rule=rule["rule"], subject=finding["subject"], detail=finding["reason"])
+        for rule in report["rules"]
         for finding in rule["findings"]
-        if finding["verdict"] == "violated"
-    ]
-    return Judged(problems=tuple(violated), behaviours=from_report(result), spec_digest=result["spec_digest"])
+        if (kind := _CHECKED.get(finding["verdict"])) is not None
+    )
 
 
 def digest(exercise: Exercise) -> str:

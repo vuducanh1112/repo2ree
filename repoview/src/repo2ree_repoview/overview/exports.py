@@ -547,7 +547,7 @@ class CaseOrigin(Document):
 
 
 class ExerciseProblem(Document):
-    kind: str
+    kind: Literal["answer", "violated", "inconclusive"]
     step: int | None = None
     rule: str
     subject: str
