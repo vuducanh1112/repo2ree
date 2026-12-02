@@ -62,7 +62,9 @@ from repo2ree_assurance_checker.spec.rules import (
     CitedEntity,
     CitedMessage,
     CitingEntity,
+    CitingFact,
     CitingMessage,
+    EntityCitation,
     EntitySpec,
     ExchangeRules,
     MachineRules,
@@ -149,6 +151,15 @@ class Spec(SpecModel):
                 raise ValueError(f"entity {entity.name!r} is filed as {name!r}")
             if entity.owner not in self.components:
                 raise ValueError(f"{name}: owner {entity.owner!r} is not a declared component")
+            for entity_citation in entity.cites:
+                cited = entity_citation.cited
+                target = self.entities.get(cited.entity)
+                if target is None:
+                    raise ValueError(f"{name}: cites unknown entity {cited.entity!r}")
+                if cited.reached not in target.states:
+                    raise ValueError(f"{name}: cites {cited.entity} reaching unknown state {cited.reached!r}")
+                if cited.fact not in target.facts:
+                    raise ValueError(f"{name}: cites {cited.entity} through undeclared fact {cited.fact!r}")
         for name, boundary in self.boundaries.items():
             if name != boundary.name:
                 raise ValueError(f"boundary {boundary.name!r} is filed as {name!r}")
@@ -416,6 +427,7 @@ __all__ = [
     "CitedEntity",
     "CitedMessage",
     "CitingEntity",
+    "CitingFact",
     "CitingMessage",
     "Component",
     "Condition",
@@ -425,6 +437,7 @@ __all__ = [
     "DocumentRules",
     "EachRequirement",
     "Edge",
+    "EntityCitation",
     "EntityRequirement",
     "EntitySpec",
     "EntityTrigger",

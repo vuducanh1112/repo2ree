@@ -488,6 +488,7 @@ def attempt_events(
             "dispatched_by": context.get("dispatch_record"),
             "drift_found": [item.get("path") for item in record.get("drift_found") or [] if isinstance(item, dict)],
             "drift_recorded": record.get("drift_recorded"),
+            "ree_head": record.get("ree_head"),
         },
         "completed": {
             "outcome": record.get("operation_status"),

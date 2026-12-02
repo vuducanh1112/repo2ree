@@ -19,6 +19,16 @@ class Transition(SpecModel):
         return cls.one_or_many(value)
 
 
+class CitingFact(SpecModel):
+    reached: Name
+    fact: Name
+
+
+class EntityCitation(SpecModel):
+    by: CitingFact
+    cited: CitedEntity
+
+
 class EntitySpec(SpecModel):
     def settles_at(self, closed: bool, final: bool) -> bool:
         if not closed:
@@ -44,6 +54,7 @@ class EntitySpec(SpecModel):
     groups: dict[Name, dict[Name, tuple[str, ...]]] = Field(default_factory=dict)
     transitions: tuple[Transition, ...]
     constrained: bool = True
+    cites: tuple[EntityCitation, ...] = ()
 
     @field_validator("initial", mode="before")
     @classmethod
@@ -105,6 +116,11 @@ class EntitySpec(SpecModel):
             raise ValueError(f"{self.name}: facts required in unknown states {sorted(unknown)}")
         if unknown := {fact for facts in self.required.values() for fact in facts} - set(self.facts):
             raise ValueError(f"{self.name}: requires undeclared facts {sorted(unknown)}")
+        for citation in self.cites:
+            if citation.by.reached not in states:
+                raise ValueError(f"{self.name}: cites from unknown state {citation.by.reached!r}")
+            if citation.by.fact not in self.facts:
+                raise ValueError(f"{self.name}: cites through undeclared fact {citation.by.fact!r}")
         return self
 
 
@@ -112,6 +128,10 @@ class CitedEntity(SpecModel):
     entity: Name
     reached: Name
     fact: Name
+
+
+EntityCitation.model_rebuild()
+EntitySpec.model_rebuild()
 
 
 class CitedMessage(SpecModel):
@@ -205,6 +225,7 @@ class MachineRules(SpecModel):
     ends_with_owner: bool = False
     reconciled_by: tuple[Name, ...] = ()
     transitions: tuple[Transition, ...]
+    cites: tuple[EntityCitation, ...] = ()
 
     @field_validator("initial", mode="before")
     @classmethod

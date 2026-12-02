@@ -3,7 +3,7 @@
   "$id": "urn:repo2ree:contracts:behaviour:events",
   "title": "repo2ree behaviour journal record",
   "description": "One line of a behaviour journal. Generated from assurance/spec/vocabulary by `python -m scripts.contracts write behaviour-schema`; do not edit. Sequence, epochs, and the header are checked per journal by `python -m repo2ree_assurance_checker validate-journal`.",
-  "x-vocabulary": "sha256:62311b8d5dec479cecbd5fba9e3bdac2e02b5ec8124c8e552a8a68f4eca72174",
+  "x-vocabulary": "sha256:8094de5f548062b17430c647507ec00f90ddad5265a61393b1b12c9fed528301",
   "x-operations": {
     "operations": {
       "initialize_ree": "Start a new REE: its definition, its scripts, and the first commit of its history.",
@@ -392,6 +392,12 @@
             "record": {
               "type": "string"
             },
+            "ree_head": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "run_id": {
               "type": "string"
             },
@@ -494,6 +500,12 @@
                   },
                   "record": {
                     "type": "string"
+                  },
+                  "ree_head": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "run_id": {
                     "type": "string"
@@ -599,6 +611,12 @@
                   "record": {
                     "type": "string"
                   },
+                  "ree_head": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "run_id": {
                     "type": "string"
                   },
@@ -701,6 +719,12 @@
                   },
                   "record": {
                     "type": "string"
+                  },
+                  "ree_head": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "run_id": {
                     "type": "string"

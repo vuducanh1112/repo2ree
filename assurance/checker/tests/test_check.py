@@ -86,9 +86,14 @@ def environment(source_id: str = "environment-000001") -> Source:
     )
 
 
-def git(*partitions: str, complete: bool = True, cut: dict[str, tuple[int, int]] | None = None) -> Source:
+def git(
+    *partitions: str,
+    complete: bool = True,
+    cut: dict[str, tuple[int, int]] | None = None,
+    source_id: str = "git:ree",
+) -> Source:
     return Source(
-        id="git:ree",
+        id=source_id,
         kind="git",
         process="core",
         rank=0,
@@ -166,11 +171,15 @@ class Recorder:
         drift_recorded: str | None = None,
         drift_after: tuple[str, ...] = (),
         commit: str | None = None,
+        source: str = "git:ree",
+        ree_head: str | None = None,
     ) -> None:
         pending: dict[str, Any] = {"operation": operation, "run_id": "run-1", "scope": "author"}
         pending |= {"drift_found": list(drift_found)} | ({"drift_recorded": drift_recorded} if drift_recorded else {})
         if dispatched_by is not None:
             pending["dispatched_by"] = dispatched_by
+        if ree_head is not None:
+            pending["ree_head"] = ree_head
         steps: list[tuple[str | None, str, dict[str, Any]]] = [(None, "pending", pending), ("pending", "executing", {})]
         if completed:
             steps.append(("executing", "completed", {"outcome": outcome, "drift_after": list(drift_after)}))
@@ -180,7 +189,7 @@ class Recorder:
             steps.append(("completed", "captured", {"commit": commit or "c" * 40, "changed": changed}))
         for current, target, facts in steps:
             self._add(
-                "git:ree",
+                source,
                 kind="transition",
                 owner="core",
                 subject="Attempt",
@@ -1164,6 +1173,45 @@ def test_an_attempt_that_records_an_edit_before_the_command_runs_is_the_next_one
     recorder.attempt("a1", dispatched_by=command)
 
     assert verdicts(recorder, environment(), git(REE))[DRIFT] == "passed"
+
+
+REVIEW_HISTORY = "git:ree/reviews/first"
+
+
+def test_an_edit_recorded_in_the_ree_before_a_review_step_comes_first_by_the_head_the_step_began_after() -> None:
+    recorder = Recorder()
+    recorder.drift("d1", "overlay/ree-scripts/launch.sh", part="overlay")
+    command = recorder.command("a1")
+    edit = ("overlay/ree-scripts/launch.sh",)
+    recorder.attempt(
+        "e1", dispatched_by=command, operation="write_script", drift_found=edit, drift_recorded=edit[0], commit="c-e1"
+    )
+    recorder.attempt(
+        "a1",
+        dispatched_by=command,
+        operation="review_activate_experiment_environment",
+        source=REVIEW_HISTORY,
+        ree_head="c-e1",
+    )
+
+    assert verdicts(recorder, environment(), git(REE), git(REE, source_id=REVIEW_HISTORY))[DRIFT] == "passed"
+
+
+def test_a_review_step_that_names_no_head_cannot_be_ordered_against_the_edit_recorded_before_it() -> None:
+    recorder = Recorder()
+    recorder.drift("d1", "overlay/ree-scripts/launch.sh", part="overlay")
+    command = recorder.command("a1")
+    edit = ("overlay/ree-scripts/launch.sh",)
+    recorder.attempt(
+        "e1", dispatched_by=command, operation="write_script", drift_found=edit, drift_recorded=edit[0], commit="c-e1"
+    )
+    recorder.attempt(
+        "a1", dispatched_by=command, operation="review_activate_experiment_environment", source=REVIEW_HISTORY
+    )
+
+    assert findings(recorder, DRIFT, environment(), git(REE), git(REE, source_id=REVIEW_HISTORY)) == [
+        "inconclusive: the evidence cannot tell which Attempt came first after it"
+    ]
 
 
 def test_an_attempt_the_evidence_cannot_order_against_a_drift_is_inconclusive() -> None:

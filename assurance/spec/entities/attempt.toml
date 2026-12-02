@@ -18,3 +18,9 @@ to = ["completed", "capture_failed"]
 [[transitions]]
 from = "completed"
 to = ["captured", "capture_failed"]
+
+# An attempt on a review names the head of the REE's own history it began after: the attempt captured at that commit
+# came before it, though the two are recorded in different histories.
+[[cites]]
+by = { reached = "pending", fact = "ree_head" }
+cited = { entity = "Attempt", reached = "captured", fact = "commit" }

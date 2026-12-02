@@ -341,6 +341,53 @@ def test_citations_link_a_message_and_a_record_keyed_like_the_exchange(citation:
         docs.parse()
 
 
+@pytest.mark.parametrize(
+    ("citation", "problem"),
+    [
+        (
+            {
+                "by": {"reached": "gone", "fact": "ree_head"},
+                "cited": {"entity": "Attempt", "reached": "captured", "fact": "commit"},
+            },
+            "cites from unknown state 'gone'",
+        ),
+        (
+            {
+                "by": {"reached": "pending", "fact": "nope"},
+                "cited": {"entity": "Attempt", "reached": "captured", "fact": "commit"},
+            },
+            "cites through undeclared fact 'nope'",
+        ),
+        (
+            {
+                "by": {"reached": "pending", "fact": "ree_head"},
+                "cited": {"entity": "Nobody", "reached": "captured", "fact": "commit"},
+            },
+            "cites unknown entity 'Nobody'",
+        ),
+        (
+            {
+                "by": {"reached": "pending", "fact": "ree_head"},
+                "cited": {"entity": "Attempt", "reached": "gone", "fact": "commit"},
+            },
+            "reaching unknown state 'gone'",
+        ),
+        (
+            {
+                "by": {"reached": "pending", "fact": "ree_head"},
+                "cited": {"entity": "Attempt", "reached": "captured", "fact": "nope"},
+            },
+            "through undeclared fact 'nope'",
+        ),
+    ],
+)
+def test_an_entity_cites_another_record_through_facts_both_declare(citation: dict[str, Any], problem: str) -> None:
+    docs = documents()
+    next(entity for entity in docs.entities if entity["name"] == "Attempt")["cites"] = [citation]
+    with pytest.raises(ValidationError, match=problem):
+        docs.parse()
+
+
 def test_conditions_never_match_absent_facts() -> None:
     assert matches({"operation": {"not": "provision"}}, {"operation": "build_experiment_environment"})
     assert not matches({"operation": {"not": "provision"}}, {})

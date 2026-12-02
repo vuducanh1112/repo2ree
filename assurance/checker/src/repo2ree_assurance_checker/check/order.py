@@ -16,6 +16,8 @@ from repo2ree_assurance_checker.spec import (
     Citation,
     CitingEntity,
     CitingMessage,
+    EntityCitation,
+    EntitySpec,
     Spec,
 )
 
@@ -40,6 +42,27 @@ class Model:
         for boundary in spec.boundaries.values():
             for citation in boundary.cites:
                 self._link(boundary, citation)
+        for entity in spec.entities.values():
+            for entity_citation in entity.cites:
+                self._link_records(entity, entity_citation)
+
+    def _link_records(self, entity: EntitySpec, citation: EntityCitation) -> None:
+        cited = citation.cited
+        by_identity = {
+            (instance.partition, named): item.event
+            for instance in self.instances.get(cited.entity, {}).values()
+            for item in instance.reached
+            if item.state == cited.reached and isinstance(named := item.facts.get(cited.fact), str) and named
+        }
+        for instance in self.instances.get(entity.name, {}).values():
+            for item in instance.reached:
+                named = item.facts.get(citation.by.fact)
+                if item.state != citation.by.reached or not isinstance(named, str):
+                    continue
+                found = by_identity.get((instance.partition, named))
+                if found is not None:
+                    self._later[(found.source, found.position)].append(item.event)
+                    self._earlier[(item.event.source, item.event.position)].append(found)
 
     def _link(self, boundary: BoundarySpec, citation: Citation) -> None:
         record = citation.record

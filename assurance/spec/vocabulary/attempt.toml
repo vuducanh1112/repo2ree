@@ -39,6 +39,10 @@ drift_recorded = "str?"
 # Every file of the REE that changed beside the attempt while its handler ran, by its path from the REE, found once
 # the handler returned. The handler ran on a stage of its own, so none of it reached the attempt or its commit.
 drift_after = "[str]"
+# For an attempt on a review: the commit the REE's own history was at when the attempt began, so every attempt that
+# history captured up to it, such as the one that recorded a drifted script before the review step, came first.
+# Absent for an attempt on the REE itself, which that history orders.
+ree_head = "str?"
 
 [facts.outcome]
 type = "str"
