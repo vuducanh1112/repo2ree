@@ -76,12 +76,20 @@ def load_case_expectations(directory: Path = CASES) -> dict[str, Expectation]:
         expects = json.loads(path.read_text())["expects"]
         if expects["kind"] != "shows":
             continue
-        violated = frozenset(problem["rule"] for problem in expects["problems"] if problem["kind"] == "violated")
-        if not violated:
+        violated, inconclusive = (
+            frozenset(problem["rule"] for problem in expects["problems"] if problem["kind"] == kind)
+            for kind in ("violated", "inconclusive")
+        )
+        if not violated and not inconclusive:
             continue
         test = CASE_TEST.format(digest=path.stem)
-        reason = f"the exercise case expects its exercise to show {', '.join(sorted(violated))} violated"
-        expectations[test] = Expectation(test, violated, frozenset(), reason, f"exercises/{path.name}")
+        shown = [
+            f"{', '.join(sorted(rules))} {kind}"
+            for kind, rules in (("violated", violated), ("inconclusive", inconclusive))
+            if rules
+        ]
+        reason = f"the exercise case expects its exercise to show {' and '.join(shown)}"
+        expectations[test] = Expectation(test, violated, inconclusive, reason, f"exercises/{path.name}")
     return expectations
 
 

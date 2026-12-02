@@ -265,6 +265,24 @@ def test_an_exercise_case_excuses_exactly_the_violations_it_expects_in_its_own_t
     ]
 
 
+def test_an_exercise_case_excuses_the_rules_it_expects_to_leave_inconclusive(tmp_path: Path) -> None:
+    cases = tmp_path / "exercises"
+    unordered = {"kind": "inconclusive", "rule": "drift-is-found-by-the-next-attempt", "subject": "Drift drift-0"}
+    write_case(cases, "open", {"kind": "shows", "problems": [unordered]})
+    test = gate.CASE_TEST.format(digest="open")
+    excuses = gate.load_case_expectations(cases)
+    assert excuses[test].violated == frozenset()
+    assert excuses[test].inconclusive == frozenset({"drift-is-found-by-the-next-attempt"})
+    assert excuses[test].reason.endswith("drift-is-found-by-the-next-attempt inconclusive")
+
+    left_open = write_run(
+        tmp_path / "open",
+        "e2e-cli",
+        {test: ("passed", checker_report(**{"drift-is-found-by-the-next-attempt": "inconclusive"}))},
+    )
+    assert judged(left_open, excuses)[test].accepted
+
+
 def test_a_test_excused_by_both_the_verdicts_and_a_case_is_refused(tmp_path: Path) -> None:
     cases = tmp_path / "exercises"
     write_case(cases, "d", {"kind": "shows", "problems": [{"kind": "violated", "rule": "r", "subject": "s"}]})
