@@ -7,6 +7,7 @@ import pytest
 from repo2ree_core.bundle.download import BundleRefusedError, materialized_ree_download
 from repo2ree_core.bundle.repository_restore import restore_repository
 from repo2ree_core.operations import dispatch
+from repo2ree_core.operations.capture import capture_command
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.operations.session import pick_up_authored_edits
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError, open_history
@@ -16,11 +17,13 @@ from repo2ree_core.workspace.integrity import find_drift
 from repo2ree_protocol.command import (
     PatchReeDefinitionArgs,
     PatchReeDefinitionCommand,
+    ReviewActivateExperimentEnvironmentArgs,
+    ReviewActivateExperimentEnvironmentCommand,
     WriteScriptArgs,
     WriteScriptCommand,
 )
 from repo2ree_protocol.execution import ExecutionContext
-from repo2ree_protocol.result import DriftedFile
+from repo2ree_protocol.result import ActionResult, DriftedFile
 from repo2ree_protocol.tools import find_tool
 from repo2ree_ree.reserved_paths import RESERVED_LAUNCH_SCRIPT
 
@@ -213,6 +216,33 @@ def test_a_file_changed_in_a_review_is_drift_of_the_ree(ree):
 
     assert find_drift(ree) == [DriftedFile(path=f"reviews/review-1/overlay/{RESERVED_LAUNCH_SCRIPT}", part="overlay")]
     assert patch(ree).status == "failed"
+
+
+def test_an_attempt_on_a_review_names_the_head_of_the_ree_s_history_it_began_after(ree):
+    assert patch(ree).status == "succeeded"
+    review = ree.review("review-1")
+    review.root.mkdir(parents=True)
+    initialize_ree(review, name="review")
+    head = git(ree, "rev-parse", "refs/heads/ree-history")
+    context = ExecutionContext.new()
+
+    result = capture_command(
+        layout=ree,
+        cmd=ReviewActivateExperimentEnvironmentCommand(
+            args=ReviewActivateExperimentEnvironmentArgs(review_id="review-1")
+        ),
+        run_id="review-run",
+        context=context,
+        log=lambda *args: None,
+        execute=lambda _layout: ActionResult(status="succeeded"),
+    )
+
+    assert result.status == "succeeded", result.failure
+    [record] = [item for item in read_operation_history(review).operations if item.attempt_id == context.attempt_id]
+    assert record.ree_head == head
+    on_the_ree = [item for item in read_operation_history(ree).operations if item.scope == "."]
+    assert on_the_ree
+    assert all(item.ree_head is None for item in on_the_ree)
 
 
 def committed_by_hand(layout: ReeLayout) -> str:

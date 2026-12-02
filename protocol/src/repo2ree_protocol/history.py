@@ -22,6 +22,7 @@ class OperationRecord(BaseModel):
     command: dict[str, Any]
     scope: str
     author_seal_digest: str | None = None
+    ree_head: str | None = None
     capture_status: Literal["pending", "captured", "failed"] = "pending"
     operation_status: OperationStatus | Literal["not_started", "unknown"] = "not_started"
     before_snapshot_id: str | None = None

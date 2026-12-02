@@ -62,6 +62,7 @@ def capture_command(
             if scope != layout:
                 author = ReeDirectory(layout).read_ree()
                 record.author_seal_digest = str(author.seal.ree_digest) if author.seal else None
+                record.ree_head = history.head_snapshot()
                 history = stack.enter_context(open_history(scope))
             write_json_atomic(record_path, record.model_dump(mode="json"))
             history.capture_initial(existing=True)

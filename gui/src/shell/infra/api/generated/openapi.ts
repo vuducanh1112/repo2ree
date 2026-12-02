@@ -2907,6 +2907,8 @@ export interface components {
             scope: string;
             /** Author Seal Digest */
             author_seal_digest?: string | null;
+            /** Ree Head */
+            ree_head?: string | null;
             /**
              * Capture Status
              * @default pending

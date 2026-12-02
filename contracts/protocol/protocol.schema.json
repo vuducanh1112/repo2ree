@@ -5635,6 +5635,18 @@
           "default": null,
           "title": "Author Seal Digest"
         },
+        "ree_head": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ree Head"
+        },
         "capture_status": {
           "default": "pending",
           "enum": [

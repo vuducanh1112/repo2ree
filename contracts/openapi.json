@@ -13737,6 +13737,17 @@
             ],
             "title": "Author Seal Digest"
           },
+          "ree_head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ree Head"
+          },
           "capture_status": {
             "type": "string",
             "enum": [
