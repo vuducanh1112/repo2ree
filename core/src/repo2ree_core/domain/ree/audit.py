@@ -101,11 +101,15 @@ def _audit_evaluate_reproducibility(subject: _Subject) -> StepAudit:
 
 def _audit_observe_hardware(subject: _Subject) -> StepAudit:
     receipt = subject.receipts.observe_hardware
-    hbom = subject.definition.hbom
-    declared = hbom is not None and _declares_something(hbom.model_dump(mode="json"))
+    requirements = subject.definition.hardware_requirements
+    declared = requirements is not None and _declares_something(requirements.model_dump(mode="json"))
+    reasons: tuple[str, ...] = ("hardware has not been observed",)
+    if receipt is not None:
+        changed = receipt.hardware_requirements != requirements
+        reasons = ("the hardware requirements changed since the hardware was checked against them",) if changed else ()
     return _step(
         receipt.run_id if receipt else None,
-        () if receipt else ("hardware has not been observed",),
+        reasons,
         applicable=declared or receipt is not None,
     )
 

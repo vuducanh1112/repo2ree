@@ -9467,6 +9467,53 @@
         ],
         "title": "ActivationOutcome"
       },
+      "ArchitectureCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "architecture",
+            "title": "Requirement",
+            "default": "architecture"
+          },
+          "required": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "x86_64",
+                "aarch64",
+                "ppc64le",
+                "riscv64",
+                "s390x"
+              ]
+            },
+            "type": "array",
+            "title": "Required"
+          },
+          "observed": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Observed",
+            "description": "The architecture the machine runs."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required",
+          "observed"
+        ],
+        "title": "ArchitectureCheck"
+      },
       "ArchiveBindingAttestation": {
         "properties": {
           "subject_digest": {
@@ -10438,6 +10485,95 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Contributor"
+      },
+      "CpuFlagsCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "cpu_flags",
+            "title": "Requirement",
+            "default": "cpu_flags"
+          },
+          "required": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Required"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed",
+            "description": "The required flags the CPU reports; none when it reported no flags."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required",
+          "observed"
+        ],
+        "title": "CpuFlagsCheck"
+      },
+      "CpusCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "cpus",
+            "title": "Requirement",
+            "default": "cpus"
+          },
+          "required_millicpus": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Required Millicpus"
+          },
+          "observed_millicpus": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Observed Millicpus",
+            "description": "The CPUs the process may use, capped by the control group's quota, in thousandths."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required_millicpus",
+          "observed_millicpus"
+        ],
+        "title": "CpusCheck"
       },
       "CreateRunPayload": {
         "properties": {
@@ -12468,6 +12604,51 @@
         ],
         "title": "ForkNode"
       },
+      "FreeDiskCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "free_disk",
+            "title": "Requirement",
+            "default": "free_disk"
+          },
+          "required_bytes": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Required Bytes"
+          },
+          "observed_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Bytes",
+            "description": "The free space where the REE lives; none when not observed."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required_bytes",
+          "observed_bytes"
+        ],
+        "title": "FreeDiskCheck"
+      },
       "GPUDefinition": {
         "properties": {
           "vendor": {
@@ -12647,83 +12828,111 @@
         ],
         "title": "GenerateSbomReceipt"
       },
-      "HBOM": {
+      "GpuRequirement": {
         "properties": {
-          "cpus": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/CPUDefinition"
-            },
-            "propertyNames": {
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Cpus"
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count",
+            "description": "How many GPUs meeting the rest are needed.",
+            "default": 1
           },
-          "gpus": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/GPUDefinition"
-            },
-            "propertyNames": {
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Gpus"
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nvidia",
+                  "amd",
+                  "intel"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
           },
-          "memory": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/MemoryDefinition"
-            },
-            "propertyNames": {
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Memory"
+          "min_memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Memory Bytes",
+            "description": "The memory each GPU needs at least."
           },
-          "storage": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/StorageDefinition"
-            },
-            "propertyNames": {
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Storage"
-          },
-          "network": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/NetworkDefinition"
-            },
-            "propertyNames": {
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Network"
-          },
-          "extra_info": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "object",
-            "title": "Extra Info",
-            "description": "Additional machine-level metadata that does not fit the structured HBOM schema."
+          "min_compute_capability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Compute Capability",
+            "description": "The CUDA compute capability each GPU needs at least, e.g. 8.0."
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "HBOM"
+        "title": "GpuRequirement"
+      },
+      "GpusCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "gpus",
+            "title": "Requirement",
+            "default": "gpus"
+          },
+          "required": {
+            "$ref": "#/components/schemas/GpuRequirement"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed",
+            "description": "The GPUs that fit; none when GPUs were not observed."
+          },
+          "undetermined": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Undetermined",
+            "description": "The GPUs that might fit, whose memory or compute capability was not read.",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required",
+          "observed"
+        ],
+        "title": "GpusCheck"
       },
       "HardwareDefinition": {
         "properties": {
@@ -12802,6 +13011,184 @@
         "additionalProperties": false,
         "type": "object",
         "title": "HardwareDefinition"
+      },
+      "HardwareObservation": {
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/ObservedHost"
+          },
+          "cpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedCpu"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limits": {
+            "$ref": "#/components/schemas/ObservedLimits"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedMemory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpus": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedGpu"
+            },
+            "type": "array",
+            "title": "Gpus",
+            "default": []
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedDisk"
+            },
+            "type": "array",
+            "title": "Disks",
+            "default": []
+          },
+          "filesystem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedFilesystem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The filesystem holding the REE."
+          },
+          "network": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedNetworkInterface"
+            },
+            "type": "array",
+            "title": "Network",
+            "default": []
+          },
+          "probes": {
+            "items": {
+              "$ref": "#/components/schemas/Probe"
+            },
+            "type": "array",
+            "title": "Probes",
+            "description": "Every probe, what it read, and whether it saw anything."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "host",
+          "limits",
+          "probes"
+        ],
+        "title": "HardwareObservation"
+      },
+      "HardwareRequirements": {
+        "properties": {
+          "architectures": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "x86_64",
+                "aarch64",
+                "ppc64le",
+                "riscv64",
+                "s390x"
+              ]
+            },
+            "type": "array",
+            "title": "Architectures",
+            "description": "The REE runs on any of these.",
+            "default": []
+          },
+          "cpu_flags": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Cpu Flags",
+            "description": "The instruction set extensions the REE needs.",
+            "default": []
+          },
+          "cpus": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpus",
+            "description": "The CPUs the REE needs at least."
+          },
+          "memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Bytes",
+            "description": "The memory the REE needs at least."
+          },
+          "gpus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GpuRequirement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "free_disk_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Disk Bytes",
+            "description": "The free space the REE needs at least where it lives."
+          },
+          "network": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ethernet",
+                "wifi",
+                "infiniband",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Network",
+            "description": "The kinds of network the REE needs.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HardwareRequirements"
       },
       "HealthResponse": {
         "properties": {
@@ -13449,6 +13836,51 @@
         ],
         "title": "MachineLevel"
       },
+      "MemoryCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "memory",
+            "title": "Requirement",
+            "default": "memory"
+          },
+          "required_bytes": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Required Bytes"
+          },
+          "observed_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Bytes",
+            "description": "The memory installed, capped by the control group's limit; none when not observed."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required_bytes",
+          "observed_bytes"
+        ],
+        "title": "MemoryCheck"
+      },
       "MemoryDefinition": {
         "properties": {
           "vendor": {
@@ -13519,6 +13951,67 @@
         "additionalProperties": false,
         "type": "object",
         "title": "MemoryDefinition"
+      },
+      "NetworkCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "unmet",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "requirement": {
+            "type": "string",
+            "const": "network",
+            "title": "Requirement",
+            "default": "network"
+          },
+          "required": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ethernet",
+                "wifi",
+                "infiniband",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Required"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "ethernet",
+                    "wifi",
+                    "infiniband",
+                    "other"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed",
+            "description": "The kinds of network present; none when the network was not observed."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "required",
+          "observed"
+        ],
+        "title": "NetworkCheck"
       },
       "NetworkDefinition": {
         "properties": {
@@ -13640,12 +14133,94 @@
             "default": "observe_hardware"
           },
           "observation": {
-            "$ref": "#/components/schemas/HBOM"
+            "$ref": "#/components/schemas/HardwareObservation"
           },
-          "observer_version": {
+          "hbom_path": {
             "type": "string",
-            "minLength": 1,
-            "title": "Observer Version"
+            "title": "Hbom Path",
+            "x-relative-to": [
+              "."
+            ]
+          },
+          "hbom_digest": {
+            "type": "string",
+            "title": "Hbom Digest",
+            "x-digest-of": {
+              "covers": "file",
+              "entries": [
+                "artifacts/hbom.json"
+              ]
+            }
+          },
+          "hardware_requirements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The requirements the observation was checked against, as declared then."
+          },
+          "requirement_checks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ArchitectureCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/CpuFlagsCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/CpusCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/MemoryCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/GpusCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/FreeDiskCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/NetworkCheck"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "requirement",
+                "mapping": {
+                  "architecture": "#/components/schemas/ArchitectureCheck",
+                  "cpu_flags": "#/components/schemas/CpuFlagsCheck",
+                  "cpus": "#/components/schemas/CpusCheck",
+                  "free_disk": "#/components/schemas/FreeDiskCheck",
+                  "gpus": "#/components/schemas/GpusCheck",
+                  "memory": "#/components/schemas/MemoryCheck",
+                  "network": "#/components/schemas/NetworkCheck"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Requirement Checks",
+            "default": []
+          },
+          "requirements_verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "met",
+                  "unmet",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements Verdict",
+            "description": "unmet if any check is, else unknown if any is, else met; none without checks."
           }
         },
         "additionalProperties": false,
@@ -13657,9 +14232,690 @@
           "duration_ms",
           "recorded_at",
           "observation",
-          "observer_version"
+          "hbom_path",
+          "hbom_digest"
         ],
         "title": "ObserveHardwareReceipt"
+      },
+      "ObservedCache": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Level"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "data",
+              "instruction",
+              "unified"
+            ],
+            "title": "Kind"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "instances": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Instances",
+            "description": "How many separate caches of this kind the machine has."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level",
+          "kind",
+          "instances"
+        ],
+        "title": "ObservedCache"
+      },
+      "ObservedCpu": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "identification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identification",
+            "description": "What names the microarchitecture: family/model/stepping on x86, implementer:part:rVARIANTpREVISION on Arm."
+          },
+          "sockets": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Sockets"
+          },
+          "cores": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Cores",
+            "description": "Physical cores across every socket."
+          },
+          "logical_cpus": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Logical Cpus",
+            "description": "Hardware threads across every socket."
+          },
+          "numa_nodes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numa Nodes"
+          },
+          "max_frequency_khz": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Frequency Khz"
+          },
+          "microcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Microcode"
+          },
+          "flags": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "The instruction set extensions the CPU reports.",
+            "default": []
+          },
+          "caches": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedCache"
+            },
+            "type": "array",
+            "title": "Caches",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sockets",
+          "cores",
+          "logical_cpus"
+        ],
+        "title": "ObservedCpu"
+      },
+      "ObservedDisk": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Size Bytes"
+          },
+          "rotational": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotational"
+          },
+          "transport": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transport"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "size_bytes"
+        ],
+        "title": "ObservedDisk"
+      },
+      "ObservedFilesystem": {
+        "properties": {
+          "mount_point": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mount Point"
+          },
+          "filesystem_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filesystem Type"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Bytes"
+          },
+          "available_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Available Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mount_point",
+          "filesystem_type",
+          "total_bytes",
+          "available_bytes"
+        ],
+        "title": "ObservedFilesystem"
+      },
+      "ObservedGpu": {
+        "properties": {
+          "pci_address": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Pci Address"
+          },
+          "vendor_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{4}$",
+            "title": "Vendor Id"
+          },
+          "device_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{4}$",
+            "title": "Device Id"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Bytes"
+          },
+          "driver_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Version"
+          },
+          "compute_capability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Capability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pci_address",
+          "vendor_id",
+          "device_id"
+        ],
+        "title": "ObservedGpu"
+      },
+      "ObservedHost": {
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "title": "Hostname"
+          },
+          "os": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os"
+          },
+          "kernel": {
+            "type": "string",
+            "title": "Kernel"
+          },
+          "architecture": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Architecture"
+          },
+          "system_vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Vendor",
+            "description": "The machine's maker, as its firmware names it."
+          },
+          "system_product": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Product",
+            "description": "The machine's model, as its firmware names it."
+          },
+          "hypervisor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hypervisor",
+            "description": "Whether the CPU reports running under a hypervisor; unknown where it does not say."
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "docker",
+                  "podman",
+                  "apptainer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container",
+            "description": "The container runtime whose marker is present."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hostname",
+          "kernel",
+          "architecture"
+        ],
+        "title": "ObservedHost"
+      },
+      "ObservedLimits": {
+        "properties": {
+          "usable_cpus": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Usable Cpus",
+            "description": "The CPUs this process may be scheduled on."
+          },
+          "cpu_quota_millicpus": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Quota Millicpus",
+            "description": "The control group's CPU quota in thousandths of a CPU; none when unlimited."
+          },
+          "memory_limit_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Limit Bytes",
+            "description": "The control group's memory limit; none when unlimited."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "usable_cpus"
+        ],
+        "title": "ObservedLimits"
+      },
+      "ObservedMemory": {
+        "properties": {
+          "total_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Bytes"
+          },
+          "swap_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Swap Bytes"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedMemoryModule"
+            },
+            "type": "array",
+            "title": "Modules",
+            "description": "The installed modules, where the firmware tables could be read.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total_bytes",
+          "swap_bytes"
+        ],
+        "title": "ObservedMemory"
+      },
+      "ObservedMemoryModule": {
+        "properties": {
+          "locator": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Locator"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size Bytes"
+          },
+          "memory_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DRAM",
+                  "EDRAM",
+                  "VRAM",
+                  "SRAM",
+                  "RAM",
+                  "ROM",
+                  "Flash",
+                  "EEPROM",
+                  "FEPROM",
+                  "EPROM",
+                  "CDRAM",
+                  "3DRAM",
+                  "SDRAM",
+                  "SGRAM",
+                  "RDRAM",
+                  "DDR",
+                  "DDR2",
+                  "DDR2 FB-DIMM",
+                  "DDR3",
+                  "FBD2",
+                  "DDR4",
+                  "LPDDR",
+                  "LPDDR2",
+                  "LPDDR3",
+                  "LPDDR4",
+                  "Logical non-volatile device",
+                  "HBM",
+                  "HBM2",
+                  "DDR5",
+                  "LPDDR5",
+                  "HBM3"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Type"
+          },
+          "speed_mt_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mt S",
+            "description": "The configured speed, else the rated one."
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "part_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "locator",
+          "size_bytes"
+        ],
+        "title": "ObservedMemoryModule"
+      },
+      "ObservedNetworkInterface": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "wifi",
+              "infiniband",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "speed_mbps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mbps"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "title": "ObservedNetworkInterface"
       },
       "OperationHistory": {
         "properties": {
@@ -14018,6 +15274,54 @@
         ],
         "title": "PathMatchesObservation"
       },
+      "Probe": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "host",
+              "cpu",
+              "limits",
+              "memory",
+              "memory_modules",
+              "gpus",
+              "disks",
+              "filesystem",
+              "network"
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "unavailable",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source",
+            "description": "What the probe read or ran."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Why the probe saw nothing, or how it failed.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "source"
+        ],
+        "title": "Probe"
+      },
       "ProjectRootBinding": {
         "properties": {
           "kind": {
@@ -14255,6 +15559,16 @@
               }
             ]
           },
+          "hardware_requirements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "experiments": {
             "items": {
               "$ref": "#/components/schemas/ExperimentDefinition"
@@ -14310,6 +15624,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/HardwareDefinition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hardware_requirements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareRequirements"
               },
               {
                 "type": "null"

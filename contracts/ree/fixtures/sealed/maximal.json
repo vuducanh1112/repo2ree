@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:7939fbec3ca12f929977803706352435cdc6e4bd5d29c7d8e34c212e408d6d68",
+    "ree_digest": "sha256:f970dfbae2a9fecd0e7797072b20d33c7c3078cc44e657117386b8df870dc7bc",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -160,6 +160,27 @@
         "origin_url": "https://example.org/maximal.git",
         "requested_ref": "v1.0",
         "source_type": "git"
+      },
+      "hardware_requirements": {
+        "architectures": [
+          "x86_64"
+        ],
+        "cpu_flags": [
+          "avx2",
+          "avx512f"
+        ],
+        "cpus": 32,
+        "memory_bytes": 274877906944,
+        "gpus": {
+          "count": 2,
+          "vendor": "nvidia",
+          "min_memory_bytes": 42949672960,
+          "min_compute_capability": "8.0"
+        },
+        "free_disk_bytes": 1099511627776,
+        "network": [
+          "infiniband"
+        ]
       }
     },
     "receipts": {
@@ -277,81 +298,215 @@
         "duration_ms": 999,
         "finished_at": "2026-10-01T08:02:00.999999Z",
         "observation": {
-          "cpus": {
-            "AMD EPYC 9654": {
-              "architecture": "x86_64",
-              "cores_per_cpu": 96,
-              "extra_info": {
-                "base_clock_mhz": 2400,
-                "flags": "avx512f sha_ni"
-              },
-              "quantity": 2,
-              "threads_per_core": 2,
-              "vendor": "AMD"
-            }
+          "host": {
+            "hostname": "gwdu-node-07",
+            "os": "Rocky Linux 9.4 (Blue Onyx)",
+            "kernel": "5.14.0-427.el9.x86_64",
+            "architecture": "x86_64",
+            "system_vendor": "Supermicro",
+            "system_product": "AS -8125GS-TNHR",
+            "hypervisor": false,
+            "container": "apptainer"
           },
-          "extra_info": {
-            "rack": "R-07",
-            "rack_power_w": 16000,
-            "site": "Göttingen"
-          },
-          "gpus": {
-            "NVIDIA H100": {
-              "extra_info": {
-                "driver": "550.54",
-                "ecc": true
+          "cpu": {
+            "model": "AMD EPYC 9654 96-Core Processor",
+            "vendor": "AuthenticAMD",
+            "identification": "25/17/1",
+            "sockets": 2,
+            "cores": 192,
+            "logical_cpus": 384,
+            "numa_nodes": 2,
+            "max_frequency_khz": 3707000,
+            "microcode": "0xa101148",
+            "flags": [
+              "avx2",
+              "avx512f",
+              "fma",
+              "sha_ni"
+            ],
+            "caches": [
+              {
+                "level": 1,
+                "kind": "data",
+                "size_bytes": 32768,
+                "instances": 192
               },
-              "interface": "SXM5",
-              "memory_bytes": 85469036544,
-              "quantity": 4,
-              "vendor": "NVIDIA"
-            }
+              {
+                "level": 3,
+                "kind": "unified",
+                "size_bytes": 33554432,
+                "instances": 24
+              }
+            ]
+          },
+          "limits": {
+            "usable_cpus": 64,
+            "cpu_quota_millicpus": 64000,
+            "memory_limit_bytes": 549755813888
           },
           "memory": {
-            "Samsung M321R8GA0BB0": {
-              "capacity_bytes": 68719476736,
-              "extra_info": {
-                "rank": 2
-              },
-              "memory_type": "DDR5",
-              "quantity": 24,
-              "speed_mt_s": 4800,
-              "vendor": "Samsung"
-            }
+            "total_bytes": 1649267441664,
+            "swap_bytes": 0,
+            "modules": [
+              {
+                "locator": "P0 CHANNEL A",
+                "size_bytes": 68719476736,
+                "memory_type": "DDR5",
+                "speed_mt_s": 4800,
+                "manufacturer": "Samsung",
+                "part_number": "M321R8GA0BB0-CQKZJ"
+              }
+            ]
           },
-          "network": {
-            "Mellanox ConnectX-7": {
-              "bandwidth_mbps": 400000,
-              "extra_info": {
-                "ports": 1
-              },
-              "interface": "PCIe 5.0 x16",
-              "network_type": "infiniband",
-              "quantity": 1,
-              "vendor": "Mellanox"
+          "gpus": [
+            {
+              "pci_address": "0000:18:00.0",
+              "vendor_id": "10de",
+              "device_id": "2330",
+              "vendor": "NVIDIA Corporation",
+              "model": "NVIDIA H100 80GB HBM3",
+              "driver": "nvidia",
+              "memory_bytes": 85520809984,
+              "driver_version": "550.54.15",
+              "compute_capability": "9.0"
             }
+          ],
+          "disks": [
+            {
+              "name": "nvme0n1",
+              "model": "SAMSUNG MZQL23T8HCLS-00A07",
+              "vendor": "Samsung",
+              "size_bytes": 3840755982336,
+              "rotational": false,
+              "transport": "nvme"
+            }
+          ],
+          "filesystem": {
+            "mount_point": "/scratch",
+            "filesystem_type": "lustre",
+            "total_bytes": 4398046511104000,
+            "available_bytes": 1099511627776000
           },
-          "storage": {
-            "Micron 7450": {
-              "capacity_bytes": 3840755982336,
-              "extra_info": {
-                "endurance": "1 DWPD",
-                "hot_swap": false,
-                "slot": null
-              },
-              "interface": "PCIe 4.0 x4",
-              "quantity": 2,
-              "storage_type": "NVMe",
-              "vendor": "Micron"
+          "network": [
+            {
+              "name": "ib0",
+              "kind": "infiniband",
+              "speed_mbps": 400000,
+              "driver": "mlx5_core"
             }
-          }
+          ],
+          "probes": [
+            {
+              "name": "memory_modules",
+              "status": "observed",
+              "source": "dmidecode --type 17",
+              "detail": "run as root"
+            },
+            {
+              "name": "gpus",
+              "status": "observed",
+              "source": "/sys",
+              "detail": ""
+            },
+            {
+              "name": "network",
+              "status": "observed",
+              "source": "/sys",
+              "detail": ""
+            }
+          ]
         },
-        "observer_version": "0.9.0",
         "operation": "observe_hardware",
         "recorded_at": "2026-10-01T08:02:00.999999Z",
         "run_id": "run-hardware",
         "schema_version": 1,
-        "started_at": "2026-10-01T08:02:00.000001Z"
+        "started_at": "2026-10-01T08:02:00.000001Z",
+        "hbom_path": "artifacts/hbom.json",
+        "hbom_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "hardware_requirements": {
+          "architectures": [
+            "x86_64"
+          ],
+          "cpu_flags": [
+            "avx2",
+            "avx512f"
+          ],
+          "cpus": 32,
+          "memory_bytes": 274877906944,
+          "gpus": {
+            "count": 2,
+            "vendor": "nvidia",
+            "min_memory_bytes": 42949672960,
+            "min_compute_capability": "8.0"
+          },
+          "free_disk_bytes": 1099511627776,
+          "network": [
+            "infiniband"
+          ]
+        },
+        "requirement_checks": [
+          {
+            "verdict": "met",
+            "requirement": "architecture",
+            "required": [
+              "x86_64"
+            ],
+            "observed": "x86_64"
+          },
+          {
+            "verdict": "met",
+            "requirement": "cpu_flags",
+            "required": [
+              "avx2",
+              "avx512f"
+            ],
+            "observed": [
+              "avx2",
+              "avx512f"
+            ]
+          },
+          {
+            "verdict": "met",
+            "requirement": "cpus",
+            "required_millicpus": 32000,
+            "observed_millicpus": 64000
+          },
+          {
+            "verdict": "met",
+            "requirement": "memory",
+            "required_bytes": 274877906944,
+            "observed_bytes": 549755813888
+          },
+          {
+            "verdict": "unmet",
+            "requirement": "gpus",
+            "required": {
+              "count": 2,
+              "vendor": "nvidia",
+              "min_memory_bytes": 42949672960,
+              "min_compute_capability": "8.0"
+            },
+            "observed": 1,
+            "undetermined": 0
+          },
+          {
+            "verdict": "met",
+            "requirement": "free_disk",
+            "required_bytes": 1099511627776,
+            "observed_bytes": 1099511627776000
+          },
+          {
+            "verdict": "met",
+            "requirement": "network",
+            "required": [
+              "infiniband"
+            ],
+            "observed": [
+              "infiniband"
+            ]
+          }
+        ],
+        "requirements_verdict": "unmet"
       },
       "generate_sbom": {
         "duration_ms": 30000,

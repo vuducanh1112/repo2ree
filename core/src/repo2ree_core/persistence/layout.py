@@ -17,6 +17,8 @@ OVERLAY_DIRNAME = tree.OVERLAY
 ARTIFACTS_DIRNAME = tree.ARTIFACTS
 SBOM_FILENAME = tree.SBOM
 SBOM_ARTIFACT_PATH = f"{ARTIFACTS_DIRNAME}/{SBOM_FILENAME}"
+HBOM_FILENAME = tree.HBOM
+HBOM_ARTIFACT_PATH = f"{ARTIFACTS_DIRNAME}/{HBOM_FILENAME}"
 REPRODUCIBILITY_REPORT_FILENAME = tree.REPRODUCIBILITY_REPORT
 RESULTS_DIRNAME = tree.RESULTS
 WORKSPACE_DIRNAME = tree.WORKSPACE
@@ -118,6 +120,10 @@ class ReeLayout:
     @property
     def sbom(self) -> Path:
         return self.artifacts / SBOM_FILENAME
+
+    @property
+    def hbom(self) -> Path:
+        return self.artifacts / HBOM_FILENAME
 
     @property
     def reproducibility_report(self) -> Path:

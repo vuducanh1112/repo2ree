@@ -1,63 +1,41 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
 
-from repo2ree_core.analysis.hbom.profiler_utils import read_optional_int, read_optional_text
-from repo2ree_ree.hbom import NetworkDefinition
-
-NetworkType = Literal["ethernet", "infiniband", "wifi", "cellular"]
+from repo2ree_core.analysis.hbom.profiler_utils import Machine, link_name, read_optional_int
+from repo2ree_ree.hardware import NetworkKind, ObservedNetworkInterface, Probe
 
 
-def _read_network_driver(iface_dir: Path) -> str:
-    driver_link = iface_dir / "device" / "driver"
+def profile_network(machine: Machine) -> tuple[tuple[ObservedNetworkInterface, ...], Probe]:
+    root = machine.sys / "class" / "net"
+    source = f"{root} (interfaces with hardware behind them)"
     try:
-        return driver_link.resolve().name
+        interfaces = sorted(root.iterdir())
     except OSError:
-        return ""
+        return (), Probe(name="network", status="unavailable", source=source, detail="no interfaces are visible")
+    found = tuple(interface for path in interfaces if (interface := _interface(path)) is not None)
+    return found, Probe(name="network", status="observed", source=source)
 
 
-def profile_network(net_root: Path = Path("/sys/class/net")) -> dict[str, NetworkDefinition]:
-    result: dict[str, NetworkDefinition] = {}
-    if not net_root.exists():
-        return result
+def _interface(path: Path) -> ObservedNetworkInterface | None:
+    if not (path / "device").exists():
+        return None
+    speed = read_optional_int(path / "speed")
+    return ObservedNetworkInterface(
+        name=path.name,
+        kind=_kind(path),
+        speed_mbps=speed if speed and speed > 0 else None,
+        driver=link_name(path / "device" / "driver"),
+    )
 
-    for iface_dir in net_root.iterdir():
-        interface_name = iface_dir.name
-        if interface_name == "lo":
-            continue
 
-        speed_mbps = read_optional_int(iface_dir / "speed")
-        iface_type = read_optional_text(iface_dir / "type")
-        wireless = (iface_dir / "wireless").exists()
-        infiniband = (iface_dir / "device" / "infiniband").exists()
-        driver_name = _read_network_driver(iface_dir)
-
-        network_type: NetworkType = "ethernet"
-        if wireless:
-            network_type = "wifi"
-        elif infiniband or iface_type == "32":
-            network_type = "infiniband"
-
-        bandwidth_mbps = speed_mbps if speed_mbps and speed_mbps > 0 else 0
-
-        model_name = driver_name or interface_name
-        key = model_name
-        if key in result and result[key].bandwidth_mbps == bandwidth_mbps:
-            result[key].quantity += 1
-            continue
-        if key in result:
-            key = interface_name
-
-        result[key] = NetworkDefinition(
-            quantity=1,
-            bandwidth_mbps=bandwidth_mbps,
-            network_type=network_type,
-            interface=driver_name,
-            extra_info={
-                "device": interface_name,
-                "speed_mbps": speed_mbps,
-                "profile_source": "/sys/class/net",
-            },
-        )
-    return result
+def _kind(path: Path) -> NetworkKind:
+    if (path / "wireless").exists() or (path / "phy80211").exists():
+        return "wifi"
+    match read_optional_int(path / "type"):
+        case 1:
+            return "ethernet"
+        case 32:
+            return "infiniband"
+        case _:
+            return "other"

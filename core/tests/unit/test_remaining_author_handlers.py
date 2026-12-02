@@ -15,7 +15,13 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.command import PatchReeDefinitionArgs, WriteScriptArgs
 from repo2ree_ree.digest import digest_bytes
-from repo2ree_ree.hbom import HBOM, CPUDefinition
+from repo2ree_ree.hardware import (
+    HardwareObservation,
+    HardwareRequirements,
+    ObservedHost,
+    ObservedLimits,
+    Probe,
+)
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
     ExperimentEnvironmentDefinition,
@@ -227,18 +233,66 @@ def test_hardware_observation_commits_receipt_without_rewriting_declaration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _layout, store = _workbench(tmp_path, monkeypatch)
-    observed = HBOM(cpus={"Xeon": CPUDefinition(quantity=2)})
-    monkeypatch.setattr(observe_hardware, "generate_hbom", lambda: observed)
+    observed = HardwareObservation(
+        host=ObservedHost(hostname="node-1", kernel="6.1.0", architecture="x86_64"),
+        limits=ObservedLimits(usable_cpus=2),
+        probes=(Probe(name="cpu", status="unavailable", source="/proc/cpuinfo", detail="no processor"),),
+    )
+    monkeypatch.setattr(observe_hardware, "observe_hardware", lambda _workspace: observed)
+    logged: list[str] = []
 
     result = observe_hardware.handle_observe_hardware(
-        run_id="hardware-1", log=lambda *args: None, is_canceled=lambda: False, layout=_layout
+        run_id="hardware-1", log=lambda *args: logged.append(args[-1]), is_canceled=lambda: False, layout=_layout
     )
 
     persisted = store.read_ree()
+    receipt = persisted.subject.receipts.observe_hardware
     assert result.status == "succeeded"
     assert persisted.subject.definition.hbom is None
-    assert persisted.subject.receipts.observe_hardware is not None
-    assert persisted.subject.receipts.observe_hardware.observation == observed
+    assert receipt is not None
+    assert receipt.observation == observed
+    assert receipt.hbom_path == "artifacts/hbom.json"
+    assert receipt.hbom_digest == digest_bytes(_layout.hbom.read_bytes())
+    assert json.loads(_layout.hbom.read_bytes())["metadata"]["component"]["name"] == "node-1"
+    assert any("cpu: unavailable" in line for line in logged)
+
+
+def test_hardware_observation_checks_the_declared_requirements(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    layout, store = _workbench(tmp_path, monkeypatch)
+    needs = HardwareRequirements(architectures=("x86_64",), cpus=4)
+    ree = store.read_ree()
+    store.write_ree(
+        ree.model_copy(
+            update={
+                "subject": ree.subject.model_copy(
+                    update={"definition": ree.subject.definition.model_copy(update={"hardware_requirements": needs})}
+                )
+            }
+        )
+    )
+    observed = HardwareObservation(
+        host=ObservedHost(hostname="node-1", kernel="6.1.0", architecture="x86_64"),
+        limits=ObservedLimits(usable_cpus=2),
+        probes=(),
+    )
+    monkeypatch.setattr(observe_hardware, "observe_hardware", lambda _workspace: observed)
+
+    result = observe_hardware.handle_observe_hardware(
+        run_id="hardware-1", log=lambda *args: None, is_canceled=lambda: False, layout=layout
+    )
+
+    receipt = store.read_ree().subject.receipts.observe_hardware
+    assert result.status == "succeeded"
+    assert receipt is not None
+    assert receipt.hardware_requirements == needs
+    assert [(check.requirement, check.verdict) for check in receipt.requirement_checks] == [
+        ("architecture", "met"),
+        ("cpus", "unmet"),
+    ]
+    assert receipt.requirements_verdict == "unmet"
 
 
 def test_cross_check_commits_inline_receipt_and_preserves_evaluation_report(

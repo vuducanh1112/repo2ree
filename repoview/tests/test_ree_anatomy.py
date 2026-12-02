@@ -77,7 +77,6 @@ def test_a_declared_field_no_file_joins_is_paired_with_the_receipt_field_that_re
     assert Pair("experiments", "name", "experiments", "experiment_name", "field") in pairs
     assert Pair("source", "origin_url", "acquire_source", "origin_url", "field") in pairs
     assert not [pair for pair in pairs if pair.receipt_field == "working_environment"]
-    assert Pair("hbom", None, "observe_hardware", "observation", "same fields") in pairs
     assert not [pair for pair in pairs if pair.receipt_field in drawn().shared]
 
 

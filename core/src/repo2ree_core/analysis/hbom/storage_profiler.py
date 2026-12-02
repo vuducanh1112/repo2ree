@@ -1,90 +1,77 @@
 from __future__ import annotations
 
-import json
-from typing import Literal
+from pathlib import Path
 
-from repo2ree_core.analysis.hbom.profiler_utils import run_command
-from repo2ree_ree.hbom import StorageDefinition
+from repo2ree_core.analysis.hbom.profiler_utils import Machine, present, read_optional_int, read_optional_text
+from repo2ree_ree.hardware import ObservedDisk, ObservedFilesystem, Probe
 
-StorageType = Literal["HDD", "SSD", "NVMe", "eMMC", "SD"]
-
-
-def _storage_type_for_device(name: str, rotational: str, transport: str, model_name: str) -> tuple[StorageType, str]:
-    lowered_name = name.lower()
-    lowered_transport = transport.lower()
-    lowered_model = model_name.lower()
-
-    if lowered_name.startswith("nvme") or "nvme" in lowered_transport:
-        return "NVMe", "NVMe"
-    if lowered_name.startswith("mmcblk"):
-        if "sd" in lowered_model:
-            return "SD", "SD"
-        return "eMMC", "eMMC"
-    if rotational == "1":
-        return "HDD", transport.upper() if transport else ""
-    return "SSD", transport.upper() if transport else ""
+_SECTOR_BYTES = 512
+_TRANSPORT_BY_PREFIX = (("nvme", "nvme"), ("mmcblk", "mmc"), ("vd", "virtio"), ("xvd", "xen"))
 
 
-def profile_storage() -> dict[str, StorageDefinition]:
-    completed = run_command(
-        "lsblk",
-        "-b",
-        "-J",
-        "-d",
-        "-o",
-        "NAME,MODEL,VENDOR,SIZE,ROTA,TRAN,TYPE",
-    )
-    if not completed or completed.returncode != 0 or not completed.stdout.strip():
-        return {}
-    return _parse_lsblk_devices(completed.stdout)
-
-
-def _parse_lsblk_devices(stdout: str) -> dict[str, StorageDefinition]:
-    result: dict[str, StorageDefinition] = {}
+def profile_disks(machine: Machine) -> tuple[tuple[ObservedDisk, ...], Probe]:
+    root = machine.sys / "block"
+    source = f"{root} (devices with hardware behind them)"
     try:
-        payload = json.loads(stdout)
-    except json.JSONDecodeError:
-        return result
+        devices = sorted(root.iterdir())
+    except OSError:
+        return (), Probe(name="disks", status="unavailable", source=source, detail="no block devices are visible")
+    disks = tuple(disk for device in devices if (disk := _disk(device)) is not None)
+    return disks, Probe(name="disks", status="observed", source=source)
 
-    if not isinstance(payload, dict):
-        return result
 
-    for device in payload.get("blockdevices") or []:
-        if not isinstance(device, dict):
+def _disk(device: Path) -> ObservedDisk | None:
+    if not (device / "device").exists():
+        return None
+    sectors = read_optional_int(device / "size")
+    rotational = read_optional_int(device / "queue" / "rotational")
+    return ObservedDisk(
+        name=device.name,
+        model=present(read_optional_text(device / "device" / "model")),
+        vendor=_vendor_name(read_optional_text(device / "device" / "vendor")),
+        size_bytes=max(sectors or 0, 0) * _SECTOR_BYTES,
+        rotational=None if rotational is None else rotational == 1,
+        transport=next((name for prefix, name in _TRANSPORT_BY_PREFIX if device.name.startswith(prefix)), None),
+    )
+
+
+def _vendor_name(text: str) -> str | None:
+    return None if text.lower().startswith("0x") else present(text)
+
+
+def profile_filesystem(machine: Machine, workspace: Path) -> tuple[ObservedFilesystem | None, Probe]:
+    mountinfo = machine.proc / "self" / "mountinfo"
+    source = f"statvfs, {mountinfo}"
+    mount = _mount_of(read_optional_text(mountinfo), workspace.resolve())
+    try:
+        stats = machine.statvfs(workspace)
+    except OSError as exc:
+        return None, Probe(name="filesystem", status="failed", source=source, detail=str(exc))
+    if mount is None:
+        return None, Probe(name="filesystem", status="unavailable", source=source, detail="no mount holds the REE")
+    mount_point, filesystem_type = mount
+    return ObservedFilesystem(
+        mount_point=mount_point,
+        filesystem_type=filesystem_type,
+        total_bytes=stats.f_blocks * stats.f_frsize,
+        available_bytes=stats.f_bavail * stats.f_frsize,
+    ), Probe(name="filesystem", status="observed", source=source)
+
+
+def _mount_of(mountinfo: str, path: Path) -> tuple[str, str] | None:
+    best: tuple[str, str] | None = None
+    for line in mountinfo.splitlines():
+        before, separator, after = line.partition(" - ")
+        fields, tail = before.split(), after.split()
+        if not separator or len(fields) < 5 or not tail:
             continue
-        if str(device.get("type") or "") != "disk":
+        mount_point = _unescape(fields[4])
+        if not path.is_relative_to(mount_point):
             continue
+        if best is None or len(mount_point) >= len(best[0]):
+            best = (mount_point, tail[0])
+    return best
 
-        name = str(device.get("name") or "").strip()
-        model_name = str(device.get("model") or "").strip() or name
-        vendor = str(device.get("vendor") or "").strip()
-        size_bytes = int(device.get("size") or 0)
-        transport = str(device.get("tran") or "").strip()
-        rotational = str(device.get("rota") or "").strip()
-        storage_type, interface = _storage_type_for_device(
-            name=name,
-            rotational=rotational,
-            transport=transport,
-            model_name=model_name,
-        )
-        key = model_name
-        if key in result and result[key].capacity_bytes == max(size_bytes, 0):
-            result[key].quantity += 1
-            continue
 
-        if key in result:
-            key = f"{model_name} ({name})"
-
-        result[key] = StorageDefinition(
-            vendor=vendor,
-            quantity=1,
-            capacity_bytes=max(size_bytes, 0),
-            storage_type=storage_type,
-            interface=interface,
-            extra_info={
-                "device": name,
-                "transport": transport or None,
-                "profile_source": "lsblk",
-            },
-        )
-    return result
+def _unescape(field: str) -> str:
+    return field.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\")

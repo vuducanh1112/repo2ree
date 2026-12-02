@@ -1,81 +1,137 @@
 from __future__ import annotations
 
-from repo2ree_core.analysis.hbom.profiler_utils import run_command
-from repo2ree_ree.hbom import GPUDefinition
+import shlex
+from dataclasses import dataclass
+
+from repo2ree_core.analysis.hbom.profiler_utils import Machine, link_name, present, read_optional_text
+from repo2ree_ree.hardware import ObservedGpu, Probe
+
+_DISPLAY_CLASS = "0x03"
+_NVIDIA_FIELDS = ("pci.bus_id", "pci.device_id", "name", "memory.total", "driver_version")
 
 
-def profile_gpus() -> dict[str, GPUDefinition]:
-    nvidia = _run_nvidia_smi()
-    if nvidia:
-        return nvidia
+@dataclass(frozen=True)
+class _NvidiaGpu:
+    pci_address: str
+    vendor_id: str
+    device_id: str
+    name: str | None
+    memory_bytes: int | None
+    driver_version: str | None
+    compute_capability: str | None
 
-    lspci = run_command("lspci")
-    if not lspci or lspci.returncode != 0:
-        return {}
-    return _parse_lspci_output(lspci.stdout)
 
-
-def _parse_lspci_output(stdout: str) -> dict[str, GPUDefinition]:
-    result: dict[str, GPUDefinition] = {}
-    for line in stdout.splitlines():
-        lowered = line.lower()
-        if "vga compatible controller" not in lowered and "3d controller" not in lowered:
-            continue
-        details = line.split(":", 2)[-1].strip()
-        if not details:
-            continue
-        vendor = ""
-        for candidate in ("NVIDIA", "AMD", "Advanced Micro Devices", "Intel"):
-            if candidate.lower() in details.lower():
-                vendor = "AMD" if candidate == "Advanced Micro Devices" else candidate
-                break
-        model_name = details
-        if model_name in result:
-            result[model_name].quantity += 1
-            continue
-        result[model_name] = GPUDefinition(
-            vendor=vendor,
-            quantity=1,
-            interface="PCIe",
-            extra_info={"profile_source": "lspci"},
+def profile_gpus(machine: Machine) -> tuple[tuple[ObservedGpu, ...], Probe]:
+    pci = machine.sys / "bus" / "pci" / "devices"
+    source = f"{pci}, lspci, nvidia-smi"
+    found = _pci_displays(machine)
+    names = _lspci_names(machine) if found else {}
+    for address, (vendor, model) in names.items():
+        if address in found:
+            found[address] = _named(found[address], vendor, model)
+    for gpu in _nvidia(machine):
+        known = found.get(gpu.pci_address)
+        found[gpu.pci_address] = ObservedGpu(
+            pci_address=gpu.pci_address,
+            vendor_id=gpu.vendor_id,
+            device_id=gpu.device_id,
+            vendor=known.vendor if known and known.vendor else "NVIDIA",
+            model=gpu.name or (known.model if known else None),
+            driver=known.driver if known else None,
+            memory_bytes=gpu.memory_bytes,
+            driver_version=gpu.driver_version,
+            compute_capability=gpu.compute_capability,
         )
-    return result
+    gpus = tuple(found[address] for address in sorted(found))
+    if not pci.is_dir() and not gpus:
+        return (), Probe(name="gpus", status="unavailable", source=source, detail="no PCI devices are visible")
+    return gpus, Probe(name="gpus", status="observed", source=source)
 
 
-def _run_nvidia_smi() -> dict[str, GPUDefinition]:
-    completed = run_command(
-        "nvidia-smi",
-        "--query-gpu=name,memory.total,driver_version,pci.bus_id",
-        "--format=csv,noheader,nounits",
-    )
-    if not completed or completed.returncode != 0:
+def _named(gpu: ObservedGpu, vendor: str | None, model: str | None) -> ObservedGpu:
+    return gpu.model_copy(update={"vendor": vendor or gpu.vendor, "model": model or gpu.model})
+
+
+def _pci_displays(machine: Machine) -> dict[str, ObservedGpu]:
+    root = machine.sys / "bus" / "pci" / "devices"
+    try:
+        devices = sorted(root.iterdir())
+    except OSError:
         return {}
-    return _parse_nvidia_smi_csv(completed.stdout)
+    found: dict[str, ObservedGpu] = {}
+    for device in devices:
+        if not read_optional_text(device / "class").startswith(_DISPLAY_CLASS):
+            continue
+        vendor_id = _hex_id(read_optional_text(device / "vendor"))
+        device_id = _hex_id(read_optional_text(device / "device"))
+        if vendor_id is None or device_id is None:
+            continue
+        found[device.name] = ObservedGpu(
+            pci_address=device.name,
+            vendor_id=vendor_id,
+            device_id=device_id,
+            driver=link_name(device / "driver"),
+        )
+    return found
 
 
-def _parse_nvidia_smi_csv(stdout: str) -> dict[str, GPUDefinition]:
-    result: dict[str, GPUDefinition] = {}
+def _hex_id(text: str) -> str | None:
+    value = text.lower().removeprefix("0x")
+    return value if len(value) == 4 and all(char in "0123456789abcdef" for char in value) else None
+
+
+def _lspci_names(machine: Machine) -> dict[str, tuple[str | None, str | None]]:
+    completed = machine.run("lspci", "-mm", "-D")
+    if completed is None or completed.returncode != 0:
+        return {}
+    return parse_lspci_mm(completed.stdout)
+
+
+def parse_lspci_mm(stdout: str) -> dict[str, tuple[str | None, str | None]]:
+    names: dict[str, tuple[str | None, str | None]] = {}
+    for line in stdout.splitlines():
+        try:
+            fields = shlex.split(line)
+        except ValueError:
+            continue
+        if len(fields) >= 4:
+            names[fields[0].lower()] = (present(fields[2]), present(fields[3]))
+    return names
+
+
+def _nvidia(machine: Machine) -> list[_NvidiaGpu]:
+    for fields in ((*_NVIDIA_FIELDS, "compute_cap"), _NVIDIA_FIELDS):
+        completed = machine.run("nvidia-smi", f"--query-gpu={','.join(fields)}", "--format=csv,noheader,nounits")
+        if completed is None:
+            return []
+        if completed.returncode == 0:
+            return parse_nvidia_smi(completed.stdout)
+    return []
+
+
+def parse_nvidia_smi(stdout: str) -> list[_NvidiaGpu]:
+    gpus: list[_NvidiaGpu] = []
     for line in stdout.splitlines():
         parts = [part.strip() for part in line.split(",")]
-        if len(parts) < 4:
+        if len(parts) < len(_NVIDIA_FIELDS):
             continue
-        model_name, memory_mb, driver_version, bus_id = parts[:4]
-        if model_name in result:
-            result[model_name].quantity += 1
+        bus_id, pci_id, name, memory_mib, driver = parts[:5]
+        combined = pci_id.lower().removeprefix("0x")
+        if len(combined) != 8 or len(bus_id) < 12:
             continue
-        try:
-            memory_bytes = max(int(memory_mb), 0) * 1024 * 1024
-        except ValueError:
-            memory_bytes = 0
-        result[model_name] = GPUDefinition(
-            vendor="NVIDIA",
-            quantity=1,
-            memory_bytes=memory_bytes,
-            interface="PCIe",
-            extra_info={
-                "driver_version": driver_version,
-                "pci_bus_id": bus_id,
-                "profile_source": "nvidia-smi",
-            },
+        gpus.append(
+            _NvidiaGpu(
+                pci_address=bus_id.lower()[-12:],
+                device_id=combined[:4],
+                vendor_id=combined[4:],
+                name=_known(name),
+                memory_bytes=int(memory_mib) * 1024 * 1024 if memory_mib.isdigit() else None,
+                driver_version=_known(driver),
+                compute_capability=_known(parts[5]) if len(parts) > 5 else None,
+            )
         )
-    return result
+    return gpus
+
+
+def _known(value: str) -> str | None:
+    return None if value.strip() in ("", "[N/A]", "N/A", "[Not Supported]") else value.strip()

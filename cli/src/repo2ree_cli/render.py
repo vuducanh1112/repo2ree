@@ -4,6 +4,7 @@ import difflib
 from collections.abc import Mapping, Sequence
 from typing import Any, get_args
 
+from repo2ree_core.analysis.hbom.requirements import describe_check
 from repo2ree_protocol.audit import ReeAudit, StepAudit
 from repo2ree_protocol.catalog import ReeStepKey, ReeSteps, ReservedScriptTemplates, ScriptTemplateCatalog
 from repo2ree_protocol.document import ReeStatusReport, WorkbenchReeDocument
@@ -24,13 +25,13 @@ from repo2ree_protocol.outputs import (
     SignReviewOutputs,
 )
 from repo2ree_ree.deposit import Deposit, DoiReservation
-from repo2ree_ree.hbom import HBOM
 from repo2ree_ree.receipt import ReceiptEnvelope
 from repo2ree_ree.reproducibility import ReproducibilityReport, SbomCrossCheckSummary, Severity
 from repo2ree_ree.review import ReviewRecord, ReviewSet
 from repo2ree_ree.verification import SignatureVerifications
 
 _MARKS = {"complete": "✓", "ready": "·", "blocked": "✗"}
+_REQUIREMENT_MARKS = {"met": "✓", "unknown": "?", "unmet": "✗"}
 _EVIDENCE = {"current": "current", "stale": "STALE", "missing": "missing", "not_applicable": "n/a"}
 
 HINTS: dict[ReeStepKey, str] = {
@@ -273,28 +274,87 @@ def evaluation(outputs: EvaluateOutputs) -> str:
 
 
 def hardware(outputs: ObserveHardwareOutputs) -> str:
-    observed = HBOM.model_validate(outputs.observation)
-    lines = [
-        *(
-            f"cpu      {_count(cpu.quantity)}{name} ({cpu.architecture}, {_plural(cpu.cores_per_cpu, 'core')}, "
-            f"{_plural(cpu.threads_per_core, 'thread')} per core)"
-            for name, cpu in observed.cpus.items()
-        ),
-        *(f"gpu      {_count(gpu.quantity)}{name} ({_size(gpu.memory_bytes)})" for name, gpu in observed.gpus.items()),
-        *(
-            f"memory   {_count(memory.quantity)}{name} ({_size(memory.capacity_bytes)} {memory.memory_type})"
-            for name, memory in observed.memory.items()
-        ),
-        *(
-            f"storage  {_count(disk.quantity)}{name} ({_size(disk.capacity_bytes)} {disk.storage_type})"
-            for name, disk in observed.storage.items()
-        ),
-        *(
-            f"network  {_count(link.quantity)}{name} ({link.bandwidth_mbps} Mbps {link.network_type})"
-            for name, link in observed.network.items()
-        ),
+    observed = outputs.receipt.observation
+    host, cpu, limits, memory = observed.host, observed.cpu, observed.limits, observed.memory
+    where = ", ".join(
+        part
+        for part in (
+            host.os,
+            host.kernel,
+            f"in {host.container}" if host.container else None,
+            "virtualized" if host.hypervisor else None,
+        )
+        if part
+    )
+    lines = [f"host     {host.system_product or host.hostname} ({where})"]
+    if cpu is not None:
+        lines.append(
+            f"cpu      {_count(cpu.sockets)}{cpu.model or ' '.join(filter(None, (cpu.vendor, cpu.identification)))}"
+            f" ({host.architecture}, "
+            f"{_plural(cpu.cores, 'core')}, {_plural(cpu.logical_cpus, 'thread')}"
+            f"{', ' + _plural(cpu.numa_nodes, 'NUMA node') if cpu.numa_nodes else ''})"
+        )
+        caches = ", ".join(
+            f"L{cache.level}{cache.kind[0]}" + (f" {_size(cache.size_bytes)}" if cache.size_bytes is not None else "")
+            for cache in cpu.caches
+        )
+        if caches:
+            lines.append(f"cache    {caches}")
+    quota = f", quota {limits.cpu_quota_millicpus / 1000:g} CPUs" if limits.cpu_quota_millicpus else ""
+    memory_limit = f", memory limit {_size(limits.memory_limit_bytes)}" if limits.memory_limit_bytes else ""
+    lines.append(f"limits   {_plural(limits.usable_cpus, 'usable CPU')}{quota}{memory_limit}")
+    if memory is not None:
+        lines.append(f"memory   {_size(memory.total_bytes)}")
+        lines += [
+            f"         {module.locator}: {_size(module.size_bytes)}"
+            + "".join(f" {part}" for part in (module.memory_type, module.manufacturer, module.part_number) if part)
+            + (f" @ {module.speed_mt_s} MT/s" if module.speed_mt_s else "")
+            for module in memory.modules
+        ]
+    lines += [
+        f"gpu      {gpu.model or f'PCI {gpu.vendor_id}:{gpu.device_id}'} ({gpu.pci_address}"
+        + "".join(
+            f", {part}"
+            for part in (
+                _size(gpu.memory_bytes) if gpu.memory_bytes else None,
+                f"compute {gpu.compute_capability}" if gpu.compute_capability else None,
+                f"driver {gpu.driver_version}" if gpu.driver_version else gpu.driver,
+            )
+            if part
+        )
+        + ")"
+        for gpu in observed.gpus
     ]
-    return "\n".join(lines) or "no hardware observed"
+    lines += [
+        f"disk     {disk.model or disk.name} ({_size(disk.size_bytes)}"
+        + (", rotational" if disk.rotational else ", solid state" if disk.rotational is False else "")
+        + ")"
+        for disk in observed.disks
+    ]
+    if observed.filesystem is not None:
+        filesystem = observed.filesystem
+        lines.append(
+            f"fs       {filesystem.mount_point} ({filesystem.filesystem_type}, "
+            f"{_size(filesystem.available_bytes)} free of {_size(filesystem.total_bytes)})"
+        )
+    lines += [
+        f"network  {link.name} ({link.kind}{f', {link.speed_mbps} Mbps' if link.speed_mbps else ''})"
+        for link in observed.network
+    ]
+    lines += [
+        f"unknown  {probe.name}: {probe.detail or probe.status}"
+        for probe in observed.probes
+        if probe.status != "observed"
+    ]
+    receipt = outputs.receipt
+    if receipt.requirements_verdict is not None:
+        lines.append(f"needs    {receipt.requirements_verdict}")
+        lines += [
+            f"  {_REQUIREMENT_MARKS[check.verdict]} {check.requirement:<13} {describe_check(check)}"
+            for check in receipt.requirement_checks
+        ]
+    lines.append(f"hbom     {outputs.hbom_relative_path}")
+    return "\n".join(lines)
 
 
 def ran(outputs: RunnableOperationOutputs) -> str:

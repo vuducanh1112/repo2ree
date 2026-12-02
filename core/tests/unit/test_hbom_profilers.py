@@ -1,55 +1,141 @@
 from __future__ import annotations
 
+import json
+import os
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import get_args
 
-import pytest
-
-from repo2ree_core.analysis.hbom import gpu_profiler, storage_profiler
-from repo2ree_core.analysis.hbom.cpu_profiler import _parse_cpuinfo_text, profile_cpus
-from repo2ree_core.analysis.hbom.generate_hbom import generate_hbom
-from repo2ree_core.analysis.hbom.gpu_profiler import _parse_lspci_output, _parse_nvidia_smi_csv, profile_gpus
-from repo2ree_core.analysis.hbom.memory_profiler import profile_memory
+from repo2ree_core.analysis.hbom.cpu_profiler import profile_cpu
+from repo2ree_core.analysis.hbom.cyclonedx import hbom_document
+from repo2ree_core.analysis.hbom.generate_hbom import observe_hardware
+from repo2ree_core.analysis.hbom.gpu_profiler import profile_gpus
+from repo2ree_core.analysis.hbom.host_profiler import profile_host
+from repo2ree_core.analysis.hbom.limits_profiler import profile_limits
+from repo2ree_core.analysis.hbom.memory_profiler import parse_dmidecode_memory, profile_memory
 from repo2ree_core.analysis.hbom.network_profiler import profile_network
-from repo2ree_core.analysis.hbom.profiler_utils import (
-    read_optional_int,
-    read_optional_text,
-    run_command,
-)
-from repo2ree_core.analysis.hbom.storage_profiler import (
-    _parse_lsblk_devices,
-    _storage_type_for_device,
-    profile_storage,
-)
-from repo2ree_ree.hbom import HBOM
+from repo2ree_core.analysis.hbom.profiler_utils import Machine, read_optional_int, read_optional_text, run_command
+from repo2ree_core.analysis.hbom.storage_profiler import profile_disks, profile_filesystem
+from repo2ree_ree.hardware import HardwareObservation, ObservedCache, ProbeName
 
+Commands = dict[tuple[str, ...], tuple[int, str, str]]
 
-def _completed(stdout: str, returncode: int = 0) -> subprocess.CompletedProcess[str]:
-    return subprocess.CompletedProcess(args=["x"], returncode=returncode, stdout=stdout, stderr="")
-
-
-_CPUINFO_TWO_SOCKET = """\
+_X86_CPUINFO = """\
 processor\t: 0
 vendor_id\t: GenuineIntel
-model name\t: Intel(R) Xeon(R) Gold 6248
-physical id\t: 0
-siblings\t: 8
-cpu cores\t: 4
+cpu family\t: 6
+model\t\t: 85
+model name\t: Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz
+stepping\t: 7
+microcode\t: 0x5003604
+flags\t\t: fpu sse2 avx2 avx512f hypervisor
 
 processor\t: 1
 vendor_id\t: GenuineIntel
-model name\t: Intel(R) Xeon(R) Gold 6248
-physical id\t: 0
-siblings\t: 8
-cpu cores\t: 4
-
-processor\t: 2
-vendor_id\t: GenuineIntel
-model name\t: Intel(R) Xeon(R) Gold 6248
-physical id\t: 1
-siblings\t: 8
-cpu cores\t: 4
+model name\t: Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz
 """
+
+_ARM_CPUINFO = """\
+processor\t: 0
+Features\t: fp asimd sve2
+CPU implementer\t: 0x61
+CPU architecture: 8
+CPU variant\t: 0x1
+CPU part\t: 0x022
+CPU revision\t: 2
+
+processor\t: 1
+Features\t: fp asimd sve2
+"""
+
+_DMIDECODE = """\
+# dmidecode 3.5
+
+Handle 0x0040, DMI type 17, 92 bytes
+Memory Device
+\tSize: 32 GB
+\tLocator: DIMM_A1
+\tType: DDR4
+\tSpeed: 3200 MT/s
+\tManufacturer: Samsung
+\tPart Number: M393A4K40DB3-CWE
+\tConfigured Memory Speed: 2933 MT/s
+
+Handle 0x0041, DMI type 17, 92 bytes
+Memory Device
+\tSize: No Module Installed
+\tLocator: DIMM_A2
+\tType: Unknown
+
+Handle 0x0042, DMI type 17, 92 bytes
+Memory Device
+\tSize: 16384 MB
+\tLocator: DIMM_B1
+\tType: Other
+\tSpeed: Unknown
+\tManufacturer: Not Specified
+\tPart Number: Not Specified
+"""
+
+
+_LSPCI = (
+    '0000:00:02.0 "VGA compatible controller" "Intel Corporation" "UHD Graphics 630" -r02 "" ""\n'
+    '0000:01:00.0 "VGA compatible controller" "NVIDIA Corporation" "GA102" -ra1 "" ""\n'
+)
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def _link(path: Path, target: Path) -> None:
+    target.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.symlink_to(target)
+
+
+def _runner(commands: Commands) -> object:
+    def run(*args: str, timeout: int = 10) -> subprocess.CompletedProcess[str] | None:
+        if args not in commands:
+            return None
+        code, stdout, stderr = commands[args]
+        return subprocess.CompletedProcess(args=list(args), returncode=code, stdout=stdout, stderr=stderr)
+
+    return run
+
+
+def _machine(tmp_path: Path, commands: Commands | None = None, **overrides: object) -> Machine:
+    settings: dict[str, object] = {
+        "proc": tmp_path / "proc",
+        "sys": tmp_path / "sys",
+        "root": tmp_path / "root",
+        "run": _runner(commands or {}),
+        "environ": {},
+        "usable_cpus": lambda: 4,
+        "hostname": lambda: "node-1",
+        "kernel": lambda: "6.1.0",
+        "architecture": lambda: "x86_64",
+    }
+    settings.update(overrides)
+    return Machine(**settings)  # type: ignore[arg-type]
+
+
+def _cpu(sys: Path, index: int, package: int, core: int) -> Path:
+    cpu = sys / "devices" / "system" / "cpu" / f"cpu{index}"
+    _write(cpu / "topology" / "physical_package_id", f"{package}\n")
+    _write(cpu / "topology" / "core_id", f"{core}\n")
+    return cpu
+
+
+def _cache(cpu: Path, index: int, level: int, kind: str, size: str | None, shared: str) -> None:
+    directory = cpu / "cache" / f"index{index}"
+    _write(directory / "level", f"{level}\n")
+    _write(directory / "type", f"{kind}\n")
+    _write(directory / "shared_cpu_list", f"{shared}\n")
+    if size is not None:
+        _write(directory / "size", f"{size}\n")
 
 
 class TestReadHelpers:
@@ -57,318 +143,367 @@ class TestReadHelpers:
         assert read_optional_text(tmp_path / "nope") == ""
 
     def test_read_optional_text_strips(self, tmp_path: Path) -> None:
-        target = tmp_path / "v"
-        target.write_text("  hello \n")
-        assert read_optional_text(target) == "hello"
+        _write(tmp_path / "v", "  hello \n")
+        assert read_optional_text(tmp_path / "v") == "hello"
 
-    def test_read_optional_int_parses(self, tmp_path: Path) -> None:
-        target = tmp_path / "speed"
-        target.write_text("10000\n")
-        assert read_optional_int(target) == 10000
-
-    def test_read_optional_int_missing_is_none(self, tmp_path: Path) -> None:
+    def test_read_optional_int(self, tmp_path: Path) -> None:
+        _write(tmp_path / "speed", "10000\n")
+        _write(tmp_path / "bad", "unknown")
+        assert read_optional_int(tmp_path / "speed") == 10000
+        assert read_optional_int(tmp_path / "bad") is None
         assert read_optional_int(tmp_path / "nope") is None
 
-    def test_read_optional_int_nonnumeric_is_none(self, tmp_path: Path) -> None:
-        target = tmp_path / "speed"
-        target.write_text("unknown")
-        assert read_optional_int(target) is None
-
-    def test_run_command_missing_binary(self) -> None:
+    def test_run_command(self) -> None:
         assert run_command("definitely-not-a-real-binary-xyz") is None
-
-    def test_run_command_runs(self) -> None:
         completed = run_command("echo", "hi")
         assert completed is not None
         assert completed.stdout.strip() == "hi"
 
 
-class TestParseCpuinfo:
-    def test_two_socket_topology(self) -> None:
-        parsed = _parse_cpuinfo_text(_CPUINFO_TWO_SOCKET)
-        assert parsed["vendor"] == "GenuineIntel"
-        assert parsed["model_name"] == "Intel(R) Xeon(R) Gold 6248"
-        assert parsed["quantity"] == 2
-        assert parsed["cores_per_cpu"] == 4
-        assert parsed["threads_per_core"] == 2
-        assert parsed["logical_cpus"] == 3
+class TestCpu:
+    def test_sysfs_topology_caches_and_identity(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        _write(machine.proc / "cpuinfo", _X86_CPUINFO)
+        for index, (package, core) in enumerate([(0, 0), (0, 0), (0, 1), (0, 1), (1, 0), (1, 0), (1, 1), (1, 1)]):
+            directory = _cpu(machine.sys, index, package, core)
+            _cache(directory, 0, 1, "Data", "32K", f"{index - index % 2}-{index - index % 2 + 1}")
+            _cache(directory, 1, 3, "Unified", "36608K", "0-3" if package == 0 else "4-7")
+            _write(directory / "cpufreq" / "cpuinfo_max_freq", "3900000\n")
+        for node in (0, 1):
+            (machine.sys / "devices" / "system" / "node" / f"node{node}").mkdir(parents=True)
 
-    def test_empty_text_is_empty(self) -> None:
-        assert _parse_cpuinfo_text("") == {}
+        cpu, probe = profile_cpu(machine)
 
-    def test_single_core_defaults(self) -> None:
-        parsed = _parse_cpuinfo_text("processor\t: 0\nmodel name\t: Tiny\n")
-        assert parsed["quantity"] == 1
-        assert parsed["cores_per_cpu"] == 1
-        assert parsed["threads_per_core"] == 1
-        assert parsed["logical_cpus"] == 1
-
-    def test_malformed_counts_fall_back_to_one(self) -> None:
-        text = "processor\t: 0\ncpu cores\t: not-a-number\nsiblings\t: also-bad\n"
-        parsed = _parse_cpuinfo_text(text)
-        assert parsed["cores_per_cpu"] == 1
-        assert parsed["threads_per_core"] == 1
-
-    def test_profile_cpus_from_file(self, tmp_path: Path) -> None:
-        cpuinfo = tmp_path / "cpuinfo"
-        cpuinfo.write_text(_CPUINFO_TWO_SOCKET)
-        cpus = profile_cpus(cpuinfo)
-        assert "Intel(R) Xeon(R) Gold 6248" in cpus
-        definition = cpus["Intel(R) Xeon(R) Gold 6248"]
-        assert definition.quantity == 2
-        assert definition.cores_per_cpu == 4
-        assert definition.threads_per_core == 2
-        assert definition.extra_info["logical_cpus"] == 3
-
-    def test_profile_cpus_missing_file_uses_platform(self, tmp_path: Path) -> None:
-        cpus = profile_cpus(tmp_path / "absent")
-        assert len(cpus) == 1
-        (definition,) = cpus.values()
-        assert definition.quantity >= 1
-
-
-class TestProfileMemory:
-    def test_reads_memtotal(self, tmp_path: Path) -> None:
-        meminfo = tmp_path / "meminfo"
-        meminfo.write_text("MemTotal:       16384000 kB\nMemFree: 100 kB\n")
-        memory = profile_memory(meminfo)
-        definition = memory["Installed Memory"]
-        assert definition.capacity_bytes == 16384000 * 1024
-        assert definition.extra_info["aggregate"] is True
-
-    def test_missing_file_is_zero_capacity(self, tmp_path: Path) -> None:
-        memory = profile_memory(tmp_path / "absent")
-        assert memory["Installed Memory"].capacity_bytes == 0
-
-    def test_malformed_memtotal_is_zero(self, tmp_path: Path) -> None:
-        meminfo = tmp_path / "meminfo"
-        meminfo.write_text("MemTotal:       notanumber kB\n")
-        assert profile_memory(meminfo)["Installed Memory"].capacity_bytes == 0
-
-
-class TestStorageTypeForDevice:
-    def test_nvme_by_name(self) -> None:
-        assert _storage_type_for_device("nvme0n1", "0", "", "")[0] == "NVMe"
-
-    def test_nvme_by_transport(self) -> None:
-        assert _storage_type_for_device("sda", "0", "nvme", "")[0] == "NVMe"
-
-    def test_emmc(self) -> None:
-        assert _storage_type_for_device("mmcblk0", "0", "", "")[0] == "eMMC"
-
-    def test_sd_card(self) -> None:
-        assert _storage_type_for_device("mmcblk0", "0", "", "SD Card")[0] == "SD"
-
-    def test_rotational_is_hdd(self) -> None:
-        kind, interface = _storage_type_for_device("sda", "1", "sata", "")
-        assert kind == "HDD"
-        assert interface == "SATA"
-
-    def test_non_rotational_is_ssd(self) -> None:
-        assert _storage_type_for_device("sda", "0", "sata", "")[0] == "SSD"
-
-
-class TestParseLsblkDevices:
-    def test_single_disk(self) -> None:
-        stdout = """
-        {"blockdevices": [
-          {"name": "nvme0n1", "model": "Samsung 990", "vendor": "Samsung",
-           "size": 1000204886016, "rota": "0", "tran": "nvme", "type": "disk"}
-        ]}
-        """
-        devices = _parse_lsblk_devices(stdout)
-        assert "Samsung 990" in devices
-        definition = devices["Samsung 990"]
-        assert definition.storage_type == "NVMe"
-        assert definition.vendor == "Samsung"
-        assert definition.capacity_bytes == 1000204886016
-
-    def test_partitions_are_skipped(self) -> None:
-        stdout = """
-        {"blockdevices": [
-          {"name": "sda1", "model": "", "size": 100, "rota": "0", "type": "part"}
-        ]}
-        """
-        assert _parse_lsblk_devices(stdout) == {}
-
-    def test_identical_disks_are_counted(self) -> None:
-        def disk(name: str) -> str:
-            return (
-                f'{{"name": "{name}", "model": "Acme SSD", "vendor": "Acme", '
-                '"size": 512110190592, "rota": "0", "tran": "sata", "type": "disk"}'
-            )
-
-        stdout = f'{{"blockdevices": [{disk("sda")}, {disk("sdb")}]}}'
-        devices = _parse_lsblk_devices(stdout)
-        assert len(devices) == 1
-        assert devices["Acme SSD"].quantity == 2
-
-    def test_same_model_different_size_splits_key(self) -> None:
-        stdout = """
-        {"blockdevices": [
-          {"name": "sda", "model": "Acme", "size": 512110190592, "rota": "0", "type": "disk"},
-          {"name": "sdb", "model": "Acme", "size": 1000204886016, "rota": "0", "type": "disk"}
-        ]}
-        """
-        devices = _parse_lsblk_devices(stdout)
-        assert len(devices) == 2
-        assert "Acme" in devices
-        assert "Acme (sdb)" in devices
-
-    def test_invalid_json_is_empty(self) -> None:
-        assert _parse_lsblk_devices("not json") == {}
-
-
-class TestParseNvidiaSmi:
-    def test_single_gpu(self) -> None:
-        stdout = "NVIDIA A100-SXM4-40GB, 40960, 535.104.05, 00000000:07:00.0\n"
-        gpus = _parse_nvidia_smi_csv(stdout)
-        definition = gpus["NVIDIA A100-SXM4-40GB"]
-        assert definition.vendor == "NVIDIA"
-        assert definition.memory_bytes == 40960 * 1024 * 1024
-        assert definition.extra_info["driver_version"] == "535.104.05"
-
-    def test_identical_gpus_counted(self) -> None:
-        line = "NVIDIA A100, 40960, 535.104.05, 00000000:07:00.0\n"
-        gpus = _parse_nvidia_smi_csv(line * 4)
-        assert gpus["NVIDIA A100"].quantity == 4
-
-    def test_short_line_skipped(self) -> None:
-        assert _parse_nvidia_smi_csv("only, two\n") == {}
-
-    def test_bad_memory_is_zero(self) -> None:
-        gpus = _parse_nvidia_smi_csv("NVIDIA X, N/A, 1.0, bus\n")
-        assert gpus["NVIDIA X"].memory_bytes == 0
-
-
-class TestParseLspci:
-    def test_vga_controller(self) -> None:
-        stdout = (
-            "00:02.0 VGA compatible controller: Intel Corporation UHD Graphics 630\n"
-            "01:00.0 3D controller: NVIDIA Corporation GA100\n"
-            "00:1f.0 ISA bridge: Intel Corporation something\n"
+        assert probe.status == "observed"
+        assert cpu is not None
+        assert (cpu.sockets, cpu.cores, cpu.logical_cpus) == (2, 4, 8)
+        assert cpu.model == "Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz"
+        assert cpu.vendor == "GenuineIntel"
+        assert cpu.identification == "6/85/7"
+        assert cpu.microcode == "0x5003604"
+        assert cpu.flags == ("avx2", "avx512f", "fpu", "hypervisor", "sse2")
+        assert cpu.numa_nodes == 2
+        assert cpu.max_frequency_khz == 3900000
+        assert cpu.caches == (
+            ObservedCache(level=1, kind="data", size_bytes=32 * 1024, instances=4),
+            ObservedCache(level=3, kind="unified", size_bytes=36608 * 1024, instances=2),
         )
-        gpus = _parse_lspci_output(stdout)
-        assert len(gpus) == 2
-        intel = next(d for name, d in gpus.items() if "Intel" in name)
-        assert intel.vendor == "Intel"
 
-    def test_amd_long_vendor_normalised(self) -> None:
-        stdout = "03:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Navi\n"
-        gpus = _parse_lspci_output(stdout)
-        (definition,) = gpus.values()
-        assert definition.vendor == "AMD"
+    def test_arm_without_sysfs_names_the_implementer_and_counts_threads_as_cores(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path, architecture=lambda: "aarch64")
+        _write(machine.proc / "cpuinfo", _ARM_CPUINFO)
 
-    def test_identical_gpus_counted(self) -> None:
-        line = "01:00.0 3D controller: NVIDIA Corporation GA100\n"
-        gpus = _parse_lspci_output(line * 3)
-        (definition,) = gpus.values()
-        assert definition.quantity == 3
+        cpu, _probe = profile_cpu(machine)
 
-    def test_non_gpu_lines_ignored(self) -> None:
-        assert _parse_lspci_output("00:00.0 Host bridge: Intel\n") == {}
+        assert cpu is not None
+        assert cpu.model is None
+        assert cpu.vendor == "Apple"
+        assert cpu.identification == "0x61:0x022:r1p2"
+        assert (cpu.sockets, cpu.cores, cpu.logical_cpus) == (1, 2, 2)
+        assert cpu.flags == ("asimd", "fp", "sve2")
+        assert cpu.numa_nodes is None
 
+    def test_a_cache_without_a_size_keeps_an_unknown_size(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        _cache(_cpu(machine.sys, 0, 0, 0), 0, 2, "Unified", None, "0")
 
-class TestProfileGpusDispatch:
-    def test_prefers_nvidia_smi(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        def fake(*args: str, **_kwargs: object) -> subprocess.CompletedProcess[str] | None:
-            if args[0] == "nvidia-smi":
-                return _completed("NVIDIA H100, 81920, 550.54, 00000000:07:00.0\n")
-            raise AssertionError("lspci should not be consulted when nvidia-smi answers")
+        cpu, _probe = profile_cpu(machine)
 
-        monkeypatch.setattr(gpu_profiler, "run_command", fake)
-        gpus = profile_gpus()
-        assert "NVIDIA H100" in gpus
+        assert cpu is not None
+        assert cpu.caches == (ObservedCache(level=2, kind="unified", size_bytes=None, instances=1),)
 
-    def test_falls_back_to_lspci(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        def fake(*args: str, **_kwargs: object) -> subprocess.CompletedProcess[str] | None:
-            if args[0] == "nvidia-smi":
-                return None
-            return _completed("01:00.0 VGA compatible controller: Intel Corporation UHD 630\n")
+    def test_nothing_readable_is_unavailable_not_invented(self, tmp_path: Path) -> None:
+        cpu, probe = profile_cpu(_machine(tmp_path))
 
-        monkeypatch.setattr(gpu_profiler, "run_command", fake)
-        gpus = profile_gpus()
-        assert any("Intel" in name for name in gpus)
-
-    def test_no_tools_is_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(gpu_profiler, "run_command", lambda *_a, **_k: None)
-        assert profile_gpus() == {}
-
-    def test_lspci_nonzero_return_is_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        def fake(*args: str, **_kwargs: object) -> subprocess.CompletedProcess[str] | None:
-            if args[0] == "nvidia-smi":
-                return None
-            return _completed("", returncode=1)
-
-        monkeypatch.setattr(gpu_profiler, "run_command", fake)
-        assert profile_gpus() == {}
+        assert cpu is None
+        assert probe.status == "unavailable"
 
 
-class TestProfileStorageDispatch:
-    def test_parses_command_output(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        stdout = (
-            '{"blockdevices": [{"name": "nvme0n1", "model": "WD SN770", '
-            '"size": 500107862016, "rota": "0", "tran": "nvme", "type": "disk"}]}'
+class TestHost:
+    def test_reads_os_firmware_and_container(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        _write(machine.root / "etc" / "os-release", 'NAME="Rocky"\nPRETTY_NAME="Rocky Linux 9.4"\n')
+        _write(machine.sys / "class" / "dmi" / "id" / "sys_vendor", "Supermicro\n")
+        _write(machine.sys / "class" / "dmi" / "id" / "product_name", "SYS-1029\n")
+        _write(machine.root / ".dockerenv", "")
+
+        host, _probe = profile_host(machine, ("avx2", "hypervisor"))
+
+        assert host.os == "Rocky Linux 9.4"
+        assert (host.system_vendor, host.system_product) == ("Supermicro", "SYS-1029")
+        assert host.hypervisor is True
+        assert host.container == "docker"
+
+    def test_hypervisor_is_unknown_where_the_cpu_does_not_say(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path, architecture=lambda: "aarch64", environ={"APPTAINER_CONTAINER": "/x.sif"})
+
+        host, _probe = profile_host(machine, ("fp", "asimd"))
+
+        assert host.hypervisor is None
+        assert host.os is None
+        assert host.container == "apptainer"
+
+
+class TestLimits:
+    def test_cgroup_v2_takes_the_tightest_limit_on_the_way_up(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        _write(machine.proc / "self" / "cgroup", "0::/slice/job\n")
+        mount = machine.sys / "fs" / "cgroup"
+        _write(mount / "slice" / "job" / "cpu.max", "max 100000\n")
+        _write(mount / "slice" / "job" / "memory.max", "8589934592\n")
+        _write(mount / "slice" / "cpu.max", "250000 100000\n")
+        _write(mount / "slice" / "memory.max", "max\n")
+
+        limits, probe = profile_limits(machine)
+
+        assert probe.status == "observed"
+        assert limits.usable_cpus == 4
+        assert limits.cpu_quota_millicpus == 2500
+        assert limits.memory_limit_bytes == 8589934592
+
+    def test_cgroup_v1_reads_quota_and_ignores_the_unlimited_sentinel(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        _write(machine.proc / "self" / "cgroup", "4:memory:/docker/abc\n3:cpu,cpuacct:/docker/abc\n")
+        mount = machine.sys / "fs" / "cgroup"
+        _write(mount / "cpu,cpuacct" / "docker" / "abc" / "cpu.cfs_quota_us", "50000\n")
+        _write(mount / "cpu,cpuacct" / "docker" / "abc" / "cpu.cfs_period_us", "100000\n")
+        _write(mount / "memory" / "docker" / "abc" / "memory.limit_in_bytes", "9223372036854771712\n")
+
+        limits, _probe = profile_limits(machine)
+
+        assert limits.cpu_quota_millicpus == 500
+        assert limits.memory_limit_bytes is None
+
+    def test_no_control_group_is_unavailable(self, tmp_path: Path) -> None:
+        limits, probe = profile_limits(_machine(tmp_path))
+
+        assert probe.status == "unavailable"
+        assert (limits.cpu_quota_millicpus, limits.memory_limit_bytes) == (None, None)
+
+
+class TestMemory:
+    def test_modules_from_dmidecode(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path, {("dmidecode", "--type", "17"): (0, _DMIDECODE, "")})
+        _write(machine.proc / "meminfo", "MemTotal:       16384 kB\nSwapTotal:    2048 kB\n")
+
+        memory, probes = profile_memory(machine)
+
+        assert [probe.status for probe in probes] == ["observed", "observed"]
+        assert memory is not None
+        assert (memory.total_bytes, memory.swap_bytes) == (16384 * 1024, 2048 * 1024)
+        first, second = memory.modules
+        assert (first.locator, first.size_bytes, first.memory_type) == ("DIMM_A1", 32 * 1024**3, "DDR4")
+        assert (first.speed_mt_s, first.manufacturer, first.part_number) == (2933, "Samsung", "M393A4K40DB3-CWE")
+        assert (second.locator, second.size_bytes) == ("DIMM_B1", 16384 * 1024**2)
+        assert (second.memory_type, second.speed_mt_s, second.manufacturer, second.part_number) == (
+            None,
+            None,
+            None,
+            None,
         )
-        monkeypatch.setattr(storage_profiler, "run_command", lambda *_a, **_k: _completed(stdout))
-        assert "WD SN770" in profile_storage()
 
-    def test_missing_lsblk_is_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(storage_profiler, "run_command", lambda *_a, **_k: None)
-        assert profile_storage() == {}
+    def test_without_firmware_tables_the_modules_are_unavailable_and_nothing_is_guessed(self, tmp_path: Path) -> None:
+        stderr = "/sys/firmware/dmi/tables/smbios_entry_point: Permission denied\n"
+        machine = _machine(tmp_path, {("dmidecode", "--type", "17"): (1, "", stderr)})
+        _write(machine.proc / "meminfo", "MemTotal:       1024 kB\n")
 
-    def test_empty_output_is_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(storage_profiler, "run_command", lambda *_a, **_k: _completed("   "))
-        assert profile_storage() == {}
+        memory, probes = profile_memory(machine)
+
+        assert memory is not None
+        assert memory.modules == ()
+        assert probes[1].status == "unavailable"
+        assert "Permission denied" in probes[1].detail
+
+    def test_no_meminfo_is_unavailable(self, tmp_path: Path) -> None:
+        memory, probes = profile_memory(_machine(tmp_path))
+
+        assert memory is None
+        assert [(probe.name, probe.status) for probe in probes] == [
+            ("memory", "unavailable"),
+            ("memory_modules", "unavailable"),
+        ]
+
+    def test_parse_ignores_other_tables(self) -> None:
+        assert parse_dmidecode_memory("Handle 0x1\nSystem Information\n\tSize: 1 GB\n") == ()
 
 
-class TestGenerateHbom:
-    def test_smoke_returns_valid_hbom(self) -> None:
-        hbom = generate_hbom()
-        assert isinstance(hbom, HBOM)
-        assert "platform_system" in hbom.extra_info
-        assert len(hbom.cpus) >= 1
+class TestGpus:
+    def _display(self, sys: Path, address: str, vendor: str, device: str, driver: str) -> None:
+        directory = sys / "bus" / "pci" / "devices" / address
+        _write(directory / "class", "0x030000\n")
+        _write(directory / "vendor", f"0x{vendor}\n")
+        _write(directory / "device", f"0x{device}\n")
+        _link(directory / "driver", sys / "bus" / "pci" / "drivers" / driver)
+
+    def test_pci_names_and_nvidia_details_are_merged_by_address(self, tmp_path: Path) -> None:
+        nvidia_query = (
+            "nvidia-smi",
+            "--query-gpu=pci.bus_id,pci.device_id,name,memory.total,driver_version,compute_cap",
+            "--format=csv,noheader,nounits",
+        )
+        machine = _machine(
+            tmp_path,
+            {
+                ("lspci", "-mm", "-D"): (0, _LSPCI, ""),
+                nvidia_query: (0, "00000000:01:00.0, 0x220410DE, NVIDIA GeForce RTX 3090, 24576, 550.54, 8.6\n", ""),
+            },
+        )
+        self._display(machine.sys, "0000:00:02.0", "8086", "3e92", "i915")
+        self._display(machine.sys, "0000:01:00.0", "10de", "2204", "nvidia")
+        _write(machine.sys / "bus" / "pci" / "devices" / "0000:00:1f.0" / "class", "0x060100\n")
+
+        gpus, probe = profile_gpus(machine)
+
+        assert probe.status == "observed"
+        intel, nvidia = gpus
+        assert (intel.vendor, intel.model, intel.driver, intel.memory_bytes) == (
+            "Intel Corporation",
+            "UHD Graphics 630",
+            "i915",
+            None,
+        )
+        assert (nvidia.vendor_id, nvidia.device_id, nvidia.vendor) == ("10de", "2204", "NVIDIA Corporation")
+        assert (nvidia.model, nvidia.driver, nvidia.memory_bytes) == ("NVIDIA GeForce RTX 3090", "nvidia", 24 * 1024**3)
+        assert (nvidia.driver_version, nvidia.compute_capability) == ("550.54", "8.6")
+
+    def test_an_older_driver_without_compute_capability_is_asked_again_without_it(self, tmp_path: Path) -> None:
+        fields = "pci.bus_id,pci.device_id,name,memory.total,driver_version"
+        machine = _machine(
+            tmp_path,
+            {
+                ("nvidia-smi", f"--query-gpu={fields},compute_cap", "--format=csv,noheader,nounits"): (2, "", "bad"),
+                ("nvidia-smi", f"--query-gpu={fields}", "--format=csv,noheader,nounits"): (
+                    0,
+                    "00000000:3B:00.0, 0x1DB610DE, Tesla V100, [N/A], 470.1\n",
+                    "",
+                ),
+            },
+        )
+
+        (gpu,), probe = profile_gpus(machine)
+
+        assert probe.status == "observed"
+        assert (gpu.pci_address, gpu.model, gpu.vendor) == ("0000:3b:00.0", "Tesla V100", "NVIDIA")
+        assert (gpu.memory_bytes, gpu.compute_capability) == (None, None)
+
+    def test_no_pci_bus_and_no_driver_tool_is_unavailable(self, tmp_path: Path) -> None:
+        gpus, probe = profile_gpus(_machine(tmp_path))
+
+        assert gpus == ()
+        assert probe.status == "unavailable"
 
 
-class TestProfileNetwork:
-    def _make_iface(self, net_root: Path, name: str, *, speed: str | None = None, wireless: bool = False) -> Path:
-        iface = net_root / name
-        (iface / "device").mkdir(parents=True)
-        if speed is not None:
-            (iface / "speed").write_text(speed)
-        (iface / "type").write_text("1")
-        if wireless:
-            (iface / "wireless").mkdir()
-        return iface
+class TestStorage:
+    def test_only_devices_with_hardware_behind_them_are_disks(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        block = machine.sys / "block"
+        _write(block / "nvme0n1" / "size", "1000215216\n")
+        _write(block / "nvme0n1" / "queue" / "rotational", "0\n")
+        _write(block / "nvme0n1" / "device" / "model", "Samsung SSD 980 PRO 1TB   \n")
+        _write(block / "vda" / "size", "2048\n")
+        _write(block / "vda" / "queue" / "rotational", "1\n")
+        _write(block / "vda" / "device" / "vendor", "0x1af4\n")
+        _write(block / "loop0" / "size", "100\n")
 
-    def test_missing_root_is_empty(self, tmp_path: Path) -> None:
-        assert profile_network(tmp_path / "absent") == {}
+        disks, probe = profile_disks(machine)
 
-    def test_ethernet_with_speed(self, tmp_path: Path) -> None:
-        net_root = tmp_path / "net"
-        net_root.mkdir()
-        iface = self._make_iface(net_root, "eth0", speed="10000")
-        driver = tmp_path / "drivers" / "ixgbe"
-        driver.mkdir(parents=True)
-        (iface / "device" / "driver").symlink_to(driver)
+        assert probe.status == "observed"
+        nvme, virtio = disks
+        assert (nvme.model, nvme.size_bytes, nvme.rotational, nvme.transport) == (
+            "Samsung SSD 980 PRO 1TB",
+            1000215216 * 512,
+            False,
+            "nvme",
+        )
+        assert (virtio.vendor, virtio.rotational, virtio.transport) == (None, True, "virtio")
 
-        network = profile_network(net_root)
-        assert "ixgbe" in network
-        definition = network["ixgbe"]
-        assert definition.network_type == "ethernet"
-        assert definition.bandwidth_mbps == 10000
-        assert definition.extra_info["speed_mbps"] == 10000
+    def test_the_filesystem_holding_the_ree_is_the_deepest_mount_above_it(self, tmp_path: Path) -> None:
+        workspace = tmp_path / "data dir" / "ree"
+        workspace.mkdir(parents=True)
+        mounted = str(tmp_path / "data dir").replace(" ", "\\040")
+        statvfs = os.statvfs(tmp_path)
+        machine = _machine(tmp_path, statvfs=lambda _path: statvfs)
+        _write(
+            machine.proc / "self" / "mountinfo",
+            f"22 1 8:1 / / rw - ext4 /dev/sda1 rw\n40 22 0:50 / {mounted} rw shared:1 - lustre fs@tcp:/x rw\n",
+        )
 
-    def test_loopback_skipped(self, tmp_path: Path) -> None:
-        net_root = tmp_path / "net"
-        net_root.mkdir()
-        self._make_iface(net_root, "lo")
-        assert profile_network(net_root) == {}
+        filesystem, probe = profile_filesystem(machine, workspace)
 
-    def test_wifi_classified(self, tmp_path: Path) -> None:
-        net_root = tmp_path / "net"
-        net_root.mkdir()
-        self._make_iface(net_root, "wlan0", wireless=True)
-        network = profile_network(net_root)
-        (definition,) = network.values()
-        assert definition.network_type == "wifi"
+        assert probe.status == "observed"
+        assert filesystem is not None
+        assert (filesystem.mount_point, filesystem.filesystem_type) == (str(tmp_path / "data dir"), "lustre")
+        assert filesystem.total_bytes == statvfs.f_blocks * statvfs.f_frsize
+
+
+class TestNetwork:
+    def test_physical_interfaces_and_their_kinds(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path)
+        net = machine.sys / "class" / "net"
+        _write(net / "eno1" / "type", "1\n")
+        _write(net / "eno1" / "speed", "10000\n")
+        _link(net / "eno1" / "device" / "driver", tmp_path / "drivers" / "ixgbe")
+        _write(net / "ib0" / "type", "32\n")
+        _write(net / "ib0" / "speed", "-1\n")
+        (net / "ib0" / "device").mkdir(parents=True)
+        _write(net / "wlp2s0" / "type", "1\n")
+        (net / "wlp2s0" / "wireless").mkdir(parents=True)
+        (net / "wlp2s0" / "device").mkdir(parents=True)
+        _write(net / "veth0" / "type", "1\n")
+        _write(net / "lo" / "type", "772\n")
+
+        interfaces, _probe = profile_network(machine)
+
+        assert [(link.name, link.kind, link.speed_mbps, link.driver) for link in interfaces] == [
+            ("eno1", "ethernet", 10000, "ixgbe"),
+            ("ib0", "infiniband", None, None),
+            ("wlp2s0", "wifi", None, None),
+        ]
+
+
+class TestObservation:
+    def test_every_probe_reports_once_even_on_an_empty_machine(self, tmp_path: Path) -> None:
+        observation = observe_hardware(tmp_path, _machine(tmp_path))
+
+        assert sorted(probe.name for probe in observation.probes) == sorted(get_args(ProbeName))
+        assert observation.cpu is None
+        assert observation.memory is None
+
+    def test_the_real_machine_yields_a_valid_observation(self, tmp_path: Path) -> None:
+        observation = observe_hardware(tmp_path)
+
+        assert HardwareObservation.model_validate_json(observation.model_dump_json()) == observation
+        assert observation.limits.usable_cpus >= 1
+
+
+class TestCycloneDx:
+    _AT = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+
+    def _observation(self, tmp_path: Path) -> HardwareObservation:
+        machine = _machine(tmp_path, {("dmidecode", "--type", "17"): (0, _DMIDECODE, "")})
+        _write(machine.proc / "cpuinfo", _X86_CPUINFO)
+        _write(machine.proc / "meminfo", "MemTotal: 1024 kB\n")
+        return observe_hardware(tmp_path, machine)
+
+    def test_the_document_is_the_observation_as_device_components(self, tmp_path: Path) -> None:
+        document = json.loads(hbom_document(self._observation(tmp_path), observed_at=self._AT))
+
+        assert (document["bomFormat"], document["specVersion"]) == ("CycloneDX", "1.6")
+        assert document["metadata"]["timestamp"] == "2026-01-02T03:04:05Z"
+        assert document["metadata"]["component"]["bom-ref"] == "host"
+        refs = [component["bom-ref"] for component in document["components"]]
+        assert refs == ["cpu", "memory", "memory:0", "memory:1"]
+        assert all(component["type"] == "device" for component in document["components"])
+        cpu = document["components"][0]
+        assert cpu["manufacturer"] == {"name": "GenuineIntel"}
+        properties = {entry["name"]: entry["value"] for entry in cpu["properties"]}
+        assert properties["cdx:device:quantity"] == "1"
+        assert properties["repo2ree:hbom:cpu:flags"] == "avx2 avx512f fpu hypervisor sse2"
+        assert "repo2ree:hbom:cpu:numa_nodes" not in properties
+        host = {entry["name"]: entry["value"] for entry in document["metadata"]["component"]["properties"]}
+        assert host["repo2ree:hbom:probe:gpus"].startswith("unavailable: ")
+
+    def test_the_same_observation_yields_the_same_bytes(self, tmp_path: Path) -> None:
+        observation = self._observation(tmp_path)
+
+        assert hbom_document(observation, observed_at=self._AT) == hbom_document(observation, observed_at=self._AT)

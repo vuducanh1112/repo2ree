@@ -35,7 +35,16 @@ API_ACTIONS = (
     "view_reproducibility_report",
     "watch_action",
 )
-DEFINITION_FIELDS = ("catalog", "experiment_environment", "experiments", "hbom", "launch", "name", "source")
+DEFINITION_FIELDS = (
+    "catalog",
+    "experiment_environment",
+    "experiments",
+    "hardware_requirements",
+    "hbom",
+    "launch",
+    "name",
+    "source",
+)
 
 
 def _source(name: str, site: str, summary: str) -> Vocabulary:

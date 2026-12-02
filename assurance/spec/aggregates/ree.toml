@@ -54,6 +54,14 @@ set = ["patch_ree_definition"]
 change = ["patch_ree_definition"]
 clear = ["patch_ree_definition"]
 
+# What the REE needs of a machine; observing hardware checks the machine against it.
+[fields."definition.hardware_requirements"]
+group = "observe_hardware"
+initial = "unset"
+set = ["patch_ree_definition"]
+change = ["patch_ree_definition"]
+clear = ["patch_ree_definition"]
+
 [fields."definition.experiment_environment"]
 group = "build_experiment_environment"
 initial = "set"
@@ -139,10 +147,14 @@ about = ["definition.source"]
 basis = [{ recorded = "snapshot_digest", now = "receipts.acquire_source.snapshot_digest" }]
 cleared_by = ["remove_source"]
 
+# The machine as observed, checked against the requirements declared then: declaring requirements asks for the
+# check, and changing them leaves it behind.
 [receipts.observe_hardware]
-about = ["definition.hbom"]
+about = ["definition.hardware_requirements"]
 applies_without_declaration = true
-basis = []
+basis = [
+    { recorded = "hardware_requirements", now = "definition.hardware_requirements" },
+]
 
 # The check, run in the working environment; it rests on no source, so removing the source keeps it.
 [receipts.check_working_environment]

@@ -108,12 +108,12 @@ def test_undeclaring_a_keyed_item_discards_its_receipt() -> None:
     }
 
 
-def test_an_observation_applies_without_a_declaration_and_nothing_makes_it_stale() -> None:
+def test_an_observation_applies_without_a_declaration_and_only_new_requirements_make_it_stale() -> None:
     assert allowed("receipt", "observe_hardware", "not_applicable", "current") == {
         "observe_hardware",
         "load_ree_bundle",
     }
-    assert allowed("receipt", "observe_hardware", "current", "stale") == {"load_ree_bundle"}
+    assert allowed("receipt", "observe_hardware", "current", "stale") == {"patch_ree_definition", "load_ree_bundle"}
 
 
 def test_a_receipt_starts_applicable_only_when_what_it_is_about_is_declared_from_the_start() -> None:

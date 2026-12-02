@@ -156,6 +156,13 @@
             "description": "The software bill of materials of the experiment environment."
           },
           {
+            "name": "hbom.json",
+            "kind": "file",
+            "origin": "produced",
+            "capture": "git",
+            "description": "The hardware bill of materials of the machine ree observed, in CycloneDX."
+          },
+          {
             "name": "reproducibility-report.json",
             "kind": "file",
             "origin": "produced",

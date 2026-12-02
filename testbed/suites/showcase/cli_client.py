@@ -206,8 +206,8 @@ class CliClient:
         pinned = ("--revision", revision) if revision else ()
         return self._step(ree_id, "acquire-source", "--origin-url", origin_url, "--source-type", source_type, *pinned)
 
-    def observe_hardware(self, ree_id: str) -> None:
-        self._outputs(ree_id, "observe-hardware")
+    def observe_hardware(self, ree_id: str, *, watch: RunWatch = INSTANT_RUN) -> Run:
+        return self._step(ree_id, "observe-hardware")
 
     def declare_name(self, ree_id: str, name: str) -> None:
         self._outputs(ree_id, "patch-ree-definition", "--name", name)

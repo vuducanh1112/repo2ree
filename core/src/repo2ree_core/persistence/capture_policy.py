@@ -39,7 +39,7 @@ class CapturePlan(BaseModel):
 
 def capture_plan(layout: ReeLayout, lfs: frozenset[str]) -> CapturePlan:
     paths: set[Path] = set()
-    fixed = [*layout.history_files, layout.sbom, layout.reproducibility_report]
+    fixed = [*layout.history_files, layout.sbom, layout.hbom, layout.reproducibility_report]
     controls = (tree.GIT_ATTRIBUTES, tree.GIT_IGNORE, tree.REPRODUCER_SCRIPT, tree.REPRODUCER_README)
     fixed.extend(layout.root / name for name in controls)
     for path in fixed:
@@ -76,6 +76,6 @@ def write_capture_controls(layout: ReeLayout, ree: Ree) -> None:
     ignored = (
         "/upstream/\n/workspace/\n/results/\n/artifacts/*\n/snapshot.tar.gz\n/upload-staging/\n/reviews/\n/runs/\n"
     )
-    for path in (layout.sbom, layout.reproducibility_report):
+    for path in (layout.sbom, layout.hbom, layout.reproducibility_report):
         ignored += f"!/{path.relative_to(layout.root).as_posix()}\n"
     write_atomic(layout.root / tree.GIT_IGNORE, ignored.encode())

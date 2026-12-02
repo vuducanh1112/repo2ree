@@ -1235,6 +1235,26 @@ export interface components {
             /** Exit Code */
             exit_code?: number | null;
         };
+        /** ArchitectureCheck */
+        ArchitectureCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "architecture";
+            /** Required */
+            required: ("x86_64" | "aarch64" | "ppc64le" | "riscv64" | "s390x")[];
+            /**
+             * Observed
+             * @description The architecture the machine runs.
+             */
+            observed: string;
+        };
         /** ArchiveBindingAttestation */
         ArchiveBindingAttestation: {
             /** Subject Digest */
@@ -1680,6 +1700,46 @@ export interface components {
              * @default
              */
             affiliation_identifier: string;
+        };
+        /** CpuFlagsCheck */
+        CpuFlagsCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "cpu_flags";
+            /** Required */
+            required: string[];
+            /**
+             * Observed
+             * @description The required flags the CPU reports; none when it reported no flags.
+             */
+            observed: string[] | null;
+        };
+        /** CpusCheck */
+        CpusCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "cpus";
+            /** Required Millicpus */
+            required_millicpus: number;
+            /**
+             * Observed Millicpus
+             * @description The CPUs the process may use, capped by the control group's quota, in thousandths.
+             */
+            observed_millicpus: number;
         };
         /** CreateRunPayload */
         CreateRunPayload: {
@@ -2390,6 +2450,26 @@ export interface components {
             /** Join */
             join: string;
         };
+        /** FreeDiskCheck */
+        FreeDiskCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "free_disk";
+            /** Required Bytes */
+            required_bytes: number;
+            /**
+             * Observed Bytes
+             * @description The free space where the REE lives; none when not observed.
+             */
+            observed_bytes: number | null;
+        };
         /** GPUDefinition */
         GPUDefinition: {
             /**
@@ -2466,35 +2546,51 @@ export interface components {
             /** Tool Version */
             tool_version: string;
         };
-        /** HBOM */
-        HBOM: {
-            /** Cpus */
-            cpus?: {
-                [key: string]: components["schemas"]["CPUDefinition"];
-            };
-            /** Gpus */
-            gpus?: {
-                [key: string]: components["schemas"]["GPUDefinition"];
-            };
-            /** Memory */
-            memory?: {
-                [key: string]: components["schemas"]["MemoryDefinition"];
-            };
-            /** Storage */
-            storage?: {
-                [key: string]: components["schemas"]["StorageDefinition"];
-            };
-            /** Network */
-            network?: {
-                [key: string]: components["schemas"]["NetworkDefinition"];
-            };
+        /** GpuRequirement */
+        GpuRequirement: {
             /**
-             * Extra Info
-             * @description Additional machine-level metadata that does not fit the structured HBOM schema.
+             * Count
+             * @description How many GPUs meeting the rest are needed.
+             * @default 1
              */
-            extra_info?: {
-                [key: string]: string | boolean | number | null;
-            };
+            count: number;
+            /** Vendor */
+            vendor?: ("nvidia" | "amd" | "intel") | null;
+            /**
+             * Min Memory Bytes
+             * @description The memory each GPU needs at least.
+             */
+            min_memory_bytes?: number | null;
+            /**
+             * Min Compute Capability
+             * @description The CUDA compute capability each GPU needs at least, e.g. 8.0.
+             */
+            min_compute_capability?: string | null;
+        };
+        /** GpusCheck */
+        GpusCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "gpus";
+            required: components["schemas"]["GpuRequirement"];
+            /**
+             * Observed
+             * @description The GPUs that fit; none when GPUs were not observed.
+             */
+            observed: number | null;
+            /**
+             * Undetermined
+             * @description The GPUs that might fit, whose memory or compute capability was not read.
+             * @default 0
+             */
+            undetermined: number;
         };
         /** HardwareDefinition */
         HardwareDefinition: {
@@ -2525,6 +2621,72 @@ export interface components {
             extra_info?: {
                 [key: string]: string | boolean | number | null;
             };
+        };
+        /** HardwareObservation */
+        HardwareObservation: {
+            host: components["schemas"]["ObservedHost"];
+            cpu?: components["schemas"]["ObservedCpu"] | null;
+            limits: components["schemas"]["ObservedLimits"];
+            memory?: components["schemas"]["ObservedMemory"] | null;
+            /**
+             * Gpus
+             * @default []
+             */
+            gpus: components["schemas"]["ObservedGpu"][];
+            /**
+             * Disks
+             * @default []
+             */
+            disks: components["schemas"]["ObservedDisk"][];
+            /** @description The filesystem holding the REE. */
+            filesystem?: components["schemas"]["ObservedFilesystem"] | null;
+            /**
+             * Network
+             * @default []
+             */
+            network: components["schemas"]["ObservedNetworkInterface"][];
+            /**
+             * Probes
+             * @description Every probe, what it read, and whether it saw anything.
+             */
+            probes: components["schemas"]["Probe"][];
+        };
+        /** HardwareRequirements */
+        HardwareRequirements: {
+            /**
+             * Architectures
+             * @description The REE runs on any of these.
+             * @default []
+             */
+            architectures: ("x86_64" | "aarch64" | "ppc64le" | "riscv64" | "s390x")[];
+            /**
+             * Cpu Flags
+             * @description The instruction set extensions the REE needs.
+             * @default []
+             */
+            cpu_flags: string[];
+            /**
+             * Cpus
+             * @description The CPUs the REE needs at least.
+             */
+            cpus?: number | null;
+            /**
+             * Memory Bytes
+             * @description The memory the REE needs at least.
+             */
+            memory_bytes?: number | null;
+            gpus?: components["schemas"]["GpuRequirement"] | null;
+            /**
+             * Free Disk Bytes
+             * @description The free space the REE needs at least where it lives.
+             */
+            free_disk_bytes?: number | null;
+            /**
+             * Network
+             * @description The kinds of network the REE needs.
+             * @default []
+             */
+            network: ("ethernet" | "wifi" | "infiniband" | "other")[];
         };
         /** HealthResponse */
         HealthResponse: {
@@ -2759,6 +2921,26 @@ export interface components {
          * @enum {integer}
          */
         MachineLevel: 0 | 1;
+        /** MemoryCheck */
+        MemoryCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "memory";
+            /** Required Bytes */
+            required_bytes: number;
+            /**
+             * Observed Bytes
+             * @description The memory installed, capped by the control group's limit; none when not observed.
+             */
+            observed_bytes: number | null;
+        };
         /** MemoryDefinition */
         MemoryDefinition: {
             /**
@@ -2799,6 +2981,26 @@ export interface components {
             extra_info?: {
                 [key: string]: string | boolean | number | null;
             };
+        };
+        /** NetworkCheck */
+        NetworkCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "unmet" | "unknown";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            requirement: "network";
+            /** Required */
+            required: ("ethernet" | "wifi" | "infiniband" | "other")[];
+            /**
+             * Observed
+             * @description The kinds of network present; none when the network was not observed.
+             */
+            observed: ("ethernet" | "wifi" | "infiniband" | "other")[] | null;
         };
         /** NetworkDefinition */
         NetworkDefinition: {
@@ -2870,9 +3072,222 @@ export interface components {
              * @constant
              */
             operation: "observe_hardware";
-            observation: components["schemas"]["HBOM"];
-            /** Observer Version */
-            observer_version: string;
+            observation: components["schemas"]["HardwareObservation"];
+            /** Hbom Path */
+            hbom_path: string;
+            /** Hbom Digest */
+            hbom_digest: string;
+            /** @description The requirements the observation was checked against, as declared then. */
+            hardware_requirements?: components["schemas"]["HardwareRequirements"] | null;
+            /**
+             * Requirement Checks
+             * @default []
+             */
+            requirement_checks: (components["schemas"]["ArchitectureCheck"] | components["schemas"]["CpuFlagsCheck"] | components["schemas"]["CpusCheck"] | components["schemas"]["MemoryCheck"] | components["schemas"]["GpusCheck"] | components["schemas"]["FreeDiskCheck"] | components["schemas"]["NetworkCheck"])[];
+            /**
+             * Requirements Verdict
+             * @description unmet if any check is, else unknown if any is, else met; none without checks.
+             */
+            requirements_verdict?: ("met" | "unmet" | "unknown") | null;
+        };
+        /** ObservedCache */
+        ObservedCache: {
+            /** Level */
+            level: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "data" | "instruction" | "unified";
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /**
+             * Instances
+             * @description How many separate caches of this kind the machine has.
+             */
+            instances: number;
+        };
+        /** ObservedCpu */
+        ObservedCpu: {
+            /** Model */
+            model?: string | null;
+            /** Vendor */
+            vendor?: string | null;
+            /**
+             * Identification
+             * @description What names the microarchitecture: family/model/stepping on x86, implementer:part:rVARIANTpREVISION on Arm.
+             */
+            identification?: string | null;
+            /** Sockets */
+            sockets: number;
+            /**
+             * Cores
+             * @description Physical cores across every socket.
+             */
+            cores: number;
+            /**
+             * Logical Cpus
+             * @description Hardware threads across every socket.
+             */
+            logical_cpus: number;
+            /** Numa Nodes */
+            numa_nodes?: number | null;
+            /** Max Frequency Khz */
+            max_frequency_khz?: number | null;
+            /** Microcode */
+            microcode?: string | null;
+            /**
+             * Flags
+             * @description The instruction set extensions the CPU reports.
+             * @default []
+             */
+            flags: string[];
+            /**
+             * Caches
+             * @default []
+             */
+            caches: components["schemas"]["ObservedCache"][];
+        };
+        /** ObservedDisk */
+        ObservedDisk: {
+            /** Name */
+            name: string;
+            /** Model */
+            model?: string | null;
+            /** Vendor */
+            vendor?: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Rotational */
+            rotational?: boolean | null;
+            /** Transport */
+            transport?: string | null;
+        };
+        /** ObservedFilesystem */
+        ObservedFilesystem: {
+            /** Mount Point */
+            mount_point: string;
+            /** Filesystem Type */
+            filesystem_type: string;
+            /** Total Bytes */
+            total_bytes: number;
+            /** Available Bytes */
+            available_bytes: number;
+        };
+        /** ObservedGpu */
+        ObservedGpu: {
+            /** Pci Address */
+            pci_address: string;
+            /** Vendor Id */
+            vendor_id: string;
+            /** Device Id */
+            device_id: string;
+            /** Vendor */
+            vendor?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Driver */
+            driver?: string | null;
+            /** Memory Bytes */
+            memory_bytes?: number | null;
+            /** Driver Version */
+            driver_version?: string | null;
+            /** Compute Capability */
+            compute_capability?: string | null;
+        };
+        /** ObservedHost */
+        ObservedHost: {
+            /** Hostname */
+            hostname: string;
+            /** Os */
+            os?: string | null;
+            /** Kernel */
+            kernel: string;
+            /** Architecture */
+            architecture: string;
+            /**
+             * System Vendor
+             * @description The machine's maker, as its firmware names it.
+             */
+            system_vendor?: string | null;
+            /**
+             * System Product
+             * @description The machine's model, as its firmware names it.
+             */
+            system_product?: string | null;
+            /**
+             * Hypervisor
+             * @description Whether the CPU reports running under a hypervisor; unknown where it does not say.
+             */
+            hypervisor?: boolean | null;
+            /**
+             * Container
+             * @description The container runtime whose marker is present.
+             */
+            container?: ("docker" | "podman" | "apptainer") | null;
+        };
+        /** ObservedLimits */
+        ObservedLimits: {
+            /**
+             * Usable Cpus
+             * @description The CPUs this process may be scheduled on.
+             */
+            usable_cpus: number;
+            /**
+             * Cpu Quota Millicpus
+             * @description The control group's CPU quota in thousandths of a CPU; none when unlimited.
+             */
+            cpu_quota_millicpus?: number | null;
+            /**
+             * Memory Limit Bytes
+             * @description The control group's memory limit; none when unlimited.
+             */
+            memory_limit_bytes?: number | null;
+        };
+        /** ObservedMemory */
+        ObservedMemory: {
+            /** Total Bytes */
+            total_bytes: number;
+            /** Swap Bytes */
+            swap_bytes: number;
+            /**
+             * Modules
+             * @description The installed modules, where the firmware tables could be read.
+             * @default []
+             */
+            modules: components["schemas"]["ObservedMemoryModule"][];
+        };
+        /** ObservedMemoryModule */
+        ObservedMemoryModule: {
+            /** Locator */
+            locator: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Memory Type */
+            memory_type?: ("DRAM" | "EDRAM" | "VRAM" | "SRAM" | "RAM" | "ROM" | "Flash" | "EEPROM" | "FEPROM" | "EPROM" | "CDRAM" | "3DRAM" | "SDRAM" | "SGRAM" | "RDRAM" | "DDR" | "DDR2" | "DDR2 FB-DIMM" | "DDR3" | "FBD2" | "DDR4" | "LPDDR" | "LPDDR2" | "LPDDR3" | "LPDDR4" | "Logical non-volatile device" | "HBM" | "HBM2" | "DDR5" | "LPDDR5" | "HBM3") | null;
+            /**
+             * Speed Mt S
+             * @description The configured speed, else the rated one.
+             */
+            speed_mt_s?: number | null;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Part Number */
+            part_number?: string | null;
+        };
+        /** ObservedNetworkInterface */
+        ObservedNetworkInterface: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ethernet" | "wifi" | "infiniband" | "other";
+            /** Speed Mbps */
+            speed_mbps?: number | null;
+            /** Driver */
+            driver?: string | null;
         };
         /** OperationHistory */
         OperationHistory: {
@@ -2982,6 +3397,30 @@ export interface components {
             /** Paths */
             paths: string[];
         };
+        /** Probe */
+        Probe: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "host" | "cpu" | "limits" | "memory" | "memory_modules" | "gpus" | "disks" | "filesystem" | "network";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "observed" | "unavailable" | "failed";
+            /**
+             * Source
+             * @description What the probe read or ran.
+             */
+            source: string;
+            /**
+             * Detail
+             * @description Why the probe saw nothing, or how it failed.
+             * @default
+             */
+            detail: string;
+        };
         /** ProjectRootBinding */
         ProjectRootBinding: {
             /**
@@ -3076,6 +3515,7 @@ export interface components {
             check_working_environment: components["schemas"]["CheckWorkingEnvironmentDefinition"];
             launch: components["schemas"]["LaunchDefinition"];
             hbom?: components["schemas"]["HardwareDefinition"] | null;
+            hardware_requirements?: components["schemas"]["HardwareRequirements"] | null;
             /**
              * Experiments
              * @default []
@@ -3096,6 +3536,7 @@ export interface components {
             check_working_environment: components["schemas"]["CheckWorkingEnvironmentDefinition"];
             launch: components["schemas"]["LaunchDefinition"];
             hbom?: components["schemas"]["HardwareDefinition"] | null;
+            hardware_requirements?: components["schemas"]["HardwareRequirements"] | null;
             /**
              * Experiments
              * @default []

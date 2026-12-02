@@ -1,36 +1,51 @@
 from __future__ import annotations
 
-import platform
+from pathlib import Path
 
-from repo2ree_core.analysis.hbom.cpu_profiler import profile_cpus
+from repo2ree_core.analysis.hbom.cpu_profiler import profile_cpu
 from repo2ree_core.analysis.hbom.gpu_profiler import profile_gpus
+from repo2ree_core.analysis.hbom.host_profiler import profile_host
+from repo2ree_core.analysis.hbom.limits_profiler import profile_limits
 from repo2ree_core.analysis.hbom.memory_profiler import profile_memory
 from repo2ree_core.analysis.hbom.network_profiler import profile_network
-from repo2ree_core.analysis.hbom.storage_profiler import profile_storage
-from repo2ree_ree.hbom import HBOM
+from repo2ree_core.analysis.hbom.profiler_utils import Machine
+from repo2ree_core.analysis.hbom.storage_profiler import profile_disks, profile_filesystem
+from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_telemetry.bootstrap import get_tracer
 
 tracer = get_tracer(__name__)
 
 
-def generate_hbom() -> HBOM:
-    with tracer.start_as_current_span("hbom.generate"):
-        cpus = profile_cpus()
+def observe_hardware(workspace: Path, machine: Machine | None = None) -> HardwareObservation:
+    machine = machine or Machine()
+    with tracer.start_as_current_span("hbom.observe"):
+        cpu, cpu_probe = profile_cpu(machine)
+        host, host_probe = profile_host(machine, cpu.flags if cpu else None)
+        limits, limits_probe = profile_limits(machine)
+        memory, memory_probes = profile_memory(machine)
         with tracer.start_as_current_span("hbom.profile_gpu"):
-            gpus = profile_gpus()
-        memory = profile_memory()
-        storage = profile_storage()
-        network = profile_network()
+            gpus, gpus_probe = profile_gpus(machine)
+        disks, disks_probe = profile_disks(machine)
+        filesystem, filesystem_probe = profile_filesystem(machine, workspace)
+        network, network_probe = profile_network(machine)
 
-    return HBOM(
-        cpus=cpus,
-        gpus=gpus,
+    return HardwareObservation(
+        host=host,
+        cpu=cpu,
+        limits=limits,
         memory=memory,
-        storage=storage,
+        gpus=gpus,
+        disks=disks,
+        filesystem=filesystem,
         network=network,
-        extra_info={
-            "profiled_on": platform.node(),
-            "platform_system": platform.system(),
-            "platform_release": platform.release(),
-        },
+        probes=(
+            host_probe,
+            cpu_probe,
+            limits_probe,
+            *memory_probes,
+            gpus_probe,
+            disks_probe,
+            filesystem_probe,
+            network_probe,
+        ),
     )

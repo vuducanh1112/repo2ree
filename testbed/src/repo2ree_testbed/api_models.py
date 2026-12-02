@@ -129,6 +129,19 @@ class GenerateSbomReceipt(_Response):
     sbom_path: str | None = None
 
 
+class ObservedLimits(_Response):
+    usable_cpus: int
+
+
+class ObservedHardware(_Response):
+    limits: ObservedLimits
+
+
+class ObserveHardwareReceipt(_Response):
+    hbom_path: str
+    observation: ObservedHardware
+
+
 class WorkingEnvironment(_Response):
     container: bool
 
@@ -151,6 +164,7 @@ class Receipts(_Response):
     check_working_environment: CheckWorkingEnvironmentReceipt | None = None
     build_experiment_environment: BuildExperimentEnvironmentReceipt | None = None
     generate_sbom: GenerateSbomReceipt | None = None
+    observe_hardware: ObserveHardwareReceipt | None = None
     experiments: dict[str, RunExperimentReceipt] = Field(default_factory=dict)
 
 

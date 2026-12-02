@@ -28,6 +28,7 @@ UPSTREAM = "upstream"
 OVERLAY = "overlay"
 ARTIFACTS = "artifacts"
 SBOM = "sbom.json"
+HBOM = "hbom.json"
 REPRODUCIBILITY_REPORT = "reproducibility-report.json"
 RESULTS = "results"
 WORKSPACE = "workspace"
@@ -242,6 +243,7 @@ REE_TREE = _directory(
         "git",
         "Produced evidence, with one fixed place each.",
         _file(SBOM, "produced", "git", "The software bill of materials of the experiment environment."),
+        _file(HBOM, "produced", "git", "The hardware bill of materials of the machine ree observed, in CycloneDX."),
         _file(REPRODUCIBILITY_REPORT, "produced", "git", "The evaluate step's report."),
         _file(
             "{experiment_environment}",

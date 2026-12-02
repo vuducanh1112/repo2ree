@@ -409,8 +409,27 @@ def test_a_person_reads_the_hardware_one_device_a_line(initialized: Path) -> Non
     result = ree(initialized, "observe-hardware")
 
     assert result.exit_code == 0, result.output
-    assert result.stdout.startswith("cpu      ")
-    assert "extra_info" not in result.stdout
+    lines = result.stdout.splitlines()
+    assert lines[0].startswith("host     ")
+    assert any(line.startswith("cpu      ") for line in lines)
+    assert lines[-1] == "hbom     artifacts/hbom.json"
+    assert (initialized / "artifacts" / "hbom.json").is_file()
+
+
+def test_the_hardware_is_checked_against_the_requirements_the_author_declared(initialized: Path) -> None:
+    needs = {"hardware_requirements": {"cpus": 1, "memory_bytes": 1 << 50, "architectures": ["riscv64"]}}
+    assert ree(initialized, "patch-ree-definition", input=json.dumps(needs)).exit_code == 0
+
+    result = ree(initialized, "observe-hardware")
+
+    assert result.exit_code == 0, result.output
+    lines = result.stdout.splitlines()
+    start = lines.index("needs    unmet")
+    assert [line.split()[:2] for line in lines[start + 1 : start + 4]] == [
+        ["✗", "architecture"],
+        ["✓", "cpus"],
+        ["✗", "memory"],
+    ]
 
 
 def test_a_script_edited_in_place_is_picked_up_before_the_next_command(initialized: Path) -> None:

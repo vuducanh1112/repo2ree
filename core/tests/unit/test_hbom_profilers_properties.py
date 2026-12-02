@@ -1,83 +1,56 @@
 from __future__ import annotations
 
-import json
-from typing import ClassVar
-
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from repo2ree_core.analysis.hbom.cpu_profiler import _parse_cpuinfo_text
-from repo2ree_core.analysis.hbom.gpu_profiler import _parse_lspci_output, _parse_nvidia_smi_csv
-from repo2ree_core.analysis.hbom.storage_profiler import _parse_lsblk_devices, _storage_type_for_device
+from repo2ree_core.analysis.hbom.cpu_profiler import parse_cache_size, parse_cpuinfo
+from repo2ree_core.analysis.hbom.gpu_profiler import parse_lspci_mm, parse_nvidia_smi
+from repo2ree_core.analysis.hbom.memory_profiler import parse_dmidecode_memory
 
 pytestmark = pytest.mark.property
 
+_NOISE = st.text(alphabet=st.sampled_from(["\n", "\t", " ", "0", "1", "a", ":", ",", '"', "x", "G", "B"]), max_size=200)
 
-class TestParseCpuinfo:
-    _KEYS = st.sampled_from(["processor", "model name", "vendor_id", "physical id", "siblings", "cpu cores"])
-    _LINE = st.builds(lambda k, v: f"{k}\t: {v}", _KEYS, st.text(max_size=12))
-    _TEXT = st.text(alphabet=st.sampled_from(["\n", " ", "0", "1", "a", ":", "\t"]), max_size=200)
 
-    @given(st.lists(st.one_of(_LINE, st.just("")), max_size=40))
-    def test_structured_input_never_violates_postcondition(self, lines: list[str]) -> None:
-        parsed = _parse_cpuinfo_text("\n".join(lines))
-        if parsed:
-            assert parsed["quantity"] >= 1
-            assert parsed["cores_per_cpu"] >= 1
-            assert parsed["threads_per_core"] >= 1
+class TestParsersNeverRaise:
+    @given(_NOISE)
+    def test_cpuinfo(self, text: str) -> None:
+        parse_cpuinfo(text)
 
-    @given(_TEXT)
-    def test_arbitrary_text_does_not_raise(self, text: str) -> None:
-        _parse_cpuinfo_text(text)
+    @given(_NOISE)
+    def test_dmidecode(self, text: str) -> None:
+        parse_dmidecode_memory("Memory Device\n" + text)
 
+    @given(_NOISE)
+    def test_lspci(self, text: str) -> None:
+        parse_lspci_mm(text)
+
+    @given(_NOISE)
+    def test_nvidia_smi(self, text: str) -> None:
+        parse_nvidia_smi(text)
+
+    @given(_NOISE)
+    def test_cache_size(self, text: str) -> None:
+        parse_cache_size(text)
+
+
+class TestCpuinfo:
     @given(st.integers(min_value=1, max_value=20))
-    def test_logical_cpus_counts_blocks(self, n: int) -> None:
+    def test_one_block_per_processor(self, n: int) -> None:
         text = "\n\n".join(f"processor\t: {i}\nmodel name\t: X" for i in range(n))
-        assert _parse_cpuinfo_text(text)["logical_cpus"] == n
+        assert len(parse_cpuinfo(text)) == n
 
 
-class TestStorageTypeForDevice:
-    _VALID: ClassVar[set[str]] = {"HDD", "SSD", "NVMe", "eMMC", "SD"}
-
-    @given(st.text(max_size=16), st.sampled_from(["0", "1", ""]), st.text(max_size=8), st.text(max_size=16))
-    def test_always_returns_valid_type(self, name: str, rota: str, transport: str, model: str) -> None:
-        kind, _interface = _storage_type_for_device(name, rota, transport, model)
-        assert kind in self._VALID
+class TestCacheSize:
+    @given(st.integers(min_value=0, max_value=1 << 20), st.sampled_from(["", "K", "M", "G", "k"]))
+    def test_units_scale_by_1024(self, value: int, unit: str) -> None:
+        scale = {"": 1, "K": 1024, "k": 1024, "M": 1024**2, "G": 1024**3}[unit]
+        assert parse_cache_size(f"{value}{unit}") == value * scale
 
 
-class TestCommandParsersAreRobust:
-    @given(st.text(max_size=200))
-    def test_nvidia_never_raises(self, stdout: str) -> None:
-        for definition in _parse_nvidia_smi_csv(stdout).values():
-            assert definition.memory_bytes >= 0
-            assert definition.quantity >= 1
-
-    @given(st.text(max_size=200))
-    def test_lspci_never_raises(self, stdout: str) -> None:
-        for definition in _parse_lspci_output(stdout).values():
-            assert definition.quantity >= 1
-
-    @given(st.text(max_size=200))
-    def test_lsblk_never_raises_on_arbitrary_text(self, stdout: str) -> None:
-        _parse_lsblk_devices(stdout)
-
-    @given(
-        st.lists(
-            st.fixed_dictionaries(
-                {
-                    "name": st.text(min_size=1, max_size=8),
-                    "model": st.text(max_size=8),
-                    "size": st.integers(min_value=0, max_value=2**50),
-                    "rota": st.sampled_from(["0", "1"]),
-                    "type": st.sampled_from(["disk", "part", "rom"]),
-                }
-            ),
-            max_size=6,
-        )
-    )
-    def test_lsblk_definitions_are_valid(self, devices: list[dict[str, object]]) -> None:
-        parsed = _parse_lsblk_devices(json.dumps({"blockdevices": devices}))
-        for definition in parsed.values():
-            assert definition.quantity >= 1
-            assert definition.capacity_bytes >= 0
+class TestDmidecode:
+    @given(st.integers(min_value=1, max_value=1 << 16), st.sampled_from(["MB", "GB"]))
+    def test_sizes_are_bytes(self, value: int, unit: str) -> None:
+        (module,) = parse_dmidecode_memory(f"Memory Device\n\tSize: {value} {unit}\n\tLocator: A\n")
+        assert module.size_bytes == value * {"MB": 1024**2, "GB": 1024**3}[unit]

@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from repo2ree_ree.digest import digest_json
+from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.hbom import HBOM
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
@@ -179,6 +180,7 @@ class ReeDefinition(_DomainModel):
     check_working_environment: CheckWorkingEnvironmentDefinition
     launch: LaunchDefinition
     hbom: HardwareDefinition | None = None
+    hardware_requirements: HardwareRequirements | None = None
     experiments: tuple[ExperimentDefinition, ...] = ()
 
     @model_validator(mode="after")

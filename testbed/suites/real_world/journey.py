@@ -41,8 +41,8 @@ def author_seal_and_review(
 
     author.declare_name(ree_id, name)
     author.declare_catalog(ree_id, version=project.origin.revision[:8], description=description)
-    author.observe_hardware(ree_id)
     for label, step in (
+        ("hardware observation", lambda: author.observe_hardware(ree_id)),
         ("evaluation", lambda: author.evaluate(ree_id)),
         ("build", lambda: author.build_experiment_environment(ree_id, project)),
         ("SBOM", lambda: author.generate_sbom(ree_id)),

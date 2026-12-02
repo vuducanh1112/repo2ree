@@ -166,8 +166,7 @@ class RunnableOperationOutputs(BaseModel):
 class ObserveHardwareOutputs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    observation: dict[str, Any]
-    component_counts: dict[str, int]
+    hbom_relative_path: str
     receipt: ObserveHardwareReceipt
 
 
