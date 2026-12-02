@@ -6136,17 +6136,13 @@
           "default": null,
           "title": "License"
         },
-        "doi": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Doi"
+        "dois": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dois",
+          "type": "array"
         }
       },
       "title": "ReeCatalogMetadata",

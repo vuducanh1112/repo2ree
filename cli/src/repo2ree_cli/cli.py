@@ -613,7 +613,12 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
     click.Option(["--website"], help="Where the work the REE reproduces is published."),
     click.Option(["--keyword", "keywords"], multiple=True, help="A keyword of the catalog entry; repeated."),
     click.Option(["--license"], help="The license the REE is published under, as an SPDX identifier (CC-BY-4.0)."),
-    click.Option(["--doi"], help="The DOI the REE is published under, as 10.<registrant>/<suffix>: see reserve-doi."),
+    click.Option(
+        ["--doi", "dois"],
+        multiple=True,
+        help="A DOI the REE is published under, as 10.<registrant>/<suffix>; repeated, and together they replace the "
+        "catalog's: see reserve-doi.",
+    ),
     click.Option(
         ["--contributor", "contributors"],
         multiple=True,
@@ -634,7 +639,7 @@ _DEFINE_FIELDS = (
     "website",
     "keywords",
     "license",
-    "doi",
+    "dois",
     "contributors",
     "artifact_path",
     "launch",
@@ -666,7 +671,7 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
         "website": params["website"],
         "keywords": list(params["keywords"]) or None,
         "license": params["license"],
-        "doi": params["doi"],
+        "dois": list(params["dois"]) or None,
         "contributors": [_contributor(given).model_dump(mode="json") for given in params["contributors"]] or None,
     }
     if any(value is not None for value in catalog.values()):
@@ -1294,7 +1299,10 @@ def _archive_options(command: Callable[..., None]) -> Callable[..., None]:
         click.option(
             "--server",
             default=None,
-            help="The archive's address: a Dataverse installation's, or Zenodo's sandbox. Zenodo's own by default.",
+            help=(
+                "The archive's address: a Dataverse installation's, or for zenodo another InvenioRDM's, "
+                "such as Zenodo's sandbox. Zenodo's own by default."
+            ),
         ),
         click.option(
             "--token-file",
@@ -1337,9 +1345,10 @@ def _archive_target(invocation: Invocation, words: str, params: dict[str, Any]) 
     runs=True,
     operations=("patch_ree_definition",),
     help=(
-        "Reserve a DOI for the REE in an archive's new draft, and declare it in the REE's catalog.\n\nOnly a draft "
-        "REE reserves one: the seal then covers the DOI, and the signature vouches for it. `ree deposit` later puts "
-        "the sealed\nREE's bundle in that draft. The DOI resolves once the archive publishes the record."
+        "Reserve a DOI for the REE in an archive's new draft, and add it to the DOIs the REE's catalog declares."
+        "\n\nOnly a draft REE reserves one, and one in each archive: the seal then covers the DOIs, and the signature "
+        "vouches for them.\n`ree deposit` later puts the sealed REE's bundle in each archive's draft. A DOI resolves "
+        "once its archive publishes the record."
     ),
 )
 @_archive_options
@@ -1356,14 +1365,12 @@ def reserve_doi_cmd(**params: Any) -> None:
             "a sealed REE declares no more: `ree deposit` opens a draft of its own for it",
         )
     catalog = ree.subject.definition.catalog
-    if catalog.doi is not None:
-        refuse(invocation, words, "precondition", f"the REE declares the DOI {catalog.doi} already")
     target = _archive_target(invocation, words, params)
     try:
-        draft = reserve_doi(archive_client(target), ree.subject.definition)
+        draft = reserve_doi(archive_client(target), target.archive, ree.subject.definition)
     except ArchiveError as exc:
         refuse(invocation, words, exc.category, str(exc))
-    patch = {"catalog": catalog.model_dump(mode="json") | {"doi": str(draft.doi)}}
+    patch = {"catalog": catalog.model_dump(mode="json") | {"dois": [*map(str, catalog.dois), str(draft.doi)]}}
     declared = invocation.run(
         PatchReeDefinitionCommand(args=PatchReeDefinitionArgs(patch=patch, expected_version=str(revision_of(ree)))),
         layout,
@@ -1392,9 +1399,9 @@ def reserve_doi_cmd(**params: Any) -> None:
     outputs=DepositReport,
     help=(
         "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.\n\nThe bundle goes in the "
-        "draft of the DOI the REE declares (see reserve-doi), or of --doi, or in a new draft. The record names the "
-        "REE by\nits seal's digest, and the archive's checksum of the bundle must be the one sent. Nothing in the "
-        "REE changes. Publishing\ncannot be undone."
+        "draft of the DOI the REE declares in that archive (see reserve-doi), or of --doi, or in a new draft\nwhen "
+        "the REE declares none. The record names the REE by its seal's digest, and the archive's checksum of the "
+        "bundle\nmust be the one sent. Nothing in the REE changes. Publishing cannot be undone."
     ),
 )
 @_archive_options

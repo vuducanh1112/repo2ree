@@ -36,6 +36,7 @@ from repo2ree_testbed.stack.injector import (
     Injector,
     WorkbenchFault,
 )
+from repo2ree_testbed.stack.inveniordm import INVENIORDM_VARIABLE
 from repo2ree_testbed.stack.machine_dns import host_nameservers
 from repo2ree_testbed.stack.origins import Origins
 from repo2ree_testbed.stack.process import fetch_as, kill_tree, listed, reachable, terminate, wait_until
@@ -141,6 +142,7 @@ class E2EStack:
             "E2E_TEST_DIR": str(layout.directory),
             **({SIGSTORE_VARIABLE: str(deployment.sigstore)} if deployment.sigstore else {}),
             **({DATAVERSE_VARIABLE: str(deployment.dataverse)} if deployment.dataverse else {}),
+            **({INVENIORDM_VARIABLE: str(deployment.inveniordm)} if deployment.inveniordm else {}),
         }
         self.coverage_dir = run_dir() / "python/coverage/data" / deployment.tier
         self.coverage_file = self.coverage_dir / ".coverage"

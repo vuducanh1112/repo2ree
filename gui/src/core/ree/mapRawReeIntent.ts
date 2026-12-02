@@ -67,7 +67,7 @@ function mapRawCatalogMetadata(value: unknown): ReeCatalogMetadata {
       ? String(metadata.corresponding_author_identifier)
       : null,
     license: metadata.license ? String(metadata.license) : null,
-    doi: metadata.doi ? String(metadata.doi) : null,
+    dois: Array.isArray(metadata.dois) ? metadata.dois.map((doi) => String(doi)) : [],
   };
 }
 

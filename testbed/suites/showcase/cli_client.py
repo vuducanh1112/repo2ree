@@ -38,11 +38,12 @@ from repo2ree_testbed.cli_cast import append_command, cast_file
 from repo2ree_testbed.cli_machine import Done, Machine, keep_histories
 from repo2ree_testbed.cli_session import LOG_LINES, CliCommand, append, kept_result, kept_stdin, session_file
 from repo2ree_testbed.run_watch import INSTANT_RUN, RunWatch
-from repo2ree_testbed.showcases import Experiment, Project
-from repo2ree_testbed.stack.dataverse import local_dataverse
+from repo2ree_testbed.showcases import ArchiveName, Experiment, Project
+from repo2ree_testbed.stack.dataverse import LocalDataverse, local_dataverse
 from repo2ree_testbed.stack.environments import (
     MACHINE_VARIABLE,
 )
+from repo2ree_testbed.stack.inveniordm import LocalInvenioRdm, local_inveniordm
 from repo2ree_testbed.stack.sigstore import local_sigstore
 
 LICENSE = "CC-BY-4.0"
@@ -226,40 +227,37 @@ class CliClient:
             CONTRIBUTOR,
         )
 
-    def reserve_doi(self, ree_id: str) -> DoiReservation:
-        return DoiReservation.model_validate(self._outputs(ree_id, "reserve-doi", *self._to_dataverse(ree_id)))
+    def reserve_doi(self, ree_id: str, archive: ArchiveName) -> DoiReservation:
+        return DoiReservation.model_validate(self._outputs(ree_id, "reserve-doi", *self._to(ree_id, archive)))
 
-    def deposit(self, ree_id: str, *, publish: bool) -> Deposit:
+    def deposit(self, ree_id: str, archive: ArchiveName, *, publish: bool) -> Deposit:
         published = ("--publish",) if publish else ()
-        return Deposit.model_validate(self._outputs(ree_id, "deposit", *self._to_dataverse(ree_id), *published))
+        return Deposit.model_validate(self._outputs(ree_id, "deposit", *self._to(ree_id, archive), *published))
 
-    def _published(self, ree_id: str, reserved: DoiReservation) -> bytes:
-        deposit = self.deposit(ree_id, publish=True)
+    def _published(self, ree_id: str, archive: ArchiveName, reserved: DoiReservation) -> bytes:
+        deposit = self.deposit(ree_id, archive, publish=True)
         seal = self.ree(ree_id).seal
         assert seal is not None
-        assert (deposit.doi, deposit.link, deposit.state) == (reserved.doi, "declared", "published")
+        assert (deposit.archive, deposit.doi, deposit.link, deposit.state) == (
+            archive,
+            reserved.doi,
+            "declared",
+            "published",
+        )
         assert deposit.ree_digest == seal.ree_digest
-        dataverse = local_dataverse()
-        assert f"ree_digest: {seal.ree_digest}" in str(dataverse.record(deposit.doi)), "the record names the REE"
-        archived = dataverse.download(deposit.doi, deposit.file_name)
+        local = _local_archive(archive)
+        assert f"ree_digest: {seal.ree_digest}" in str(local.record(deposit.doi)), "the record names the REE"
+        archived = local.download(deposit.doi, deposit.file_name)
         assert hashlib.md5(archived, usedforsecurity=False).hexdigest() == deposit.md5
         return archived
 
-    def _to_dataverse(self, ree_id: str) -> tuple[str, ...]:
-        local = local_dataverse()
-        token = self._staged(ree_id, local.token.encode(), "dataverse-token")
-        return (
-            "--to",
-            "dataverse",
-            "--server",
-            local.server,
-            "--token-file",
-            token,
-            "--collection",
-            local.collection,
-            "--contact-email",
-            local.contact_email,
-        )
+    def _to(self, ree_id: str, archive: ArchiveName) -> tuple[str, ...]:
+        local = _local_archive(archive)
+        token = self._staged(ree_id, local.token.encode(), f"{archive}-token")
+        where = ("--to", archive, "--server", local.server, "--token-file", token)
+        if isinstance(local, LocalDataverse):
+            return (*where, "--collection", local.collection, "--contact-email", local.contact_email)
+        return where
 
     def declare_cpu(self, ree_id: str, model: str, cpu: Cpu) -> None:
         patch = DefinitionPatch(hbom=HardwarePatch(cpus={model: cpu})).model_dump(exclude_none=True)
@@ -411,21 +409,26 @@ class CliClient:
         author = new_ree("review-author")
         self.author(author, fixture)
         self.declare_publication(author, description=f"repo2ree's {fixture.name} showcase: {fixture.experiment}")
-        reserved = self.reserve_doi(author)
-        assert self.ree(author).subject.definition.catalog.doi == reserved.doi, "the REE declares the DOI it reserved"
+        reserved = [self.reserve_doi(author, archive) for archive in fixture.deposit_in]
+        dois = [reservation.doi for reservation in reserved]
+        assert self.ree(author).subject.definition.catalog.dois == dois, "the REE declares the DOIs it reserved"
         sealed = self.seal(author, watch=fixture.watch)
         assert sealed.status == "succeeded", self.logs(author, sealed)
         signed = self.sign(author)
         assert signed.status == "succeeded", self.logs(author, signed)
         self.archive(author, "review-baseline")
-        archived = self._published(author, reserved)
+        fetched = [
+            self._published(author, archive, reservation)
+            for archive, reservation in zip(fixture.deposit_in, reserved, strict=True)
+        ]
+        archived = fetched[0]
 
         reviewer = new_ree("reviewer")
         self.load(reviewer, archived)
         assert self.ree(reviewer).seal == self.ree(author).seal, (
             "the REE the reviewer fetched by its DOI is the sealed one"
         )
-        assert self.ree(reviewer).subject.definition.catalog.doi == reserved.doi
+        assert self.ree(reviewer).subject.definition.catalog.dois == dois
 
         source = self.review_acquire_source(reviewer, "auto", watch=fixture.watch)
         assert source.status == "succeeded", self.logs(reviewer, source)
@@ -499,3 +502,7 @@ def _created(client: CliClient, request: pytest.FixtureRequest) -> Iterator[Call
         if client.exists(ree_id):
             client.archive(ree_id, label)
             client.release(ree_id)
+
+
+def _local_archive(archive: ArchiveName) -> LocalDataverse | LocalInvenioRdm:
+    return local_dataverse() if archive == "dataverse" else local_inveniordm()

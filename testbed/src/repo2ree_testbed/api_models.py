@@ -158,7 +158,7 @@ class Catalog(_Response):
     version: str = ""
     description: str = ""
     license: str | None = None
-    doi: str | None = None
+    dois: list[str] = Field(default_factory=list)
 
 
 class DoiReservation(_Response):

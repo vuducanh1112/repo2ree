@@ -33,7 +33,7 @@ function serializeCatalogMetadata(metadata: ReeCatalogMetadata): Record<string, 
     })),
     corresponding_author_identifier: metadata.correspondingAuthorIdentifier,
     license: metadata.license,
-    doi: metadata.doi,
+    dois: metadata.dois,
   };
 }
 

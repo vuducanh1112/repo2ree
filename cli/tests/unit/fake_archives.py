@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import parse_qs, unquote, urlsplit
 
 ARCHIVE_TOKEN = "an-archive-token-that-never-reaches-the-ree"  # noqa: S105
@@ -19,6 +19,8 @@ LICENSES = [
     {"name": "CC BY 4.0", "uri": "http://creativecommons.org/licenses/by/4.0", "active": True},
 ]
 _DATAVERSE_REQUIRED = ("title", "author", "datasetContact", "dsDescription", "subject")
+_INVENIO_REQUIRED = ("resource_type", "title", "publication_date", "creators", "publisher")
+_INVENIO_RIGHTS = {"cc0-1.0", "cc-by-4.0", "mit"}
 
 
 @dataclass
@@ -35,9 +37,11 @@ class Held:
 @dataclass
 class Record:
     id: int
+    archive: Literal["zenodo", "dataverse"]
     doi: str
     metadata: dict[str, Any]
     files: list[Held] = field(default_factory=list)
+    pending: dict[str, bytes] = field(default_factory=dict)
     published: bool = False
     publishing: bool = False
     _looks_while_publishing: int = 0
@@ -66,7 +70,9 @@ class FakeArchive:
         return self._next
 
     def by_doi(self, doi: str) -> Record | None:
-        return next((record for record in self.records.values() if record.doi == doi), None)
+        return next(
+            (record for record in self.records.values() if record.archive == "dataverse" and record.doi == doi), None
+        )
 
     def held(self, content: bytes, name: str) -> Held:
         self.uploads += 1
@@ -114,52 +120,83 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _zenodo(self, method: str, path: str, body: bytes) -> None:
         archive = self.archive
-        if method == "POST" and path == "/api/deposit/depositions":
+        if method == "POST" and path == "/api/records":
+            record = json.loads(body)
+            if refusal := _invenio_refusal(record["metadata"]):
+                return self._answer(400, {"status": 400, "message": refusal})
             identifier = archive.new_id()
-            metadata = json.loads(body)["metadata"]
-            assert metadata.pop("prereserve_doi") is True
-            archive.records[identifier] = Record(identifier, f"10.5072/zenodo.{identifier}", metadata)
-            return self._answer(201, self._deposition(archive.records[identifier]))
-        if found := re.fullmatch(r"/api/files/(\d+)/(.+)", path):
-            record = archive.records[int(found.group(1))]
-            held = archive.held(body, found.group(2))
-            record.files = [item for item in record.files if item.name != held.name] + [held]
-            return self._answer(201, {"key": held.name, "size": len(held.content), "checksum": f"md5:{held.md5}"})
-        found = re.fullmatch(r"/api/deposit/depositions/(\d+)(/.*)?", path)
-        if found is None or int(found.group(1)) not in archive.records:
-            return self._answer(404, {"message": "PID does not exist."})
-        record, rest = archive.records[int(found.group(1))], found.group(2) or ""
+            archive.records[identifier] = Record(identifier, "zenodo", "", record["metadata"])
+            return self._answer(201, self._invenio(archive.records[identifier]))
+        found = re.fullmatch(r"/api/records/(\d+)(/draft)?(/.*)?", path)
+        if found is None or getattr(archive.records.get(int(found.group(1))), "archive", None) != "zenodo":
+            return self._answer(404, {"status": 404, "message": "The persistent identifier does not exist."})
+        record, draft, rest = archive.records[int(found.group(1))], bool(found.group(2)), found.group(3) or ""
+        if draft and record.published:
+            return self._answer(404, {"status": 404, "message": "The persistent identifier does not exist."})
+        if not draft and not record.published:
+            return self._answer(404, {"status": 404, "message": "The persistent identifier does not exist."})
         if method == "GET" and not rest:
-            return self._answer(200, self._deposition(record))
+            return self._answer(200, self._invenio(record))
         if method == "PUT" and not rest:
-            if record.published:
-                return self._answer(400, {"message": "published"})
-            record.metadata = json.loads(body)["metadata"]
-            return self._answer(200, self._deposition(record))
+            metadata = json.loads(body)["metadata"]
+            if refusal := _invenio_refusal(metadata):
+                return self._answer(400, {"status": 400, "message": refusal})
+            record.metadata = metadata
+            return self._answer(200, self._invenio(record))
+        if method == "POST" and rest == "/pids/doi":
+            if record.doi:
+                return self._answer(400, {"status": 400, "message": "A PID already exists for type doi"})
+            record.doi = f"10.5072/zenodo.{record.id}"
+            return self._answer(201, self._invenio(record))
         if method == "GET" and rest == "/files":
-            return self._answer(200, self._deposition(record)["files"])
-        if method == "DELETE" and (gone := re.fullmatch(r"/files/(\d+)", rest)):
-            record.files = [item for item in record.files if item.id != int(gone.group(1))]
-            return self._answer(204, None)
+            return self._answer(200, {"entries": self._entries(record)})
+        if method == "POST" and rest == "/files":
+            for entry in json.loads(body):
+                if entry["key"] in record.pending or any(item.name == entry["key"] for item in record.files):
+                    refusal = f"File with key {entry['key']} already exists."
+                    return self._answer(400, {"status": 400, "message": refusal})
+                record.pending[entry["key"]] = b""
+            return self._answer(201, {"entries": self._entries(record)})
+        if found := re.fullmatch(r"/files/([^/]+)(/content|/commit)?", rest):
+            key, step = found.group(1), found.group(2)
+            if method == "PUT" and step == "/content" and key in record.pending:
+                record.pending[key] = body
+                return self._answer(200, {"key": key, "status": "pending"})
+            if method == "POST" and step == "/commit" and key in record.pending:
+                held = archive.held(record.pending.pop(key), key)
+                record.files.append(held)
+                return self._answer(200, self._entry(held))
+            if method == "DELETE" and step is None:
+                if key not in record.pending and all(item.name != key for item in record.files):
+                    return self._answer(404, {"status": 404, "message": "Not found."})
+                record.pending.pop(key, None)
+                record.files = [item for item in record.files if item.name != key]
+                return self._answer(204, None)
         if method == "POST" and rest == "/actions/publish":
+            if not record.doi or not record.files:
+                return self._answer(400, {"status": 400, "message": "A validation error occurred."})
             record.published = True
-            return self._answer(202, self._deposition(record))
-        return self._answer(404, {"message": f"no {method} {path}"})
+            return self._answer(202, self._invenio(record))
+        return self._answer(404, {"status": 404, "message": f"no {method} {path}"})
 
-    def _deposition(self, record: Record) -> dict[str, Any]:
+    def _invenio(self, record: Record) -> dict[str, Any]:
         server = f"{self.archive.url}/zenodo"
+        page = f"{server}/records/{record.id}" if record.published else f"{server}/uploads/{record.id}"
         return {
-            "id": record.id,
-            "doi": record.doi if record.published else "",
-            "submitted": record.published,
-            "state": "done" if record.published else "unsubmitted",
-            "metadata": record.metadata | {"prereserve_doi": {"doi": record.doi, "recid": record.id}},
-            "links": {"bucket": f"{server}/api/files/{record.id}", "html": f"{server}/deposit/{record.id}"},
-            "files": [
-                {"id": item.id, "filename": item.name, "filesize": len(item.content), "checksum": item.md5}
-                for item in record.files
-            ],
+            "id": str(record.id),
+            "is_published": record.published,
+            "pids": {"doi": {"identifier": record.doi, "provider": "datacite"}} if record.doi else {},
+            "metadata": record.metadata,
+            "links": {"self_html": page},
         }
+
+    def _entries(self, record: Record) -> list[dict[str, Any]]:
+        pending = [{"key": key, "status": "pending"} for key in record.pending]
+        return [self._entry(item) for item in record.files] + pending
+
+    @staticmethod
+    def _entry(item: Held) -> dict[str, Any]:
+        return {"key": item.name, "status": "completed", "size": len(item.content), "checksum": f"md5:{item.md5}"}
 
     def _dataverse(self, method: str, path: str, query: dict[str, str], body: bytes) -> None:
         archive = self.archive
@@ -171,7 +208,7 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._answer(400, {"status": "ERROR", "message": refusal})
             identifier = archive.new_id()
             archive.records[identifier] = Record(
-                identifier, f"10.5072/FK2/{found.group(1).upper()}{identifier}", version
+                identifier, "dataverse", f"10.5072/FK2/{found.group(1).upper()}{identifier}", version
             )
             return self._answer(
                 201,
@@ -234,6 +271,16 @@ class _Handler(BaseHTTPRequestHandler):
                 "checksum": {"type": "MD5", "value": item.md5},
             },
         }
+
+
+def _invenio_refusal(metadata: dict[str, Any]) -> str | None:
+    if missing := [name for name in _INVENIO_REQUIRED if not metadata.get(name)]:
+        return f"Missing data for required field {missing}."
+    if any("family_name" not in creator["person_or_org"] for creator in metadata["creators"]):
+        return "Family name must be filled."
+    if any(right["id"] not in _INVENIO_RIGHTS for right in metadata.get("rights", ())):
+        return "Invalid value for rights."
+    return None
 
 
 def _dataverse_refusal(version: dict[str, Any]) -> str | None:

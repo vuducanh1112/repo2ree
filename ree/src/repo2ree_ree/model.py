@@ -69,7 +69,7 @@ class ReeCatalogMetadata(_DomainModel):
     contributors: tuple[Contributor, ...] = ()
     corresponding_author_identifier: str | None = None
     license: SpdxLicenseId | None = None
-    doi: Doi | None = None
+    dois: tuple[Doi, ...] = ()
 
 
 class SourceDefinition(_DomainModel):

@@ -18,6 +18,7 @@ class Deployment:
     control_plane: bool = True
     sigstore: Path | None = None
     dataverse: Path | None = None
+    inveniordm: Path | None = None
     machines: int = 1
 
 

@@ -3047,8 +3047,11 @@ export interface components {
             corresponding_author_identifier?: string | null;
             /** License */
             license?: string | null;
-            /** Doi */
-            doi?: string | null;
+            /**
+             * Dois
+             * @default []
+             */
+            dois: string[];
         };
         /** ReeCreatePayload */
         ReeCreatePayload: {

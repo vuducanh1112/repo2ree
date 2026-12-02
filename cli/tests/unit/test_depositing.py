@@ -15,6 +15,7 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.history import open_history
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_ree.deposit import Archive, Deposit, DoiReservation
+from repo2ree_ree.primitives import Digest
 
 __all__ = ["draft", "requests"]
 
@@ -124,7 +125,7 @@ def test_a_doi_reserved_before_the_seal_is_declared_sealed_and_the_deposit_fills
     [record] = archive.records.values()
     assert str(reservation.doi) == record.doi
     catalog = ReeDirectory(ReeLayout(root=described)).read_ree().subject.definition.catalog
-    assert catalog.doi == reservation.doi
+    assert catalog.dois == (reservation.doi,)
 
     sealed_and_signed(described, requests)
     result = ree(described, "deposit", *to(archive, kind, token), "--publish")
@@ -134,6 +135,55 @@ def test_a_doi_reserved_before_the_seal_is_declared_sealed_and_the_deposit_fills
     assert (report.doi, report.link, report.state) == (reservation.doi, "declared", "published")
     assert list(archive.records) == [record.id], "the deposit opened no draft of its own"
     assert record.published
+
+
+def test_an_ree_declares_a_doi_from_each_archive_and_each_deposit_fills_its_own_draft(
+    described: Path, requests: list[signing.SigningRequest], archive: FakeArchive, token: Path
+) -> None:
+    reserved = [
+        DoiReservation.model_validate(answered(ree(described, "reserve-doi", *to(archive, kind, token))).outputs)
+        for kind in ARCHIVES
+    ]
+    catalog = ReeDirectory(ReeLayout(root=described)).read_ree().subject.definition.catalog
+    assert catalog.dois == tuple(reservation.doi for reservation in reserved)
+
+    sealed_and_signed(described, requests)
+    reports = [deposited(ree(described, "deposit", *to(archive, kind, token), "--publish")) for kind in ARCHIVES]
+
+    assert [(report.archive, report.doi, report.link, report.state) for report in reports] == [
+        (reservation.archive, reservation.doi, "declared", "published") for reservation in reserved
+    ]
+    assert {str(report.ree_digest) for report in reports} == {seal_of(described)}, "both hold the one sealed REE"
+    assert len(archive.records) == 2, "neither deposit opened a draft of its own"
+
+
+@pytest.mark.parametrize("kind", ARCHIVES)
+def test_a_second_doi_from_an_archive_that_holds_one_already_is_refused(
+    described: Path, archive: FakeArchive, token: Path, kind: Archive
+) -> None:
+    assert answered(ree(described, "reserve-doi", *to(archive, kind, token))).status == "succeeded"
+
+    result = ree(described, "reserve-doi", *to(archive, kind, token))
+
+    failure = answered(result).failure
+    assert failure is not None
+    assert (failure.category, "already" in failure.message) == ("precondition", True)
+    assert len(archive.records) == 1
+
+
+def test_an_archive_that_holds_none_of_the_declared_dois_is_refused(
+    described: Path, requests: list[signing.SigningRequest], archive: FakeArchive, token: Path
+) -> None:
+    assert answered(ree(described, "reserve-doi", *to(archive, "zenodo", token))).status == "succeeded"
+    sealed_and_signed(described, requests)
+
+    result = ree(described, "deposit", *to(archive, "dataverse", token))
+
+    failure = answered(result).failure
+    assert failure is not None
+    assert failure.category == "precondition"
+    assert "holds none of the DOIs the REE declares" in failure.message
+    assert len(archive.records) == 1
 
 
 @pytest.mark.parametrize("kind", ARCHIVES)
@@ -165,6 +215,46 @@ def test_a_bundle_the_archive_did_not_keep_as_sent_is_taken_out_of_the_draft(
     assert "MD5" in failure.message
     [record] = archive.records.values()
     assert record.files == []
+
+
+def test_an_upload_left_pending_in_a_zenodo_draft_gives_way_to_the_bundle(
+    described: Path, requests: list[signing.SigningRequest], archive: FakeArchive, token: Path
+) -> None:
+    assert answered(ree(described, "reserve-doi", *to(archive, "zenodo", token))).status == "succeeded"
+    sealed_and_signed(described, requests)
+    [record] = archive.records.values()
+    record.pending[archives.bundle_name(Digest(seal_of(described)))] = b"half an upload"
+
+    result = ree(described, "deposit", *to(archive, "zenodo", token))
+
+    assert answered(result).status == "succeeded", result.output
+    assert record.pending == {}
+    [held] = record.files
+    assert deposited(result).md5 == held.md5
+
+
+def test_zenodo_describes_the_ree_as_software_by_its_creators_license_and_digest(
+    signed: Path, archive: FakeArchive, token: Path
+) -> None:
+    result = ree(signed, "deposit", *to(archive, "zenodo", token))
+
+    assert answered(result).status == "succeeded", result.output
+    [record] = archive.records.values()
+    described = record.metadata
+    assert described["resource_type"] == {"id": "software"}
+    assert described["rights"] == [{"id": "cc-by-4.0"}]
+    assert described["subjects"] == [{"subject": "greeting"}]
+    assert described["creators"] == [
+        {
+            "person_or_org": {
+                "type": "personal",
+                "family_name": "Ada Lovelace",
+                "identifiers": [{"scheme": "orcid", "identifier": "0000-0002-1825-0097"}],
+            }
+        }
+    ]
+    [notes] = described["additional_descriptions"]
+    assert f"ree_digest: {seal_of(signed)}" in notes["description"]
 
 
 def test_a_dataverse_that_splits_the_bundle_up_is_reported_and_left_without_its_pieces(

@@ -418,7 +418,7 @@
         "deposit"
       ],
       "summary": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.",
-      "help": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.\n\nThe bundle goes in the draft of the DOI the REE declares (see reserve-doi), or of --doi, or in a new draft. The record names the REE by\nits seal's digest, and the archive's checksum of the bundle must be the one sent. Nothing in the REE changes. Publishing\ncannot be undone.",
+      "help": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.\n\nThe bundle goes in the draft of the DOI the REE declares in that archive (see reserve-doi), or of --doi, or in a new draft\nwhen the REE declares none. The record names the REE by its seal's digest, and the archive's checksum of the bundle\nmust be the one sent. Nothing in the REE changes. Publishing cannot be undone.",
       "runs": false,
       "operations": [],
       "params": [
@@ -438,7 +438,7 @@
           "kind": "option",
           "required": false,
           "multiple": false,
-          "help": "The archive's address: a Dataverse installation's, or Zenodo's sandbox. Zenodo's own by default.",
+          "help": "The archive's address: a Dataverse installation's, or for zenodo another InvenioRDM's, such as Zenodo's sandbox. Zenodo's own by default.",
           "type": "text"
         },
         {
@@ -792,8 +792,8 @@
           "name": "--doi",
           "kind": "option",
           "required": false,
-          "multiple": false,
-          "help": "The DOI the REE is published under, as 10.<registrant>/<suffix>: see reserve-doi.",
+          "multiple": true,
+          "help": "A DOI the REE is published under, as 10.<registrant>/<suffix>; repeated, and together they replace the catalog's: see reserve-doi.",
           "type": "text"
         },
         {
@@ -893,8 +893,8 @@
       "words": [
         "reserve-doi"
       ],
-      "summary": "Reserve a DOI for the REE in an archive's new draft, and declare it in the REE's catalog.",
-      "help": "Reserve a DOI for the REE in an archive's new draft, and declare it in the REE's catalog.\n\nOnly a draft REE reserves one: the seal then covers the DOI, and the signature vouches for it. `ree deposit` later puts the sealed\nREE's bundle in that draft. The DOI resolves once the archive publishes the record.",
+      "summary": "Reserve a DOI for the REE in an archive's new draft, and add it to the DOIs the REE's catalog declares.",
+      "help": "Reserve a DOI for the REE in an archive's new draft, and add it to the DOIs the REE's catalog declares.\n\nOnly a draft REE reserves one, and one in each archive: the seal then covers the DOIs, and the signature vouches for them.\n`ree deposit` later puts the sealed REE's bundle in each archive's draft. A DOI resolves once its archive publishes the record.",
       "runs": true,
       "operations": [
         "patch_ree_definition"
@@ -916,7 +916,7 @@
           "kind": "option",
           "required": false,
           "multiple": false,
-          "help": "The archive's address: a Dataverse installation's, or Zenodo's sandbox. Zenodo's own by default.",
+          "help": "The archive's address: a Dataverse installation's, or for zenodo another InvenioRDM's, such as Zenodo's sandbox. Zenodo's own by default.",
           "type": "text"
         },
         {
@@ -6635,17 +6635,13 @@
           "default": null,
           "title": "License"
         },
-        "doi": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Doi"
+        "dois": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dois",
+          "type": "array"
         }
       },
       "title": "ReeCatalogMetadata",

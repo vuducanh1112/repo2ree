@@ -14163,16 +14163,13 @@
             ],
             "title": "License"
           },
-          "doi": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Doi"
+          "dois": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dois",
+            "default": []
           }
         },
         "additionalProperties": false,

@@ -12,6 +12,8 @@ from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.run_watch import INSTANT_RUN, QUIET_NETWORK_RUN, RunWatch
 from repo2ree_testbed.stack.environments import EnvironmentName
 
+ArchiveName = Literal["zenodo", "dataverse"]
+
 
 class ProjectName(StrEnum):
     APPTAINER = "apptainer"
@@ -118,6 +120,7 @@ class Project:
     inferred: tuple[tuple[RecipeScript, InferenceRule], ...] = ()
     origin: GitOrigin | None = None
     more_experiments: tuple[Experiment, ...] = ()
+    deposit_in: tuple[ArchiveName, ...] = ("dataverse",)
 
     @property
     def experiments(self) -> tuple[Experiment, ...]:
@@ -202,6 +205,7 @@ PYTHON_VENV = Project(
     experiment="python-pip-hello",
     network=True,
     inferred=VENV,
+    deposit_in=("zenodo",),
 )
 JAVA_MAVEN = Project(
     name=ProjectName.JAVA_MAVEN,
@@ -229,6 +233,7 @@ STOCHASTIC = Project(
     experiment="instant-stochastic-pi",
     verdict="reproduced",
     inferred=VENV,
+    deposit_in=("zenodo", "dataverse"),
 )
 CONDA = Project(
     name=ProjectName.CONDA,
@@ -244,6 +249,7 @@ NOTEBOOK = Project(
     network=True,
     outputs=(RESULT, "curve.csv", "figure.json", "figure.png", "executed.ipynb"),
     inferred=VENV,
+    deposit_in=("zenodo",),
 )
 PLOTTING = Project(
     name=ProjectName.PLOTTING,
@@ -252,6 +258,7 @@ PLOTTING = Project(
     network=True,
     outputs=(RESULT, "fit.csv", "figure.png"),
     inferred=VENV,
+    deposit_in=("zenodo",),
 )
 UNPINNED = Project(
     name=ProjectName.UNPINNED,

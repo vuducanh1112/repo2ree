@@ -9,6 +9,7 @@ import uuid
 import zipfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
 from urllib.error import HTTPError, URLError
@@ -24,6 +25,7 @@ from repo2ree_ree.primitives import Digest, Doi, SpdxLicenseId
 ArchiveFailure = Literal["precondition", "validation", "unavailable"]
 _CHUNK = 1 << 20
 _TIMEOUT = 300
+_ZENODO_DOI = re.compile(r"10\.\d+(?:\.\d+)*/zenodo\.([0-9a-z]+(?:-[0-9a-z]+)*)")
 _ORCID = re.compile(r"^(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$")
 
 
@@ -116,6 +118,8 @@ class ArchiveClient(Protocol):
 
     def find(self, doi: Doi) -> Draft: ...
 
+    def lookup(self, doi: Doi) -> Draft | None: ...
+
     def describe(self, draft: Draft, metadata: RecordMetadata) -> None: ...
 
     def upload(self, draft: Draft, name: str, path: Path) -> HeldFile: ...
@@ -127,7 +131,7 @@ class ArchiveClient(Protocol):
 
 def archive_client(target: ArchiveTarget) -> ArchiveClient:
     if target.archive == "zenodo":
-        return ZenodoClient(target)
+        return InvenioRdmClient(target)
     return DataverseClient(target)
 
 
@@ -157,6 +161,7 @@ class _Http:
         body: Any = None,
         data: bytes | Iterator[bytes] | None = None,
         headers: dict[str, str] | None = None,
+        absent_ok: bool = False,
     ) -> Any:
         sent = dict(self.auth) | (headers or {})
         if body is not None:
@@ -170,6 +175,8 @@ class _Http:
             with urlopen(request, timeout=_TIMEOUT) as response:  # noqa: S310
                 raw = response.read()
         except HTTPError as exc:
+            if absent_ok and exc.code == 404:
+                return None
             said = exc.read().decode(errors="replace")[:500]
             category: ArchiveFailure = (
                 "unavailable" if exc.code >= 500 else "precondition" if exc.code in (401, 403, 404) else "validation"
@@ -186,96 +193,106 @@ def _streamed(path: Path) -> Iterator[bytes]:
             yield chunk
 
 
-class ZenodoClient:
+class InvenioRdmClient:
     def __init__(self, target: ArchiveTarget) -> None:
         self.http = _Http(target, {"Authorization": f"Bearer {target.token}"})
 
     def reserve(self, metadata: RecordMetadata) -> Draft:
-        created = self.http.call(
-            "POST", "/api/deposit/depositions", body={"metadata": self._metadata(metadata) | {"prereserve_doi": True}}
-        )
-        return self._draft(created)
+        created = self.http.call("POST", "/api/records", body=self._record(metadata))
+        handle = str(created["id"])
+        reserved = self.http.call("POST", f"/api/records/{handle}/draft/pids/doi")
+        return _held(self._read(handle), Doi(str(reserved["pids"]["doi"]["identifier"])))
 
     def find(self, doi: Doi) -> Draft:
-        found = re.fullmatch(r"10\.\d+/zenodo\.(\d+)", str(doi))
-        if found is None:
+        if _ZENODO_DOI.fullmatch(str(doi)) is None:
             raise ArchiveError(f"{doi} is not a DOI Zenodo reserves", category="precondition")
-        return self._draft(self.http.call("GET", f"/api/deposit/depositions/{found.group(1)}"))
+        return _held(self.lookup(doi), doi)
+
+    def lookup(self, doi: Doi) -> Draft | None:
+        found = _ZENODO_DOI.fullmatch(str(doi))
+        return None if found is None else self._read(found.group(1))
 
     def describe(self, draft: Draft, metadata: RecordMetadata) -> None:
-        self.http.call("PUT", f"/api/deposit/depositions/{draft.handle}", body={"metadata": self._metadata(metadata)})
+        self.http.call("PUT", f"/api/records/{draft.handle}/draft", body=self._record(metadata))
 
     def upload(self, draft: Draft, name: str, path: Path) -> HeldFile:
-        bucket = self.http.call("GET", f"/api/deposit/depositions/{draft.handle}")["links"]["bucket"]
-        put = self.http.call(
+        files = f"/api/records/{draft.handle}/draft/files"
+        if any(entry["key"] == name for entry in self.http.call("GET", files)["entries"]):
+            self.http.call("DELETE", f"{files}/{quote(name)}")
+        self.http.call("POST", files, body=[{"key": name}])
+        self.http.call(
             "PUT",
-            f"{bucket}/{quote(name)}",
+            f"{files}/{quote(name)}/content",
             data=_streamed(path),
             headers={"Content-Type": "application/octet-stream", "Content-Length": str(path.stat().st_size)},
         )
-        return HeldFile(name=name, md5=str(put["checksum"]).removeprefix("md5:"), size=int(put["size"]))
+        committed = self.http.call("POST", f"{files}/{quote(name)}/commit")
+        return HeldFile(name=name, md5=str(committed["checksum"]).removeprefix("md5:"), size=int(committed["size"]))
 
     def remove(self, draft: Draft, name: str) -> None:
-        listed = self.http.call("GET", f"/api/deposit/depositions/{draft.handle}/files") or []
-        for held in listed:
-            if held["filename"] == name:
-                self.http.call("DELETE", f"/api/deposit/depositions/{draft.handle}/files/{held['id']}")
+        self.http.call("DELETE", f"/api/records/{draft.handle}/draft/files/{quote(name)}", absent_ok=True)
 
     def publish(self, draft: Draft) -> None:
-        self.http.call("POST", f"/api/deposit/depositions/{draft.handle}/actions/publish")
+        self.http.call("POST", f"/api/records/{draft.handle}/draft/actions/publish")
 
-    def _draft(self, record: dict[str, Any]) -> Draft:
-        metadata = record.get("metadata") or {}
-        doi = record.get("doi") or (metadata.get("prereserve_doi") or {}).get("doi")
+    def _read(self, handle: str) -> Draft | None:
+        at = f"/api/records/{handle}/draft"
+        record = self.http.call("GET", at, absent_ok=True)
+        if record is None:
+            at = f"/api/records/{handle}"
+            record = self.http.call("GET", at, absent_ok=True)
+        if record is None:
+            return None
+        doi = ((record.get("pids") or {}).get("doi") or {}).get("identifier")
         if not doi:
-            raise ArchiveError("Zenodo reserved no DOI for the deposition", category="unavailable")
+            raise ArchiveError(f"the archive reserved no DOI for the record {handle}", category="unavailable")
         files = tuple(
-            HeldFile(name=held["filename"], md5=held["checksum"].removeprefix("md5:"), size=int(held["filesize"]))
-            for held in record.get("files") or ()
-        )
-        published = bool(record.get("submitted")) or record.get("state") == "done"
-        links = record.get("links") or {}
-        url = (
-            f"{self.http.server}/records/{record['id']}"
-            if published
-            else links.get("html") or f"{self.http.server}/uploads/{record['id']}"
+            HeldFile(name=entry["key"], md5=str(entry["checksum"]).removeprefix("md5:"), size=int(entry["size"]))
+            for entry in self.http.call("GET", f"{at}/files")["entries"]
+            if entry.get("status", "completed") == "completed"
         )
         return Draft(
             doi=Doi(doi),
-            record_url=url,
-            state="published" if published else "draft",
+            record_url=record["links"]["self_html"],
+            state="published" if record["is_published"] else "draft",
             files=files,
-            handle=str(record["id"]),
+            handle=handle,
         )
 
     @staticmethod
-    def _metadata(metadata: RecordMetadata) -> dict[str, Any]:
-        creators = []
-        for person in metadata.creators:
-            creator: dict[str, str] = {"name": person.name}
-            if person.affiliation_name:
-                creator["affiliation"] = person.affiliation_name
-            if orcid := _orcid(person.identifier):
-                creator["orcid"] = orcid
-            creators.append(creator)
+    def _record(metadata: RecordMetadata) -> dict[str, Any]:
         described: dict[str, Any] = {
-            "upload_type": "software",
+            "resource_type": {"id": "software"},
             "title": metadata.title,
             "description": metadata.description,
-            "creators": creators,
-            "access_right": "open",
-            "license": str(metadata.license).lower(),
-            "notes": metadata.notes,
+            "publication_date": datetime.now(UTC).date().isoformat(),
+            "publisher": "Zenodo",
+            "creators": [_creator(person) for person in metadata.creators],
+            "rights": [{"id": str(metadata.license).lower()}],
+            "additional_descriptions": [{"description": metadata.notes, "type": {"id": "other"}}],
         }
         if metadata.version:
             described["version"] = metadata.version
         if metadata.keywords:
-            described["keywords"] = list(metadata.keywords)
+            described["subjects"] = [{"subject": keyword} for keyword in metadata.keywords]
         if metadata.website:
             described["related_identifiers"] = [
-                {"identifier": metadata.website, "relation": "isSupplementTo", "scheme": "url"}
+                {"identifier": metadata.website, "scheme": "url", "relation_type": {"id": "issupplementto"}}
             ]
-        return described
+        return {"metadata": described, "files": {"enabled": True}, "access": {"record": "public", "files": "public"}}
+
+
+def _creator(person: Contributor) -> dict[str, Any]:
+    family, _, given = person.name.partition(",")
+    named: dict[str, Any] = {"type": "personal", "family_name": family.strip()}
+    if given.strip():
+        named["given_name"] = given.strip()
+    if orcid := _orcid(person.identifier):
+        named["identifiers"] = [{"scheme": "orcid", "identifier": orcid}]
+    creator: dict[str, Any] = {"person_or_org": named}
+    if person.affiliation_name:
+        creator["affiliations"] = [{"name": person.affiliation_name}]
+    return creator
 
 
 class DataverseClient:
@@ -293,7 +310,13 @@ class DataverseClient:
         return self.find(Doi(str(created["data"]["persistentId"]).removeprefix("doi:")))
 
     def find(self, doi: Doi) -> Draft:
-        dataset = self.http.call("GET", self._at("/api/datasets/:persistentId/", doi))["data"]
+        return _held(self.lookup(doi), doi)
+
+    def lookup(self, doi: Doi) -> Draft | None:
+        found = self.http.call("GET", self._at("/api/datasets/:persistentId/", doi), absent_ok=True)
+        if found is None:
+            return None
+        dataset = found["data"]
         latest = dataset["latestVersion"]
         files = tuple(
             HeldFile(
@@ -437,6 +460,12 @@ def _vocabulary(name: str, value: str) -> dict[str, Any]:
     return {"typeName": name, "multiple": False, "typeClass": "controlledVocabulary", "value": value}
 
 
+def _held(draft: Draft | None, doi: Doi) -> Draft:
+    if draft is None:
+        raise ArchiveError(f"the archive holds no record of {doi}", category="precondition")
+    return draft
+
+
 def _compound(name: str, values: list[dict[str, Any]]) -> dict[str, Any]:
     return {"typeName": name, "multiple": True, "typeClass": "compound", "value": values}
 
@@ -455,8 +484,34 @@ def _settled(client: ArchiveClient, doi: Doi, settle: Callable[[float], None]) -
     return observed
 
 
-def reserve_doi(client: ArchiveClient, definition: ReeDefinition) -> Draft:
+def reserve_doi(client: ArchiveClient, archive: Archive, definition: ReeDefinition) -> Draft:
+    held = [draft for draft in map(client.lookup, definition.catalog.dois) if draft is not None]
+    if held:
+        raise ArchiveError(
+            f"the REE declares {held[0].doi}, which {archive} holds, already: deposit in it", category="precondition"
+        )
     return client.reserve(record_metadata(definition, None))
+
+
+def _declared_draft(client: ArchiveClient, archive: Archive, declared: tuple[Doi, ...]) -> Draft:
+    held = [draft for draft in map(client.lookup, declared) if draft is not None]
+    if not held:
+        raise ArchiveError(
+            f"{archive} holds none of the DOIs the REE declares ({_listed(declared)}): "
+            "deposit in the archive that reserved one, or name a draft with --doi",
+            category="precondition",
+        )
+    if len(held) > 1:
+        raise ArchiveError(
+            f"{archive} holds several DOIs the REE declares ({_listed(tuple(draft.doi for draft in held))}): "
+            "name one with --doi",
+            category="precondition",
+        )
+    return held[0]
+
+
+def _listed(dois: tuple[Doi, ...]) -> str:
+    return ", ".join(map(str, dois))
 
 
 def bundle_name(ree_digest: Digest) -> str:
@@ -476,16 +531,17 @@ def deposit_bundle(
 ) -> Deposit:
     if ree.seal is None:
         raise ArchiveError("only a sealed REE is deposited: run `ree seal-ree` first", category="precondition")
-    declared = ree.subject.definition.catalog.doi
-    if declared is not None and doi is not None and doi != declared:
-        raise ArchiveError(f"the REE declares the DOI {declared}, not {doi}", category="precondition")
+    declared = ree.subject.definition.catalog.dois
+    if doi is not None and declared and doi not in declared:
+        raise ArchiveError(f"the REE declares {_listed(declared)}, not {doi}", category="precondition")
     metadata = record_metadata(ree.subject.definition, ree.seal.ree_digest)
-    named = doi or declared
-    if named is None:
+    if doi is not None:
+        draft = client.find(doi)
+    elif declared:
+        draft = _declared_draft(client, archive, declared)
+    else:
         draft = client.reserve(metadata)
         say(f"{archive} opened a draft for the REE: {draft.doi}, {draft.record_url}")
-    else:
-        draft = client.find(named)
     name = bundle_name(ree.seal.ree_digest)
     held = next((item for item in draft.files if item.name == name), None)
     uploaded = False
@@ -520,7 +576,7 @@ def deposit_bundle(
         doi=observed.doi,
         record_url=observed.record_url,
         ree_digest=ree.seal.ree_digest,
-        link="declared" if declared == observed.doi else "archive_only",
+        link="declared" if observed.doi in declared else "archive_only",
         file_name=name,
         size=kept.size,
         md5=kept.md5,

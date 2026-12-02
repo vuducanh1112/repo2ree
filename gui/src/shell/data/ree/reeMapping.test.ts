@@ -18,6 +18,7 @@ function baseRee(overrides: Partial<ReeDocument> = {}): ReeDocument {
             website: "",
             keywords: [],
             contributors: [],
+            dois: [],
           },
           experiments: [],
         },

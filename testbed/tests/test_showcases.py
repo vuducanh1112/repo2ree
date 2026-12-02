@@ -157,11 +157,13 @@ def test_the_cli_tier_runs_no_control_plane_and_the_api_tier_does() -> None:
         parse(["--script", str(RUNNERS["cli"]), "--tier", CLI_TIER, "--no-control-plane"])
 
 
-def test_the_cli_tier_deposits_in_a_dataverse_of_its_own_and_the_api_tier_does_not() -> None:
-    assert "--dataverse" in e2e_arguments(jobs=1, surface="cli")
-    assert "--dataverse" not in e2e_arguments(jobs=1)
-    assert parse([*e2e_arguments(jobs=1, surface="cli")]).dataverse
-    assert not parse([*e2e_arguments(jobs=1)]).dataverse
+def test_the_cli_tier_deposits_in_a_dataverse_and_an_inveniordm_of_its_own_and_the_api_tier_does_not() -> None:
+    for flag in ("--dataverse", "--inveniordm"):
+        assert flag in e2e_arguments(jobs=1, surface="cli")
+        assert flag not in e2e_arguments(jobs=1)
+    cli, api = parse([*e2e_arguments(jobs=1, surface="cli")]), parse([*e2e_arguments(jobs=1)])
+    assert (cli.dataverse, cli.inveniordm) == (True, True)
+    assert (api.dataverse, api.inveniordm) == (False, False)
 
 
 def test_a_tier_with_no_control_plane_may_start_several_machines_for_each_test() -> None:

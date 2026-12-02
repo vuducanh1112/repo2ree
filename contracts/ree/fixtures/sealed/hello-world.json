@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:2b62439aa4176241c4288d8d9aaee7346aba9a872c92789a5f98049e8963f932",
+    "ree_digest": "sha256:847bec5e3d02896afa4f51e7a6fcc5163ad73dd4f2a379b6463516245c7da11e",
     "sealed_at": "2026-11-18T12:13:29.017411Z"
   },
   "subject": {
@@ -111,7 +111,8 @@
         "description": "A hello world.",
         "keywords": [],
         "version": "1.0.0",
-        "website": ""
+        "website": "",
+        "dois": []
       },
       "check_working_environment": {
         "check_working_environment_script_digest": "sha256:3ef559361d83a2c525505a87edfa69ec1909334ae3d381b085755d373fc8c3fb",

@@ -76,7 +76,7 @@ describe("toReePatchFromSlices", () => {
         contributors: [],
         corresponding_author_identifier: null,
         license: null,
-        doi: null,
+        dois: [],
       },
       experiment_environment: { artifact_path: "runtime.tar.gz" },
       experiments: [
