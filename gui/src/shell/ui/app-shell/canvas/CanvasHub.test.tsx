@@ -158,10 +158,10 @@ describe("CanvasHub", () => {
       { reeId: "ree-1", services: services() },
     );
 
-    await user.click(screen.getByRole("button", { name: "Build Experiment Environment" }));
+    await user.click(screen.getByRole("button", { name: "Build experiment environment" }));
     expect(onNavigate).toHaveBeenCalledWith(PAGE.BUILD_EXPERIMENT_ENVIRONMENT, expect.anything());
 
-    const nextPanel = screen.getByRole("button", { name: "SBOM" });
+    const nextPanel = screen.getByRole("button", { name: "Generate SBOM" });
     expect(nextPanel).toHaveAttribute("data-next", "true");
     expect(nextPanel).toHaveAccessibleDescription("Next step");
     expect(screen.queryByRole("button", { name: "Decompose" })).not.toBeInTheDocument();
@@ -170,11 +170,13 @@ describe("CanvasHub", () => {
     expect(screen.getAllByText("RECEIPT RECORDED").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("1/1 RECEIPTS")).toBeInTheDocument();
 
-    const buildPanel = screen.getByRole("button", { name: "Build Experiment Environment" });
+    const buildPanel = screen.getByRole("button", { name: "Build experiment environment" });
     await waitFor(() => expect(buildPanel).toHaveAttribute("data-running", "true"));
     expect(within(buildPanel).getByText("RUNNING")).toBeInTheDocument();
     expect(buildPanel).toHaveAccessibleDescription("Running");
-    expect(screen.getByRole("button", { name: "SBOM" })).not.toHaveAttribute("data-running");
+    expect(screen.getByRole("button", { name: "Generate SBOM" })).not.toHaveAttribute(
+      "data-running",
+    );
 
     const zoomIn = screen.getByTitle("Zoom in");
     const camera = container.querySelector<HTMLElement>('[style*="--world-z"]');
@@ -239,11 +241,11 @@ describe("CanvasHub", () => {
       { reeId: "ree-1", services: services() },
     );
 
-    expect(screen.getByRole("button", { name: "Build Experiment Environment" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Build experiment environment" })).toHaveAttribute(
       "data-done",
       "true",
     );
-    const sbom = screen.getByRole("button", { name: "SBOM" });
+    const sbom = screen.getByRole("button", { name: "Generate SBOM" });
     expect(sbom).not.toHaveAttribute("data-done");
     expect(sbom).toHaveAttribute("data-stale", "true");
   });

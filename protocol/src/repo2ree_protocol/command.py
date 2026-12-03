@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-from repo2ree_protocol.argv import POSITIONAL, STDIN
+from repo2ree_protocol.argv import POSITIONAL, STDIN, Positional
 from repo2ree_ree.review import ReviewLaunch
 from repo2ree_ree.signature import SignatureClaim
 
@@ -148,11 +148,15 @@ class LoadReeBundleCommand(BaseModel):
 class WriteScriptArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    path: Annotated[str, POSITIONAL, Field(description="The script's path in the REE, or its KIND[:EXPERIMENT].")]
+    path: Annotated[
+        str,
+        Positional(metavar="SCRIPT"),
+        Field(description="The script, as its KIND[:EXPERIMENT] or its path in the REE."),
+    ]
     content: Annotated[str, STDIN, Field(description="The script.")]
     expected_etag: str = Field(
         default="",
-        description="Write only if the script is still this digest (sha256:...), as `ree status` reports it.",
+        description="Write only if the script is still this digest (sha256:...), as `ree --json status` reports it.",
     )
 
 

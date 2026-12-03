@@ -26,7 +26,7 @@ test.describe("Review lifecycle", () => {
 
     await test.step("source: demanding an origin this REE never had fails", async () => {
       await expect(
-        review.getByRole("button", { name: "Reproduce Build Experiment Environment" }),
+        review.getByRole("button", { name: "Reproduce Build experiment environment" }),
       ).toBeDisabled();
       await selectReviewBasis(page, "Independent");
 
@@ -43,7 +43,7 @@ test.describe("Review lifecycle", () => {
 
     await test.step("build: the author's recipe rebuilds their experiment environment", async () => {
       await expect(
-        review.getByRole("button", { name: "Reproduce Build Experiment Environment" }),
+        review.getByRole("button", { name: "Reproduce Build experiment environment" }),
       ).toBeEnabled();
       await selectReviewBasis(page, "Strongest");
 
@@ -54,7 +54,9 @@ test.describe("Review lifecycle", () => {
     });
 
     await test.step("activation: it enters the rebuilt experiment environment", async () => {
-      await expect(review.getByRole("button", { name: "Reproduce Test Activation" })).toBeEnabled();
+      await expect(
+        review.getByRole("button", { name: "Reproduce Activate experiment environment" }),
+      ).toBeEnabled();
 
       expect(await reproduceActivation(page)).toBe("COMPLETE");
 
@@ -84,11 +86,13 @@ test.describe("Review lifecycle", () => {
       ).toBeVisible();
       await expect(
         review.getByRole("button", {
-          name: /^Open Build Experiment Environment review evidence, (identical|equivalent|different)/,
+          name: /^Open Build experiment environment review evidence, (identical|equivalent|different)/,
         }),
       ).toBeVisible();
       await expect(
-        review.getByRole("button", { name: /^Open Test Activation review evidence, complete/ }),
+        review.getByRole("button", {
+          name: /^Open Activate experiment environment review evidence, complete/,
+        }),
       ).toBeVisible();
       await expect(review.getByText(/^source verified from the REE's own artifacts/)).toBeVisible();
     });

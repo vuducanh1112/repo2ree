@@ -107,11 +107,11 @@ describe("AppShellContent", () => {
   it.each([
     [PAGE.METADATA, "Metadata"],
     [PAGE.EXPERIMENTS, "Experiments"],
-    [PAGE.OBSERVE_HARDWARE, "Hardware BOM"],
-    [PAGE.EVALUATE_REPRODUCIBILITY, "Reproducibility Readiness"],
-    [PAGE.BUILD_EXPERIMENT_ENVIRONMENT, "Build Experiment Environment"],
+    [PAGE.OBSERVE_HARDWARE, "Observe hardware"],
+    [PAGE.EVALUATE_REPRODUCIBILITY, "Evaluate reproducibility"],
+    [PAGE.BUILD_EXPERIMENT_ENVIRONMENT, "Build experiment environment"],
     [PAGE.GENERATE_SBOM, "Generate SBOM"],
-    [PAGE.ACTIVATE_EXPERIMENT_ENVIRONMENT, "Test Activation"],
+    [PAGE.ACTIVATE_EXPERIMENT_ENVIRONMENT, "Activate experiment environment"],
     [PAGE.ARCHIVE, "Deposit & Share"],
   ] as const)("renders the %s page through its container", async (page, title) => {
     renderWithShell(<AppShellContent {...contentProps(page)} />, {
@@ -132,7 +132,7 @@ describe("AppShellContent", () => {
 
     expect(
       await screen.findByText(
-        "Build Experiment Environment",
+        "Build experiment environment",
         { exact: true },
         { timeout: LAZY_PAGE_TIMEOUT_MS },
       ),

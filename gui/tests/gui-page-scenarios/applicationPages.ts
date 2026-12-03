@@ -79,7 +79,7 @@ export const applicationPageScenarios: ApplicationPageScenario[] = [
       await page.getByRole("button", { name: "Switch to review workflow" }).click();
       await expect(page.getByRole("navigation", { name: "Review workflow" })).toBeVisible();
       await page
-        .getByRole("button", { name: /^Open Build Experiment Environment review evidence/ })
+        .getByRole("button", { name: /^Open Build experiment environment review evidence/ })
         .click();
       await expect(page.getByText("RESULTS · 1/1 REPRODUCED")).toBeVisible();
       await settleVisualPage(page);
@@ -92,7 +92,7 @@ export const applicationPageScenarios: ApplicationPageScenario[] = [
     async (page) => {
       await expect(page.getByRole("region", { name: "Workspace Snapshot" })).toBeVisible();
     },
-    "Source Acquisition",
+    "Acquire source",
   ),
   workspaceScenario("metadata editor", "metadata.png", "Metadata", async (page) => {
     await expect(page.getByRole("textbox", { name: "REE Name" })).toHaveValue("climate-model-lab");
@@ -103,7 +103,7 @@ export const applicationPageScenarios: ApplicationPageScenario[] = [
   workspaceScenario(
     "reproducibility readiness",
     "evaluate-complete.png",
-    "Reproducibility Readiness",
+    "Evaluate reproducibility",
     async (page) => {
       await expect(page.getByText("Base image tag is mutable")).toBeVisible();
     },
@@ -111,10 +111,10 @@ export const applicationPageScenarios: ApplicationPageScenario[] = [
   workspaceScenario(
     "build experiment environment",
     "build-experiment-environment.png",
-    "Build Experiment Environment",
+    "Build experiment environment",
     async (page) => {
       await expect(
-        page.getByRole("heading", { name: "Build Experiment Environment" }),
+        page.getByRole("heading", { name: "Build experiment environment" }),
       ).toBeVisible();
     },
   ),
@@ -122,7 +122,9 @@ export const applicationPageScenarios: ApplicationPageScenario[] = [
     await expect(page.getByRole("heading", { name: "Generate SBOM" })).toBeVisible();
   }),
   workspaceScenario("activation", "activation.png", "Activation", async (page) => {
-    await expect(page.getByRole("heading", { name: "Test Activation" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Activate experiment environment" }),
+    ).toBeVisible();
   }),
   workspaceScenario("experiments", "experiments.png", "Experiments", async (page) => {
     await expect(page.getByRole("button", { name: "EXP-001 regional-forecast" })).toBeVisible();

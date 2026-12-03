@@ -1,4 +1,5 @@
 import { PAGE } from "@core/app-shell/pages";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import {
   activationFooterHint,
   activationRunLabel,
@@ -80,7 +81,7 @@ export function PageTestActivation({
       <GlassPageHeader
         icon={Ic.shield(24)}
         tint={ACTIVATION_PAGE_COLOR}
-        title="Test Activation"
+        title={STEP_NAMES.activate_experiment_environment}
         subtitle="Run the activation alone: it enters the experiment environment and hands over, as it does for every experiment."
         badges={
           <>
@@ -117,7 +118,7 @@ export function PageTestActivation({
             icon={Ic.shield(19)}
             tint={ACTIVATION_PAGE_COLOR}
             title="What Runs"
-            subtitle="The activate experiment environment script, written on the Build Experiment Environment page, around a command that does nothing. Experiments run only while this activation's evidence is current."
+            subtitle={`The activate experiment environment script, written on the ${STEP_NAMES.build_experiment_environment} page, around a command that does nothing. Experiments run only while this activation's evidence is current.`}
           />
           <div className={styles.section}>
             {command && <code className={styles.command}>{command}</code>}

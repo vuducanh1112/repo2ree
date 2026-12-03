@@ -40,7 +40,7 @@ test.describe("Instant Docker authoring", () => {
     });
 
     await test.step("inference proposes a docker build", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       const { message, graph } = await generateScript(page);
       expect(message).toMatch(/Loaded a generated build script/);
       expect(graph).toContain("single-project-root-dockerfile-v1");

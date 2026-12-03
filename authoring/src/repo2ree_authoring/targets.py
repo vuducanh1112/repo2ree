@@ -31,4 +31,8 @@ def resolve_target(selector: ScriptTargetSelectorArg) -> ScriptTarget:
     return ScriptTarget(kind=kind, path=path)
 
 
-__all__ = ["resolve_target"]
+def spelled(target: ScriptTarget) -> str:
+    return f"{target.kind}:{target.experiment_name}" if target.experiment_name else target.kind
+
+
+__all__ = ["resolve_target", "spelled"]

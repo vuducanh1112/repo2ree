@@ -1,6 +1,6 @@
 import { type AppShellPage, PAGE } from "@core/app-shell/pages";
 import { activeNode, CANVAS_NODES, isNodeStale } from "@core/canvas/canvasNodes";
-import type { ReviewStepKey } from "@core/generated/vocabulary";
+import { type ReviewStepKey, STEP_NAMES } from "@core/generated/vocabulary";
 import { useWorkspaceNavigationGuard } from "@shell/state/ree-editor/workspace-sync/useWorkspaceNavigationGuard";
 import { useCallback, useMemo, useState } from "react";
 import { WorkspaceLoadErrorView, WorkspaceLoadingView } from "../errors/WorkspaceLoadView";
@@ -29,7 +29,7 @@ interface AppShellViewProps {
 }
 
 const WINDOW_TITLE: Partial<Record<AppShellPage, string>> = {
-  [PAGE.ACQUIRE_SOURCE]: "Source Acquisition",
+  [PAGE.ACQUIRE_SOURCE]: STEP_NAMES[PAGE.ACQUIRE_SOURCE],
 };
 
 const drawerTitle = (page: AppShellPage) => WINDOW_TITLE[page];

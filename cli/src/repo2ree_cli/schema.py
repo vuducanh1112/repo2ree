@@ -70,7 +70,6 @@ def describe(
             {
                 "key": step.key,
                 "order": step.order,
-                "label": step.label,
                 "requires": step.requires,
                 "commands": step.commands,
             }

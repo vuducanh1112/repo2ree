@@ -60,10 +60,10 @@ def test_status_tells_a_person_what_to_run_next(root: Path) -> None:
 
     assert result.exit_code == 0, result.output
     assert result.stdout.startswith("demo (draft, revision sha256:")
-    assert "→  1 Source Acquisition" in result.stdout
-    assert "(needs Build Experiment Environment)" in result.stdout
+    assert "→  1 Acquire source" in result.stdout
+    assert "(needs Build experiment environment)" in result.stdout
     assert result.stdout.rstrip().endswith(
-        "next: Source Acquisition: ree acquire-source --archive PATH, or ree acquire-source --origin-url URL"
+        "next: Acquire source: ree acquire-source --archive PATH, or ree acquire-source --origin-url URL"
     )
 
 
@@ -110,7 +110,7 @@ def test_a_refused_command_tells_a_person_what_to_run_next(root: Path) -> None:
     result = ree(root, "evaluate-reproducibility")
 
     assert result.exit_code == REFUSED
-    assert "next: Source Acquisition: ree acquire-source" in result.stderr
+    assert "next: Acquire source: ree acquire-source" in result.stderr
 
 
 def test_define_changes_the_fields_it_is_given_and_keeps_the_rest(root: Path) -> None:
@@ -126,6 +126,26 @@ def test_define_changes_the_fields_it_is_given_and_keeps_the_rest(root: Path) ->
         "A hello world.",
         ["hello", "world"],
     )
+
+
+def test_a_script_is_named_by_its_kind_or_its_path_and_a_wrong_name_is_told_what_is_right(root: Path) -> None:
+    declared = ree(root, "patch-ree-definition", "--experiment", "fig")
+    assert "declared experiment_run:fig at ree-scripts/experiments/fig.sh" in declared.stderr
+
+    for name in ("experiment_run:fig", "ree-scripts/experiments/fig.sh"):
+        assert ree(root, "write-script", name, input="echo hi\n").exit_code == 0, name
+
+    partial = ree(root, "write-script", "experiments/fig.sh", input="echo hi\n")
+    assert partial.exit_code == REFUSED
+    assert "experiment_verify:fig (ree-scripts/experiments/fig.verify.sh)" in partial.stderr
+
+    mistyped = ree(root, "write-script", "build_env", input="echo hi\n")
+    assert mistyped.exit_code == REFUSED
+    assert "'build_env' is no script kind; one of build_experiment_environment" in mistyped.stderr
+
+    unnamed = ree(root, "write-script", "experiment_run", input="echo hi\n")
+    assert unnamed.exit_code == REFUSED
+    assert "experiment_run names an experiment: experiment_run:EXPERIMENT" in unnamed.stderr
 
 
 def test_define_declares_an_experiment_with_its_scripts_and_removes_them_with_it(root: Path) -> None:

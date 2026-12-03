@@ -161,7 +161,7 @@ def test_an_option_takes_its_value_after_an_equals_sign_too() -> None:
         (["acquire-source", "--mode"], None, "requires an argument"),
         (["review", "acquire-source", "--basis", "nope"], None, "'nope' is not one of"),
         (["suggest-scripts", "--target", "nope"], None, "no script kind"),
-        (["suggest-scripts", "--target", "experiment_run"], None, "requires an experiment_name"),
+        (["suggest-scripts", "--target", "experiment_run"], None, "names an experiment: experiment_run:EXPERIMENT"),
     ],
 )
 def test_words_that_spell_no_command_say_why(argv: list[str], stdin: bytes | None, problem: str) -> None:

@@ -3,7 +3,11 @@ from __future__ import annotations
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, replace_definition, revision_of
 from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
-from repo2ree_core.operations.handlers.author.definition_authoring import is_script_of, rehydrate_after_file_mutation
+from repo2ree_core.operations.handlers.author.definition_authoring import (
+    is_script_of,
+    named_scripts,
+    rehydrate_after_file_mutation,
+)
 from repo2ree_core.operations.handlers.author.file_concurrency import check_expected_etag
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
@@ -27,15 +31,17 @@ def handle_write_script(
     except ValueError as exc:
         log("system", "error", f"invalid path: {exc}")
         return ActionResult.failed("validation", f"invalid path: {exc}")
-    if not is_overlay_path(args.path):
-        log("system", "error", f"not one of the REE's scripts: {args.path}")
-        return ActionResult.failed("validation", f"{args.path} is not one of the REE's scripts")
-
     store = ReeDirectory(layout)
     if not store.manifest_exists():
         return ActionResult.failed("precondition", "no REE here: run `ree initialize-ree` first")
     try:
         ree = load_ree(layout, store)
+        if not is_overlay_path(args.path):
+            log("system", "error", f"not one of the REE's scripts: {args.path}")
+            return ActionResult.failed(
+                "validation",
+                f"{args.path} is not one of the REE's scripts; they are {named_scripts(ree.subject.definition)}",
+            )
         if ree.seal is not None:
             raise ReePreconditionError("a sealed REE cannot edit authored files")
         if not is_script_of(ree.subject.definition, args.path):

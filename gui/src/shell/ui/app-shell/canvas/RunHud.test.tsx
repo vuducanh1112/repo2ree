@@ -67,7 +67,7 @@ describe("RunHud", () => {
     });
 
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "Build Experiment Environment" })).toHaveAttribute(
+      expect(screen.getByRole("tab", { name: "Build experiment environment" })).toHaveAttribute(
         "aria-selected",
         "true",
       ),

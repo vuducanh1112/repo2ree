@@ -81,7 +81,7 @@ ${command}${capture}${replay}
 }
 
 export async function saveActivateScript(page: Page, script: string) {
-  await openPort(page, "Build Experiment Environment");
+  await openPort(page, "Build experiment environment");
   await page.getByLabel("Activate experiment environment script").fill(script);
   const saved = waitForFileWrite(page);
   await main(page).getByRole("button", { name: "Save activate script" }).click();
@@ -208,10 +208,12 @@ export async function provisionWorkbench(page: Page) {
     watch: NETWORK_RUN,
     succeed: true,
   });
-  await expect(nav(page).getByRole("button", { name: "Source", exact: true })).toBeVisible();
-  await openPort(page, "Source");
   await expect(
-    page.getByRole("region", { name: "Source Acquisition" }).getByText("Source Acquisition", {
+    nav(page).getByRole("button", { name: "Acquire source", exact: true }),
+  ).toBeVisible();
+  await openPort(page, "Acquire source");
+  await expect(
+    page.getByRole("region", { name: "Acquire source" }).getByText("Acquire source", {
       exact: true,
     }),
   ).toBeVisible();
@@ -230,7 +232,9 @@ export async function provisionFromBundle(page: Page, bundlePath: string) {
   } finally {
     runs.stop();
   }
-  await expect(nav(page).getByRole("button", { name: "Source", exact: true })).toBeVisible();
+  await expect(
+    nav(page).getByRole("button", { name: "Acquire source", exact: true }),
+  ).toBeVisible();
   await stepShot(page, "provision-from-bundle", "after");
 }
 
@@ -245,7 +249,7 @@ export async function uploadSource(page: Page, archivePath: string) {
   });
 
   const clearSource = page
-    .getByRole("region", { name: "Source Acquisition" })
+    .getByRole("region", { name: "Acquire source" })
     .getByRole("button", { name: /Clear source/i });
   await expect(clearSource).toBeVisible();
   await stepShot(page, "upload-source", "after");
@@ -257,7 +261,7 @@ export async function downloadSource(
   origin: { url: string; sourceType?: "git" | "tarball" | "zip"; revision?: string },
 ) {
   await stepShot(page, "download-source", "before");
-  const region = page.getByRole("region", { name: "Source Acquisition" });
+  const region = page.getByRole("region", { name: "Acquire source" });
   await region.getByRole("button", { name: "Use origin URL", exact: true }).click();
   await page.getByPlaceholder("https://github.com/org/repo").fill(origin.url);
   await region.getByRole("combobox").selectOption(origin.sourceType ?? "git");
@@ -290,9 +294,9 @@ export async function provideMetadata(
 
 export async function runEvaluate(page: Page) {
   await stepShot(page, "run-evaluate", "before");
-  await openPort(page, "Reproducibility Readiness");
+  await openPort(page, "Evaluate reproducibility");
   await expect(
-    main(page).getByRole("heading", { name: "Reproducibility Readiness", exact: true }),
+    main(page).getByRole("heading", { name: "Evaluate reproducibility", exact: true }),
   ).toBeVisible();
   await runToEnd(
     page,
@@ -345,9 +349,9 @@ export async function runBuild(
   producedExperimentEnvironmentPath: string,
   { rebuild = false, succeed = false }: { rebuild?: boolean; succeed?: boolean } = {},
 ) {
-  await openPort(page, "Build Experiment Environment");
+  await openPort(page, "Build experiment environment");
   await expect(
-    main(page).getByRole("heading", { name: "Build Experiment Environment", exact: true }),
+    main(page).getByRole("heading", { name: "Build experiment environment", exact: true }),
   ).toBeVisible();
   await page
     .getByLabel("Build experiment environment script")
@@ -406,9 +410,9 @@ async function declareExperimentEnvironmentArtifact(
 
 export async function provideHbom(page: Page, cpuModel: string) {
   await stepShot(page, "provide-hbom", "before");
-  await openPort(page, "Hardware");
+  await openPort(page, "Observe hardware");
   await expect(
-    main(page).getByRole("heading", { name: "Hardware BOM", exact: true }),
+    main(page).getByRole("heading", { name: "Observe hardware", exact: true }),
   ).toBeVisible();
   await main(page).locator("button").filter({ hasText: "Add CPU" }).first().click();
   const deviceModel = main(page).getByPlaceholder("Intel Core i9-14900K").first();
@@ -421,7 +425,7 @@ export const SBOM_ARTIFACT_PATH = "artifacts/sbom.json";
 
 export async function generateSbom(page: Page) {
   await stepShot(page, "generate-sbom", "before");
-  await openPort(page, "SBOM");
+  await openPort(page, "Generate SBOM");
   const content = main(page);
   await expect(content.getByRole("button", { name: /^Generate$/ })).toBeVisible();
   await runToEnd(page, () => content.getByRole("button", { name: /^Generate$/ }).click(), {
@@ -436,7 +440,7 @@ export async function generateSbom(page: Page) {
 
 export async function crossCheckSbom(page: Page) {
   await stepShot(page, "cross-check-sbom", "before");
-  await openPort(page, "SBOM");
+  await openPort(page, "Generate SBOM");
   const content = main(page);
   await expect(content.getByRole("button", { name: /^Cross-check$/ })).toBeEnabled({
     timeout: 20000,
@@ -452,7 +456,7 @@ export async function crossCheckSbom(page: Page) {
 
 export async function activateExperimentEnvironment(page: Page) {
   await stepShot(page, "activate-experiment-environment", "before");
-  await openPort(page, "Activation");
+  await openPort(page, "Activate experiment environment");
   await expect(main(page).getByText("What Runs", { exact: true })).toBeVisible();
   await expect(main(page).getByText(/activate_experiment_environment\.sh true/)).toBeVisible();
   await runToEnd(page, () =>
@@ -537,7 +541,7 @@ export async function openReviewConsole(page: Page) {
   await stepShot(page, "open-review-console", "before");
   const console = reviewConsole(page);
   await console.getByRole("button", { name: "Switch to review workflow" }).click();
-  await expect(console.getByRole("button", { name: "Reproduce Source" })).toBeVisible();
+  await expect(console.getByRole("button", { name: "Reproduce Acquire source" })).toBeVisible();
   await console.getByRole("button", { name: /^Open Source review evidence/ }).click();
   await expect(page.getByRole("region", { name: "Review evidence" })).toBeVisible();
   await stepShot(page, "open-review-console", "after");
@@ -556,11 +560,11 @@ export async function reproduceSource(page: Page) {
 }
 
 export async function reproduceBuild(page: Page) {
-  return reproduceReviewStep(page, "Build Experiment Environment", { watch: quiet() });
+  return reproduceReviewStep(page, "Build experiment environment", { watch: quiet() });
 }
 
 export async function reproduceActivation(page: Page) {
-  return reproduceReviewStep(page, "Test Activation");
+  return reproduceReviewStep(page, "Activate experiment environment");
 }
 
 export async function reproduceExperiment(page: Page, experimentName: string): Promise<string> {
@@ -605,12 +609,12 @@ async function reproduceReviewStep(page: Page, label: string, options: SettleOpt
 }
 
 function sealPanel(page: Page) {
-  return page.getByRole("region", { name: "Seal" });
+  return page.getByRole("region", { name: "Seal REE" });
 }
 
 export async function sealRee(page: Page) {
   await stepShot(page, "seal-ree", "before");
-  await openPort(page, "Seal");
+  await openPort(page, "Seal REE");
   const sealButton = sealPanel(page)
     .getByRole("button", { name: /Seal (REE|anyway)/ })
     .first();
@@ -672,7 +676,7 @@ export async function cleanupWorkbench(page: Page) {
     return;
   }
 
-  const sealNav = nav(page).getByRole("button", { name: "Seal", exact: true });
+  const sealNav = nav(page).getByRole("button", { name: "Seal REE", exact: true });
   if (!(await sealNav.isEnabled().catch(() => false))) {
     return;
   }

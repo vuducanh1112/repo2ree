@@ -1,5 +1,5 @@
 import { PAGE } from "@core/app-shell/pages";
-import type { ReviewStepKey } from "@core/generated/vocabulary";
+import { type ReviewStepKey, STEP_NAMES } from "@core/generated/vocabulary";
 import { REE_STEPS } from "@core/ree-steps/stepCatalog";
 import type { ReviewBasisRequest } from "@core/reviews/Review";
 import { REVIEW_STEPS } from "@core/reviews/reviewDag";
@@ -16,15 +16,15 @@ function presentation(key: ReviewStepKey) {
   const shared = SHARED_STEP_META[key];
   if (shared) {
     return {
-      label: shared.label,
+      label: STEP_NAMES[key],
       color: stageTone(shared.key),
       icon: stepIcon(shared.iconKey)(14),
     };
   }
   if (key === "acquire_source") {
-    return { label: "Source", color: stageTone(PAGE.ACQUIRE_SOURCE), icon: Ic.globe(14) };
+    return { label: STEP_NAMES[key], color: stageTone(PAGE.ACQUIRE_SOURCE), icon: Ic.globe(14) };
   }
-  return { label: "Experiments", color: stageTone(PAGE.EXPERIMENTS), icon: Ic.terminal(14) };
+  return { label: STEP_NAMES[key], color: stageTone(PAGE.EXPERIMENTS), icon: Ic.terminal(14) };
 }
 
 const STEP_SUBJECT: Record<ReviewStepKey, string> = {

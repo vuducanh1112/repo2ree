@@ -110,9 +110,9 @@ test.describe("REE pipeline", () => {
     });
 
     await test.step("generate a build script from the repository", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       await expect(
-        main(page).getByRole("heading", { name: "Build Experiment Environment", exact: true }),
+        main(page).getByRole("heading", { name: "Build experiment environment", exact: true }),
       ).toBeVisible();
       const { message, graph } = await generateScript(page);
       expect(message).toMatch(/Loaded a generated build script/);
@@ -140,7 +140,7 @@ test.describe("REE pipeline", () => {
         EXPERIMENT_ENVIRONMENT_PATH,
       );
 
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       await expect(main(page).getByRole("button", { name: /Re-build/ })).toBeVisible();
       await narrate(
         page,
@@ -171,7 +171,7 @@ test.describe("REE pipeline", () => {
     });
 
     await test.step("generate the activate experiment environment script from the built image", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       const { graph, script } = await generateScript(page, /Generate from experiment environment/);
       expect(graph).toContain("activate-experiment-environment-inference");
       expect(script).toMatch(/docker load --input/);

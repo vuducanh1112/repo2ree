@@ -10,12 +10,12 @@ describe("GlassPageHeader", () => {
     render(
       <GlassPageHeader
         icon={<svg aria-hidden />}
-        title="Build Experiment Environment"
+        title="Build experiment environment"
         subtitle="Build it."
       />,
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: "Build Experiment Environment" }),
+      screen.getByRole("heading", { level: 1, name: "Build experiment environment" }),
     ).toBeInTheDocument();
   });
 
@@ -24,7 +24,7 @@ describe("GlassPageHeader", () => {
       <GlassPageHeader
         icon={<svg aria-hidden />}
         tint="var(--stage-build_experiment_environment-line)"
-        title="Build Experiment Environment"
+        title="Build experiment environment"
         subtitle="Build it."
       />,
     );

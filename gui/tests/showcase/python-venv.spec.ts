@@ -54,9 +54,9 @@ test.describe("REE pip pipeline", () => {
     });
 
     await test.step("generate a build script from the repository", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       await expect(
-        main(page).getByRole("heading", { name: "Build Experiment Environment", exact: true }),
+        main(page).getByRole("heading", { name: "Build experiment environment", exact: true }),
       ).toBeVisible();
 
       const { message, graph } = await generateScript(page);
@@ -81,7 +81,7 @@ test.describe("REE pip pipeline", () => {
     });
 
     await test.step("generate the activate experiment environment script from the packed venv", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       const { graph, script } = await generateScript(page, /Generate from experiment environment/);
       expect(graph).toContain("activate-experiment-environment-inference");
       expect(script).toMatch(/tar -xzf/);

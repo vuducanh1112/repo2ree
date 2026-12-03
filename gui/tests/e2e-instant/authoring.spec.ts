@@ -36,7 +36,7 @@ test.describe("Instant authoring", () => {
     });
 
     await test.step("inference proposes a venv build", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       const { message, graph } = await generateScript(page);
       expect(message).toMatch(/Loaded a generated build script/);
       expect(graph).toContain("root-pip-requirements-v1");

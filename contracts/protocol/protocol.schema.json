@@ -7798,10 +7798,6 @@
           "title": "Order",
           "type": "integer"
         },
-        "label": {
-          "title": "Label",
-          "type": "string"
-        },
         "requires": {
           "items": {
             "enum": [
@@ -7842,7 +7838,6 @@
       "required": [
         "key",
         "order",
-        "label",
         "status"
       ],
       "title": "ReeStepState",
@@ -11376,7 +11371,7 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "description": "The script's path in the REE, or its KIND[:EXPERIMENT].",
+          "description": "The script, as its KIND[:EXPERIMENT] or its path in the REE.",
           "title": "Path",
           "type": "string"
         },
@@ -11387,7 +11382,7 @@
         },
         "expected_etag": {
           "default": "",
-          "description": "Write only if the script is still this digest (sha256:...), as `ree status` reports it.",
+          "description": "Write only if the script is still this digest (sha256:...), as `ree --json status` reports it.",
           "title": "Expected Etag",
           "type": "string"
         }

@@ -20,6 +20,7 @@ from repo2ree_protocol.argv import (
     is_target,
     item_of,
     marked,
+    metavar_of,
     option_name,
 )
 from repo2ree_protocol.command import ScriptTargetSelectorArg, TargetKind
@@ -38,6 +39,8 @@ class TargetType(click.ParamType):
         kind, colon, experiment = str(value).partition(":")
         if kind not in KINDS:
             self.fail(f"{kind!r} is no script kind; one of {', '.join(KINDS)}", param, ctx)
+        if kind in EXPERIMENT_KINDS and not experiment:
+            self.fail(f"{kind} names an experiment: {kind}:EXPERIMENT", param, ctx)
         try:
             return ScriptTargetSelectorArg.model_validate(
                 {"kind": kind, "experiment_name": experiment if colon else None}
@@ -101,7 +104,11 @@ class Spelling:
             if marked(info, Verb) or marked(info, Stdin):
                 continue
             if marked(info, Positional):
-                arguments.append(click.Argument([name], type=_type(info.annotation), required=info.is_required()))
+                arguments.append(
+                    click.Argument(
+                        [name], type=_type(info.annotation), required=info.is_required(), metavar=metavar_of(info)
+                    )
+                )
             elif is_model(info.annotation):
                 nested = cast(type[BaseModel], info.annotation).model_fields
                 options += [

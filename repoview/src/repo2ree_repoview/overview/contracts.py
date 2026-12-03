@@ -141,7 +141,6 @@ class CliCommand(Document):
 class CliStep(Document):
     key: str
     order: int
-    label: str
     requires: tuple[str, ...] = ()
     commands: tuple[str, ...] = ()
 

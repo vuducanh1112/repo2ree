@@ -112,7 +112,7 @@ describe("useStepPageController", () => {
 
     expect(result.current?.params).toEqual({ strict: false });
     expect(result.current?.missing).toEqual([
-      { field: "sourceAvailable", label: "Source Acquisition" },
+      { field: "sourceAvailable", label: "Acquire source" },
     ]);
 
     act(() => result.current?.setParam("strict", true));

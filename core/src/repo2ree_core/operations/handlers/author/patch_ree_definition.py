@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from repo2ree_authoring.targets import spelled
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, replace_definition, revision_of
 from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
@@ -7,6 +8,7 @@ from repo2ree_core.operations.handlers.author.definition_authoring import (
     ExperimentScripts,
     experiment_scripts,
     patched_definition,
+    scripts_of,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
@@ -71,8 +73,9 @@ def handle_patch_ree_definition(
         return failed_from_exception(exc, f"failed to apply definition patch: {exc}")
     for source, target in scripts.moved.items():
         log("system", "info", f"moved {source} to {target} with its experiment")
+    names = {target.path: spelled(target) for target in scripts_of(definition)}
     for path in scripts.seeded:
-        log("system", "info", f"declared {path}, as its default")
+        log("system", "info", f"declared {names.get(path, path)} at {path}, from its default template")
     for path in scripts.removed:
         log("system", "info", f"removed {path} with its experiment")
     return ActionResult(

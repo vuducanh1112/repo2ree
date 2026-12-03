@@ -1,4 +1,4 @@
-import type { ReviewStepKey } from "@core/generated/vocabulary";
+import { type ReviewStepKey, STEP_NAMES } from "@core/generated/vocabulary";
 
 export type ReviewStepStatus =
   | "unavailable"
@@ -21,18 +21,22 @@ interface ReviewStepDefinition {
 }
 
 export const REVIEW_STEPS: readonly ReviewStepDefinition[] = [
-  { key: "acquire_source", label: "Source", dependencies: [] },
+  { key: "acquire_source", label: STEP_NAMES.acquire_source, dependencies: [] },
   {
     key: "build_experiment_environment",
-    label: "Build Experiment Environment",
+    label: STEP_NAMES.build_experiment_environment,
     dependencies: ["acquire_source"],
   },
   {
     key: "activate_experiment_environment",
-    label: "Activation",
+    label: STEP_NAMES.activate_experiment_environment,
     dependencies: ["build_experiment_environment"],
   },
-  { key: "experiments", label: "Experiments", dependencies: ["activate_experiment_environment"] },
+  {
+    key: "experiments",
+    label: STEP_NAMES.experiments,
+    dependencies: ["activate_experiment_environment"],
+  },
 ];
 
 export function reviewStep(key: ReviewStepKey): ReviewStepDefinition {

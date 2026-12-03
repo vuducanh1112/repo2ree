@@ -1,4 +1,5 @@
 import { PAGE } from "@core/app-shell/pages";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import {
   buildFooterHint,
   buildRunStatusLabel,
@@ -180,7 +181,7 @@ export function PageBuildExperimentEnvironment({
       <GlassPageHeader
         icon={Ic.cpu(24)}
         tint={BUILD_PAGE_COLOR}
-        title="Build Experiment Environment"
+        title={STEP_NAMES.build_experiment_environment}
         subtitle="Declare where the build writes its experiment environment, author the build recipe, then run it to give experiments a reusable run target."
         badges={
           <>

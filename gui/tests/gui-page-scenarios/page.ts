@@ -17,7 +17,7 @@ export async function openVisualWorkspace(page: Page): Promise<void> {
   await expect(
     page
       .getByRole("navigation", { name: "Workspace pages" })
-      .getByRole("button", { name: "Source", exact: true }),
+      .getByRole("button", { name: "Acquire source", exact: true }),
   ).toBeVisible();
   await settleVisualPage(page);
 }

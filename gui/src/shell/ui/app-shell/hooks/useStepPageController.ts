@@ -1,5 +1,6 @@
 import { type AppShellPage, appShellPageForField, PAGE } from "@core/app-shell/pages";
 import { EVIDENCE_STEP_BY_PAGE } from "@core/app-shell/processSteps";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import { auditReceiptRunId, isAuditCurrent } from "@core/ree/StepEvidence";
 import type { ReeEditorViewModel } from "@core/ree-editor/reeEditorViewModel";
 import { defaultParamsForReeStep, REE_STEPS } from "@core/ree-steps/stepCatalog";
@@ -59,7 +60,7 @@ export function useStepPageController({
         field:
           navigationFieldByStep[required as keyof typeof navigationFieldByStep] ??
           ("name" as const),
-        label: authoringSteps.find((candidate) => candidate.key === required)?.label ?? required,
+        label: STEP_NAMES[required],
       }));
   }, [step, ree]);
 

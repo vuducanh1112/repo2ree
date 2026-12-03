@@ -6,7 +6,13 @@ from typing import Any, get_args
 
 from repo2ree_core.analysis.hbom.requirements import describe_check
 from repo2ree_protocol.audit import ReeAudit, StepAudit
-from repo2ree_protocol.catalog import ReeStepKey, ReeSteps, ReservedScriptTemplates, ScriptTemplateCatalog
+from repo2ree_protocol.catalog import (
+    ReeStepKey,
+    ReeSteps,
+    ReservedScriptTemplates,
+    ScriptTemplateCatalog,
+    step_name,
+)
 from repo2ree_protocol.document import ReeStatusReport, WorkbenchReeDocument
 from repo2ree_protocol.history import OperationHistory
 from repo2ree_protocol.inference import InferenceReport, TargetInferenceResult
@@ -61,7 +67,7 @@ def next_hint(steps: ReeSteps) -> str | None:
     following = next((step for step in steps.steps if step.key == steps.next), None)
     if following is None:
         return None
-    return f"next: {following.label}: {HINTS[following.key]}"
+    return f"next: {step_name(following.key)}: {HINTS[following.key]}"
 
 
 def _closing(report: ReeStatusReport) -> str:
@@ -73,7 +79,6 @@ def _closing(report: ReeStatusReport) -> str:
 
 
 def status(report: ReeStatusReport) -> str:
-    labels = {step.key: step.label for step in report.steps.steps}
     done = {step.key for step in report.steps.steps if step.status == "complete"}
     evidence = _step_evidence(report.audit)
     lines = [f"{report.name} ({report.status}, revision {report.revision})"]
@@ -82,12 +87,12 @@ def status(report: ReeStatusReport) -> str:
     lines.append("")
     for step in report.steps.steps:
         mark = "→" if step.key == report.steps.next else _MARKS[step.status]
-        line = f"{mark} {step.order:>2} {step.label}"
+        line = f"{mark} {step.order:>2} {step_name(step.key)}"
         audit = evidence.get(step.key)
         if audit is not None and audit.evidence == "stale":
             line += f"  STALE: {'; '.join(audit.reasons)}"
         if step.status == "blocked":
-            line += f"  (needs {', '.join(labels[key] for key in step.requires if key not in done)})"
+            line += f"  (needs {', '.join(step_name(key) for key in step.requires if key not in done)})"
         lines.append(line)
     lines += [f"     experiment {item.name}: {_evidence_word(item.run)}" for item in report.audit.experiments]
     if report.drift:

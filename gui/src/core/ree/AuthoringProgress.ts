@@ -13,7 +13,6 @@ export type AuthoringStepStatus = "complete" | "ready" | "blocked";
 export interface AuthoringStep {
   key: AuthoringStepKey;
   order: number;
-  label: string;
   requires: readonly AuthoringStepKey[];
   status: AuthoringStepStatus;
 }
@@ -46,7 +45,6 @@ export function mapRawAuthoringProgress(raw: unknown): AuthoringProgress {
       {
         key: step.key,
         order: Number(step.order ?? 0),
-        label: String(step.label ?? step.key),
         requires: Array.isArray(step.requires) ? step.requires.filter(isStepKey) : [],
         status: STATUSES.includes(step.status as AuthoringStepStatus)
           ? (step.status as AuthoringStepStatus)

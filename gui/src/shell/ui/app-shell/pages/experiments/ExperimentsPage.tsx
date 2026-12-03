@@ -1,3 +1,4 @@
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import {
   addExperiment as coreAddExperiment,
   removeExperiment as coreRemoveExperiment,
@@ -153,7 +154,7 @@ export function PageExperiments({
     <GlassPageShell variant="docked">
       <GlassPageHeader
         icon={Ic.terminal(24)}
-        title="Experiments"
+        title={STEP_NAMES.experiments}
         subtitle="Reproducibility verification commands recorded in the REE."
         badges={headerBadges}
         right={

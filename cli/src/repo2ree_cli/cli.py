@@ -54,6 +54,7 @@ from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
 from repo2ree_core.persistence.run_lock import running_run, wait_until_free
 from repo2ree_protocol.build import current_build
+from repo2ree_protocol.catalog import step_name
 from repo2ree_protocol.command import (
     AcquireSourceCommand,
     Command,
@@ -581,16 +582,19 @@ def _staged(layout: ReeLayout, archive: Path) -> dict[str, str]:
 
 
 def _script_path(word: str) -> str:
-    try:
-        return resolve_target(TARGET.convert(word, None, None)).path
-    except click.BadParameter:
+    if "/" in word:
         return word
+    return resolve_target(TARGET.convert(word, None, None)).path
 
 
 def _on_script(
     invocation: Invocation, words: tuple[str, ...], command: type[BaseModel], spelling: Spelling, params: Params
 ) -> None:
-    _run_verb(invocation, words, command, spelling, {**params, "path": _script_path(params["path"])})
+    try:
+        path = _script_path(params["path"])
+    except click.BadParameter as exc:
+        refuse(invocation, " ".join(words), "validation", exc.message)
+    _run_verb(invocation, words, command, spelling, {**params, "path": path})
 
 
 def _define(
@@ -778,7 +782,7 @@ def _sealing_confirmed(invocation: Invocation, layout: ReeLayout) -> bool:
     if invocation.machine or not _at_terminal():
         return True
     steps = get_ree_steps(layout).steps
-    open_steps = [step.label for step in steps if step.key != "seal_ree" and step.status != "complete"]
+    open_steps = [step_name(step.key) for step in steps if step.key != "seal_ree" and step.status != "complete"]
     if open_steps:
         click.echo(f"Not complete: {', '.join(open_steps)}.", err=True)
     return click.confirm("Sealing freezes this REE: it takes no edit after it. Seal it?", err=True)
@@ -882,7 +886,11 @@ _EXTRA: dict[type[BaseModel], list[click.Parameter]] = {
     ],
 }
 _MORE: dict[type[BaseModel], str] = {
-    WriteScriptCommand: "The script is read on stdin: `ree write-script build_experiment_environment < build.sh`.",
+    WriteScriptCommand: (
+        "SCRIPT is the script's KIND, or KIND:EXPERIMENT for an experiment's run or verify script, or its path in "
+        "the REE. The script is read on stdin: `ree write-script build_experiment_environment < build.sh`, "
+        "`ree write-script experiment_run:hello < run.sh`, `ree write-script experiment_verify:hello < verify.sh`."
+    ),
     PatchReeDefinitionCommand: (
         "Give the options for the common fields, or pipe a JSON patch of the definition's top-level fields on stdin."
     ),

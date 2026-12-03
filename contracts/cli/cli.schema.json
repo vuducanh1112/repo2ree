@@ -28,7 +28,6 @@
     {
       "key": "acquire_source",
       "order": 1,
-      "label": "Source Acquisition",
       "requires": [],
       "commands": [
         "acquire-source"
@@ -37,7 +36,6 @@
     {
       "key": "metadata",
       "order": 2,
-      "label": "Provide Metadata",
       "requires": [],
       "commands": [
         "patch-ree-definition"
@@ -46,7 +44,6 @@
     {
       "key": "observe_hardware",
       "order": 3,
-      "label": "Hardware BOM",
       "requires": [],
       "commands": [
         "observe-hardware",
@@ -56,7 +53,6 @@
     {
       "key": "check_working_environment",
       "order": 4,
-      "label": "Check Working Environment",
       "requires": [],
       "commands": [
         "write-script",
@@ -67,7 +63,6 @@
     {
       "key": "evaluate_reproducibility",
       "order": 5,
-      "label": "Reproducibility Readiness",
       "requires": [
         "acquire_source"
       ],
@@ -78,7 +73,6 @@
     {
       "key": "build_experiment_environment",
       "order": 6,
-      "label": "Build Experiment Environment",
       "requires": [
         "acquire_source"
       ],
@@ -91,7 +85,6 @@
     {
       "key": "generate_sbom",
       "order": 7,
-      "label": "Generate SBOM",
       "requires": [
         "build_experiment_environment"
       ],
@@ -102,7 +95,6 @@
     {
       "key": "cross_check_sbom",
       "order": 8,
-      "label": "Cross-check SBOM",
       "requires": [
         "generate_sbom",
         "evaluate_reproducibility"
@@ -114,7 +106,6 @@
     {
       "key": "activate_experiment_environment",
       "order": 9,
-      "label": "Test Activation",
       "requires": [
         "build_experiment_environment"
       ],
@@ -125,7 +116,6 @@
     {
       "key": "experiments",
       "order": 10,
-      "label": "Experiments",
       "requires": [
         "activate_experiment_environment"
       ],
@@ -139,7 +129,6 @@
     {
       "key": "seal_ree",
       "order": 11,
-      "label": "Seal",
       "requires": [],
       "commands": [
         "seal-ree"
@@ -1643,7 +1632,7 @@
         "write-script"
       ],
       "summary": "Write one of the REE's scripts from stdin",
-      "help": "Write one of the REE's scripts from stdin.\n\nThe script is read on stdin: `ree write-script build_experiment_environment < build.sh`.",
+      "help": "Write one of the REE's scripts from stdin.\n\nSCRIPT is the script's KIND, or KIND:EXPERIMENT for an experiment's run or verify script, or its path in the REE. The script is read on stdin: `ree write-script build_experiment_environment < build.sh`, `ree write-script experiment_run:hello < run.sh`, `ree write-script experiment_verify:hello < verify.sh`.",
       "runs": true,
       "operations": [
         "write_script"
@@ -1654,7 +1643,7 @@
           "kind": "option",
           "required": false,
           "multiple": false,
-          "help": "Write only if the script is still this digest (sha256:...), as `ree status` reports it.",
+          "help": "Write only if the script is still this digest (sha256:...), as `ree --json status` reports it.",
           "type": "text"
         },
         {
@@ -8367,10 +8356,6 @@
           "title": "Order",
           "type": "integer"
         },
-        "label": {
-          "title": "Label",
-          "type": "string"
-        },
         "requires": {
           "items": {
             "enum": [
@@ -8411,7 +8396,6 @@
       "required": [
         "key",
         "order",
-        "label",
         "status"
       ],
       "title": "ReeStepState",

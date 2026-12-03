@@ -4,9 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from repo2ree_authoring.targets import resolve_target, spelled
 from repo2ree_authoring.templates import experiment_run_templates, experiment_verify_templates
 from repo2ree_core.digests import digest_file
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_protocol.command import ScriptTarget, ScriptTargetSelectorArg
 from repo2ree_ree.model import ReeDefinition, SourceDefinition
 from repo2ree_ree.reserved_paths import (
     RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
@@ -78,6 +80,20 @@ def experiment_scripts(current: ReeDefinition, patch: dict[str, Any], layout: Re
         )
     )
     return ExperimentScripts(moved, seeded, removed)
+
+
+def scripts_of(definition: ReeDefinition) -> list[ScriptTarget]:
+    fixed = [ScriptTarget.model_validate({"kind": kind, "path": path}) for kind, path in FIXED_SCRIPTS.values()]
+    experiments = [
+        resolve_target(ScriptTargetSelectorArg(kind=kind, experiment_name=experiment.name))
+        for experiment in definition.experiments
+        for kind in ("experiment_run", "experiment_verify")
+    ]
+    return [*fixed, *experiments]
+
+
+def named_scripts(definition: ReeDefinition) -> str:
+    return ", ".join(f"{spelled(target)} ({target.path})" for target in scripts_of(definition))
 
 
 def is_script_of(definition: ReeDefinition, path: str) -> bool:

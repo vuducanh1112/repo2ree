@@ -18,12 +18,11 @@ def _part_of() -> str:
 
 def _steps(cli: CliSchema, api: OpenApi) -> str:
     actions = api.step_actions
-    labels = {step.key: step.label for step in cli.steps}
     rows = [
         [
             str(step.order),
-            esc(step.label),
-            esc(", ".join(labels[key] for key in step.requires)) or _NONE,
+            f"<code>{esc(step.key)}</code>",
+            ", ".join(f"<code>{esc(key)}</code>" for key in step.requires) or _NONE,
             "<br>".join(f"<code>ree {esc(words)}</code>" for words in step.commands),
             "<br>".join(f"<code>{esc(action)}</code>" for action in actions.get(step.key, []))
             or '<span class="no">none in the contract</span>',

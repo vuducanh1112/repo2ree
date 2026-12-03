@@ -70,28 +70,24 @@ describe("WorkspaceStatusBar", () => {
               {
                 key: "acquire_source",
                 order: 1,
-                label: "Source",
                 requires: [],
                 status: "complete",
               },
               {
                 key: "build_experiment_environment",
                 order: 2,
-                label: "Build Experiment Environment",
                 requires: ["acquire_source"],
                 status: "complete",
               },
               {
                 key: "generate_sbom",
                 order: 3,
-                label: "Generate SBOM",
                 requires: ["evaluate_reproducibility"],
                 status: "blocked",
               },
               {
                 key: "cross_check_sbom",
                 order: 4,
-                label: "Cross-check SBOM",
                 requires: ["build_experiment_environment"],
                 status: "ready",
               },
@@ -135,14 +131,14 @@ describe("WorkspaceStatusBar", () => {
     expect(onNavigate).toHaveBeenCalledWith(PAGE.CANVAS);
 
     const crossCheck = await screen.findByRole("button", {
-      name: /^Open Cross-check SBOM authoring step, ready, next up/,
+      name: /^Open Cross check SBOM authoring step, ready, next up/,
     });
     expect(crossCheck).toHaveAttribute("data-next", "true");
     expect(screen.getAllByText("next")).toHaveLength(1);
     await user.click(crossCheck);
     expect(onNavigate).toHaveBeenCalledWith(PAGE.GENERATE_SBOM);
     expect(
-      screen.getByRole("button", { name: /^Open Source authoring step, complete/ }),
+      screen.getByRole("button", { name: /^Open Acquire source authoring step, complete/ }),
     ).toHaveAttribute("data-status", "complete");
     expect(
       screen.getByRole("button", { name: /^Open Generate SBOM authoring step, blocked/ }),

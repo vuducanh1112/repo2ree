@@ -170,7 +170,7 @@ describe("node state", () => {
   it("marks exactly the node whose page is open", () => {
     const active = CANVAS_NODES.filter((node) => isNodeActive(node, PAGE.GENERATE_SBOM));
     expect(active).toHaveLength(1);
-    expect(activeNode(PAGE.GENERATE_SBOM)?.label).toBe("SBOM");
+    expect(activeNode(PAGE.GENERATE_SBOM)?.label).toBe("Generate SBOM");
   });
 
   it("has no active node while the hub canvas itself is showing", () => {

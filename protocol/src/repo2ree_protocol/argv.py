@@ -15,7 +15,7 @@ class Verb:
 
 @dataclass(frozen=True)
 class Positional:
-    pass
+    metavar: str = ""
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,10 @@ def target_word(target: BaseModel) -> str:
 
 def marked(info: FieldInfo, marker: type) -> bool:
     return any(isinstance(item, marker) for item in info.metadata)
+
+
+def metavar_of(info: FieldInfo) -> str | None:
+    return next((item.metavar for item in info.metadata if isinstance(item, Positional) and item.metavar), None)
 
 
 def is_model(annotation: Any) -> bool:

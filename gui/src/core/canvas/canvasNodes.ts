@@ -6,7 +6,7 @@ import {
 } from "@core/app-shell/processSteps";
 import { axisStandings, axisStepLabel } from "@core/evaluate/axes";
 import type { SbomCrossCheckSummary } from "@core/evaluate/Threat";
-import type { ReceiptOperation } from "@core/generated/vocabulary";
+import { type ReceiptOperation, STEP_NAMES } from "@core/generated/vocabulary";
 import type { ReceiptView } from "@core/receipts/authorReceipts";
 import type { Badges } from "@core/ree/ReeTypes";
 import { isAuditStale } from "@core/ree/StepEvidence";
@@ -138,7 +138,7 @@ export function canvasWorldBounds(nodes: readonly CanvasNode[] = CANVAS_NODES): 
 const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   {
     key: PAGE.ACQUIRE_SOURCE,
-    label: "Source",
+    label: STEP_NAMES[PAGE.ACQUIRE_SOURCE],
     zone: "outer",
     angle: 265,
     standHeight: 96,
@@ -146,7 +146,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.METADATA,
-    label: "Metadata",
+    label: STEP_NAMES[PAGE.METADATA],
     zone: "outer",
     angle: 314.2,
     standHeight: 150,
@@ -154,7 +154,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.OBSERVE_HARDWARE,
-    label: "Hardware",
+    label: STEP_NAMES[PAGE.OBSERVE_HARDWARE],
     zone: "inner",
     angle: 342.4,
     standHeight: 100,
@@ -162,7 +162,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.EVALUATE_REPRODUCIBILITY,
-    label: "Reproducibility Readiness",
+    label: STEP_NAMES[PAGE.EVALUATE_REPRODUCIBILITY],
     zone: "inner",
     angle: 7,
     standHeight: 164,
@@ -170,7 +170,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.BUILD_EXPERIMENT_ENVIRONMENT,
-    label: "Build Experiment Environment",
+    label: STEP_NAMES[PAGE.BUILD_EXPERIMENT_ENVIRONMENT],
     zone: "inner",
     angle: 32.8,
     standHeight: 104,
@@ -178,7 +178,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.GENERATE_SBOM,
-    label: "SBOM",
+    label: STEP_NAMES[PAGE.GENERATE_SBOM],
     zone: "inner",
     angle: 68.3,
     standHeight: 168,
@@ -186,7 +186,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.ACTIVATE_EXPERIMENT_ENVIRONMENT,
-    label: "Activation",
+    label: STEP_NAMES[PAGE.ACTIVATE_EXPERIMENT_ENVIRONMENT],
     zone: "inner",
     angle: 124.1,
     standHeight: 96,
@@ -194,7 +194,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.EXPERIMENTS,
-    label: "Experiments",
+    label: STEP_NAMES[PAGE.EXPERIMENTS],
     zone: "core",
     angle: 155,
     standHeight: 150,
@@ -202,7 +202,7 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
   },
   {
     key: PAGE.SEAL_REE,
-    label: "Seal",
+    label: STEP_NAMES[PAGE.SEAL_REE],
     zone: "outer",
     angle: 180,
     standHeight: 104,

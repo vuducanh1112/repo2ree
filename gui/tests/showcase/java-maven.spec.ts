@@ -41,7 +41,7 @@ test.describe("Java with Maven", () => {
     });
 
     await test.step("inference proposes the project's own docker build", async () => {
-      await openPort(page, "Build Experiment Environment");
+      await openPort(page, "Build experiment environment");
       const { message, graph } = await generateScript(page);
       expect(message).toMatch(/Loaded a generated build script/);
       expect(graph).toContain("single-project-root-dockerfile-v1");

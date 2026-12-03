@@ -69,7 +69,7 @@ test.describe("Review source", () => {
     const review = await openReviewConsole(page);
     await expect(review.getByText("Not reproduced yet.").first()).toBeVisible();
     await expect(
-      review.getByRole("button", { name: "Reproduce Build Experiment Environment" }),
+      review.getByRole("button", { name: "Reproduce Build experiment environment" }),
     ).toBeDisabled();
 
     expect(await reproduceSource(page)).toBe("IDENTICAL");
@@ -78,9 +78,11 @@ test.describe("Review source", () => {
       review.getByRole("button", { name: /^Open Source review evidence, identical/ }),
     ).toBeVisible();
     await expect(
-      review.getByRole("button", { name: "Reproduce Build Experiment Environment" }),
+      review.getByRole("button", { name: "Reproduce Build experiment environment" }),
     ).toBeEnabled();
-    await expect(review.getByRole("button", { name: "Reproduce Test Activation" })).toBeDisabled();
+    await expect(
+      review.getByRole("button", { name: "Reproduce Activate experiment environment" }),
+    ).toBeDisabled();
     await expect(review.getByRole("button", { name: "Reproduce Experiments" })).toBeDisabled();
   });
 });

@@ -1,5 +1,6 @@
 import { authoringPageForStep } from "@core/app-shell/authoringDag";
 import type { AppShellPage } from "@core/app-shell/pages";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import type {
   AuthoringStep,
   AuthoringStepKey,
@@ -63,15 +64,13 @@ function AuthoringDag({
   page: AppShellPage;
   onNavigate: (page: AppShellPage) => void;
 }) {
-  const labelByKey = new Map(steps.map((step) => [step.key, step.label]));
-
   return (
     <nav aria-label="Authoring workflow" className={styles.scroller}>
       <ol className={styles.dag}>
         {steps.map((step) => {
           const target = authoringPageForStep(step.key);
           const status = statuses[step.key] ?? "blocked";
-          const requirements = step.requires.map((key) => labelByKey.get(key) ?? key).join(" + ");
+          const requirements = step.requires.map((key) => STEP_NAMES[key]).join(" + ");
           const next = step.key === nextKey;
           return (
             <li key={step.key} className={styles.item}>
@@ -83,12 +82,12 @@ function AuthoringDag({
                 data-next={next || undefined}
                 data-active={target === page || undefined}
                 aria-current={target === page ? "step" : undefined}
-                aria-label={`Open ${step.label} authoring step, ${status}${next ? ", next up" : ""}${requirements ? `, requires ${requirements}` : ""}`}
+                aria-label={`Open ${STEP_NAMES[step.key]} authoring step, ${status}${next ? ", next up" : ""}${requirements ? `, requires ${requirements}` : ""}`}
                 onClick={() => onNavigate(target)}
               >
                 <span className={styles.number}>{String(step.order).padStart(2, "0")}</span>
                 {next ? <span className={styles.nextTag}>next</span> : null}
-                <span className={styles.label}>{step.label}</span>
+                <span className={styles.label}>{STEP_NAMES[step.key]}</span>
               </button>
             </li>
           );

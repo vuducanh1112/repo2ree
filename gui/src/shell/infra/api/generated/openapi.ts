@@ -3676,8 +3676,6 @@ export interface components {
             key: "acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree";
             /** Order */
             order: number;
-            /** Label */
-            label: string;
             /** Requires */
             requires?: ("acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
             /** Commands */
@@ -3699,8 +3697,6 @@ export interface components {
             key: "acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree";
             /** Order */
             order: number;
-            /** Label */
-            label: string;
             /** Requires */
             requires?: ("acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
             /** Commands */

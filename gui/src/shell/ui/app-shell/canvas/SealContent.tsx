@@ -1,5 +1,6 @@
 import { PAGE } from "@core/app-shell/pages";
 import { buildSealStepItems } from "@core/canvas/sealSteps";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import type { InclusionOpts } from "@core/ree/InclusionOpts";
 import type { Badges, LogEntry } from "@core/ree/ReeTypes";
 import type { ReeEditorViewModel } from "@core/ree-editor/reeEditorViewModel";
@@ -65,7 +66,7 @@ export function SealContent({
       <GlassPageHeader
         icon={Ic.lock(24)}
         tint={SEAL_PAGE_COLOR}
-        title="Seal"
+        title={STEP_NAMES.seal_ree}
         subtitle="Freeze the REE at the evidence it carries now, and make it read-only."
         badges={
           sealed ? (

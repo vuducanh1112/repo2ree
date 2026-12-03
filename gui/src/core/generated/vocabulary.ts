@@ -120,3 +120,18 @@ export const STEP = {
   EXPERIMENTS: "experiments",
   SEAL_REE: "seal_ree",
 } as const satisfies Record<string, StepKey>;
+
+/** Each step's name as people read it: its key, spelled out. Show no other. */
+export const STEP_NAMES = {
+  acquire_source: "Acquire source",
+  metadata: "Metadata",
+  observe_hardware: "Observe hardware",
+  check_working_environment: "Check working environment",
+  evaluate_reproducibility: "Evaluate reproducibility",
+  build_experiment_environment: "Build experiment environment",
+  generate_sbom: "Generate SBOM",
+  cross_check_sbom: "Cross check SBOM",
+  activate_experiment_environment: "Activate experiment environment",
+  experiments: "Experiments",
+  seal_ree: "Seal REE",
+} as const satisfies Record<StepKey, string>;

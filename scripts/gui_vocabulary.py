@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
+
+from repo2ree_protocol.catalog import ReeStepKey, step_name
 
 ROOT = Path(__file__).resolve().parents[1]
 OPENAPI = ROOT / "contracts/openapi.json"
@@ -80,6 +82,11 @@ def vocabulary_module() -> str:
         "export const STEP = {",
         *(f'  {name.upper()}: "{name}",' for name in steps),
         "} as const satisfies Record<string, StepKey>;",
+        "",
+        "/** Each step's name as people read it: its key, spelled out. Show no other. */",
+        "export const STEP_NAMES = {",
+        *(f'  {name}: "{step_name(cast(ReeStepKey, name))}",' for name in steps),
+        "} as const satisfies Record<StepKey, string>;",
         "",
     ]
     return "\n".join(lines)

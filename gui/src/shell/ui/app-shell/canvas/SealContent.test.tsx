@@ -43,7 +43,7 @@ describe("SealContent", () => {
   it("renders as a step page, with the seal offered from the header", () => {
     render(sealPage());
 
-    expect(screen.getByRole("heading", { level: 1, name: "Seal" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Seal REE" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Bundle contents" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Seal anyway" })).toBeInTheDocument();
   });
@@ -53,7 +53,7 @@ describe("SealContent", () => {
 
     expect(screen.getByText("0 of 9 steps done")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("9 steps not done");
-    expect(screen.getByText("Reproducibility Readiness")).toBeInTheDocument();
+    expect(screen.getByText("Evaluate reproducibility")).toBeInTheDocument();
     expect(screen.getByText("Experiments")).toBeInTheDocument();
   });
 

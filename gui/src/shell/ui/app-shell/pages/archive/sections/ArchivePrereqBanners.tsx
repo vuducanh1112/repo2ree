@@ -1,3 +1,4 @@
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import { Ic } from "@shell/ui/shared/components/Icon";
 import styles from "../ArchivePage.module.css";
 
@@ -34,7 +35,9 @@ export function ArchivePrereqBanners({
               reproduced. Complete these steps first:
             </div>
             <div className={styles.prereqs}>
-              {!buildDone && <PrereqChip label="Build Experiment Environment not run" />}
+              {!buildDone && (
+                <PrereqChip label={`${STEP_NAMES.build_experiment_environment} not run`} />
+              )}
               {!sbomDone && <PrereqChip label="SBOM not generated" />}
               {!activationDone && <PrereqChip label="Activation test not run" />}
             </div>

@@ -57,7 +57,6 @@ describe("shell/data/ree/mapping", () => {
           {
             key: "acquire_source",
             order: 1,
-            label: "Source Acquisition",
             requires: [],
             commands: ["acquire-source"],
             status: "ready",

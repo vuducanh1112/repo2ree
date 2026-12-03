@@ -589,7 +589,7 @@ def test_a_person_at_a_terminal_confirms_a_seal_seeing_what_is_not_complete(
     declined = ree(initialized, "seal-ree", input="n\n")
 
     assert declined.exit_code == 1
-    assert "Not complete: Source Acquisition" in declined.stderr
+    assert "Not complete: Acquire source" in declined.stderr
     assert ReeDirectory(ReeLayout(root=initialized)).read_ree().seal is None
 
     confirmed = ree(initialized, "seal-ree", input="y\n")

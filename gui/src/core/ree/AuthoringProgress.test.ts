@@ -9,7 +9,7 @@ describe("authoring progress", () => {
         {
           key: "acquire_source",
           order: 1,
-          label: "Source Acquisition",
+          label: "Acquire source",
           requires: [],
           status: "complete",
         },

@@ -1,3 +1,4 @@
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import {
   addCatalogContributor,
   addCatalogKeyword,
@@ -166,7 +167,7 @@ export function PageMetadataEntry({
     <GlassPageShell variant="docked">
       <GlassPageHeader
         icon={Ic.grid(24)}
-        title="Metadata"
+        title={STEP_NAMES.metadata}
         subtitle="Provide the identity details that follow this Reusable Execution Environment through every step to the seal."
         badges={
           <Badge tone={identityFilled ? "success" : "warning"}>

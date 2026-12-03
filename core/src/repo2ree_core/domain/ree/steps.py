@@ -30,63 +30,55 @@ def _commands(*commands: type[BaseModel]) -> list[str]:
 
 
 REE_STEPS: tuple[ReeStep, ...] = (
-    ReeStep(key="acquire_source", order=1, label="Source Acquisition", commands=_commands(AcquireSourceCommand)),
-    ReeStep(key="metadata", order=2, label="Provide Metadata", commands=_commands(PatchReeDefinitionCommand)),
+    ReeStep(key="acquire_source", order=1, commands=_commands(AcquireSourceCommand)),
+    ReeStep(key="metadata", order=2, commands=_commands(PatchReeDefinitionCommand)),
     ReeStep(
         key="observe_hardware",
         order=3,
-        label="Hardware BOM",
         commands=_commands(ObserveHardwareCommand, PatchReeDefinitionCommand),
     ),
     ReeStep(
         key="check_working_environment",
         order=4,
-        label="Check Working Environment",
         commands=_commands(WriteScriptCommand, PatchReeDefinitionCommand, CheckWorkingEnvironmentCommand),
     ),
     ReeStep(
         key="evaluate_reproducibility",
         order=5,
-        label="Reproducibility Readiness",
         requires=["acquire_source"],
         commands=_commands(EvaluateReproducibilityCommand),
     ),
     ReeStep(
         key="build_experiment_environment",
         order=6,
-        label="Build Experiment Environment",
         requires=["acquire_source"],
         commands=_commands(BuildExperimentEnvironmentCommand, SuggestScriptsCommand, WriteScriptCommand),
     ),
     ReeStep(
         key="generate_sbom",
         order=7,
-        label="Generate SBOM",
         requires=["build_experiment_environment"],
         commands=_commands(GenerateSbomCommand),
     ),
     ReeStep(
         key="cross_check_sbom",
         order=8,
-        label="Cross-check SBOM",
         requires=["generate_sbom", "evaluate_reproducibility"],
         commands=_commands(CrossCheckSbomCommand),
     ),
     ReeStep(
         key="activate_experiment_environment",
         order=9,
-        label="Test Activation",
         requires=["build_experiment_environment"],
         commands=_commands(ActivateExperimentEnvironmentCommand),
     ),
     ReeStep(
         key="experiments",
         order=10,
-        label="Experiments",
         requires=["activate_experiment_environment"],
         commands=_commands(RunExperimentCommand, PatchReeDefinitionCommand, SuggestScriptsCommand, WriteScriptCommand),
     ),
-    ReeStep(key="seal_ree", order=11, label="Seal", commands=_commands(SealReeCommand)),
+    ReeStep(key="seal_ree", order=11, commands=_commands(SealReeCommand)),
 )
 
 

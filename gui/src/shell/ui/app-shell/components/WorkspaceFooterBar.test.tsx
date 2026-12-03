@@ -63,7 +63,7 @@ describe("WorkspaceFooterBar", () => {
 
     expect(screen.getByRole("region", { name: "Workbench status" })).toBeVisible();
     expect(await screen.findByText("lab-1")).toBeVisible();
-    expect(await screen.findByText("Build Experiment Environment · succeeded")).toBeVisible();
+    expect(await screen.findByText("Build experiment environment · succeeded")).toBeVisible();
 
     expect(screen.getByRole("button", { name: /Workbench/ })).toHaveAttribute(
       "aria-pressed",

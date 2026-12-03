@@ -1,4 +1,4 @@
-import type { ReeRunOperation } from "@core/generated/vocabulary";
+import { type ReeRunOperation, STEP_NAMES } from "@core/generated/vocabulary";
 import type { ReeRunSummary } from "./ReeRun";
 import { isTerminalReeRunStatus } from "./ReeRunStatus";
 
@@ -31,24 +31,34 @@ export const RUN_HUD_TABS = [
   {
     key: "build_experiment_environment",
     abbrev: "BLD",
-    label: "Build Experiment Environment",
+    label: STEP_NAMES.build_experiment_environment,
     operations: ["build_experiment_environment", "review_build_experiment_environment"],
   },
   { key: "sbom", abbrev: "SBOM", label: "SBOM", operations: ["generate_sbom", "cross_check_sbom"] },
   {
     key: "activation",
     abbrev: "ACT",
-    label: "Activation",
+    label: STEP_NAMES.activate_experiment_environment,
     operations: ["activate_experiment_environment", "review_activate_experiment_environment"],
   },
   {
     key: "check_working_environment",
     abbrev: "CHK",
-    label: "Check Working Environment",
+    label: STEP_NAMES.check_working_environment,
     operations: ["check_working_environment"],
   },
-  { key: "evaluate", abbrev: "EVAL", label: "Evaluate", operations: ["evaluate_reproducibility"] },
-  { key: "hbom", abbrev: "HBOM", label: "HBOM", operations: ["observe_hardware"] },
+  {
+    key: "evaluate",
+    abbrev: "EVAL",
+    label: STEP_NAMES.evaluate_reproducibility,
+    operations: ["evaluate_reproducibility"],
+  },
+  {
+    key: "hbom",
+    abbrev: "HBOM",
+    label: STEP_NAMES.observe_hardware,
+    operations: ["observe_hardware"],
+  },
   {
     key: "seal",
     abbrev: "SEAL",
@@ -58,7 +68,7 @@ export const RUN_HUD_TABS = [
   {
     key: "experiment",
     abbrev: "EXP",
-    label: "Experiments",
+    label: STEP_NAMES.experiments,
     operations: ["run_experiment", "review_run_experiment"],
   },
 ] as const satisfies readonly RunHudTab[];

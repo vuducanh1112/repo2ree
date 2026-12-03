@@ -1,3 +1,4 @@
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import type {
   ReeStepKey,
   ReeStepParams,
@@ -11,7 +12,7 @@ type ReeStep = ReeStepDefinition & { key: ReeStepKey };
 export const REE_STEPS: ReeStep[] = [
   {
     key: "evaluate_reproducibility",
-    label: "Reproducibility Readiness",
+    label: STEP_NAMES.evaluate_reproducibility,
     iconKey: "star",
     outcomeLabel: "Evaluated",
     desc: "Analyze the source repository as anyone would clone it: dependency declaration, environment capture, and the concrete threats to reproducing it.",
@@ -27,7 +28,7 @@ export const REE_STEPS: ReeStep[] = [
   },
   {
     key: "build_experiment_environment",
-    label: "Build Experiment Environment",
+    label: STEP_NAMES.build_experiment_environment,
     iconKey: "cpu",
     outcomeLabel: "Built",
     desc: "Run the reserved build script and refresh the workspace after a successful build.",
@@ -35,7 +36,7 @@ export const REE_STEPS: ReeStep[] = [
   },
   {
     key: "observe_hardware",
-    label: "Profile Machine",
+    label: STEP_NAMES.observe_hardware,
     iconKey: "chip",
     outcomeLabel: "HBOM profiled",
     desc: "Inspect the current machine and prefill the HBOM with detected CPU, GPU, memory, storage, and network details.",
@@ -43,7 +44,7 @@ export const REE_STEPS: ReeStep[] = [
   },
   {
     key: "generate_sbom",
-    label: "Generate SBOM",
+    label: STEP_NAMES.generate_sbom,
     iconKey: "package",
     outcomeLabel: "SBOM ready",
     desc: "Generate a complete list of all software in your environment. This runs syft on the built experiment environment tarball (squashed scope) and outputs a CycloneDX JSON SBOM, which the cross-check joins against the scanned dependency inventory.",
@@ -51,7 +52,7 @@ export const REE_STEPS: ReeStep[] = [
   },
   {
     key: "activate_experiment_environment",
-    label: "Test Activation",
+    label: STEP_NAMES.activate_experiment_environment,
     iconKey: "shield",
     outcomeLabel: "Activation passed",
     desc: "Check that the packaged environment actually starts and activates. This enters the experiment environment through its configured entry and runs the activation command, the same way experiments enter the experiment environment.",

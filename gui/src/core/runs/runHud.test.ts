@@ -189,7 +189,7 @@ describe("runTicker", () => {
       }),
       run({ runId: "done", operation: "generate_sbom", createdAt: "2026-01-01T11:00:00Z" }),
     ]);
-    expect(ticker).toEqual({ detail: "Build Experiment Environment · running", tone: "active" });
+    expect(ticker).toEqual({ detail: "Build experiment environment · running", tone: "active" });
   });
 
   it("counts concurrent runs instead of naming one of them", () => {

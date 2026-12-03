@@ -1,6 +1,7 @@
 import { DEPENDENCY_AXIS, ENVIRONMENT_AXIS, MACHINE_AXIS } from "@core/evaluate/axes";
 import type { DependencyGroup } from "@core/evaluate/dependencyPresentation";
 import type { ReproducibilityReport } from "@core/evaluate/Threat";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import type { LogEntry } from "@core/ree/ReeTypes";
 import type { ReeStepRequirement } from "@core/ree-steps/stepTypes";
 import { GlassPanel } from "@shell/ui/app-shell/components/GlassPageShell";
@@ -52,7 +53,11 @@ export function RepoAnalysisMissingInputs({
   onGoFields?: () => void;
 }) {
   return (
-    <MissingInputsBanner missing={missing} onGoFields={onGoFields} goLabel="← Source Acquisition" />
+    <MissingInputsBanner
+      missing={missing}
+      onGoFields={onGoFields}
+      goLabel={`← ${STEP_NAMES.acquire_source}`}
+    />
   );
 }
 

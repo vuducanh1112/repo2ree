@@ -1,4 +1,5 @@
 import { PAGE } from "@core/app-shell/pages";
+import { STEP_NAMES } from "@core/generated/vocabulary";
 import {
   type HardwareBomDraft,
   newCpuRow,
@@ -264,7 +265,7 @@ export function PageHardwareBom({
       <GlassPageHeader
         icon={Ic.cpu(24)}
         tint={HBOM_ACCENT}
-        title="Hardware BOM"
+        title={STEP_NAMES.observe_hardware}
         subtitle="Document the machine assumptions that matter today — expand later to remote targets."
         badges={headerBadges}
         right={headerRight}

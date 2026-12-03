@@ -21,13 +21,19 @@ ReeStepKey = Literal[
 ]
 ReeStepStatus = Literal["complete", "ready", "blocked"]
 
+_ACRONYMS = frozenset({"hbom", "ree", "sbom"})
+
+
+def step_name(key: ReeStepKey) -> str:
+    words = [word.upper() if word in _ACRONYMS else word for word in key.split("_")]
+    return " ".join(words)[:1].upper() + " ".join(words)[1:]
+
 
 class ReeStep(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     key: ReeStepKey
     order: int
-    label: str
     requires: list[ReeStepKey] = Field(default_factory=list)
     commands: list[str] = Field(default_factory=list)
 
