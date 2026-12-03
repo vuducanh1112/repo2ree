@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 _GIT_SUFFIXES = ("/info/refs", "/git-upload-pack", "/git-receive-pack", "/HEAD")
+_CONTENT_TYPES = {".gz": "application/gzip", ".html": "text/html; charset=utf-8"}
 
 
 class OriginHandler(BaseHTTPRequestHandler):
@@ -30,12 +31,14 @@ class OriginHandler(BaseHTTPRequestHandler):
 
     def _static(self, path: str) -> None:
         target = (self.root / path.lstrip("/")).resolve()
+        if target.is_dir():
+            target = target / "index.html"
         if not target.is_relative_to(self.root) or not target.is_file():
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         content = target.read_bytes()
         self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "application/gzip" if target.suffix == ".gz" else "application/octet-stream")
+        self.send_header("Content-Type", _CONTENT_TYPES.get(target.suffix, "application/octet-stream"))
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         if self.command != "HEAD":

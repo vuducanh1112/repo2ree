@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -66,16 +67,24 @@ def build_repository(served: Path) -> Path:
 
 
 def build_tarball(served: Path) -> Path:
+    return write_tarball(served / TARBALL)
+
+
+def write_tarball(target: Path, changed: Mapping[str, str] | None = None) -> Path:
+    replaced = dict(changed or {})
     archive = io.BytesIO()
     with tarfile.open(fileobj=archive, mode="w") as tar:
         for path in sorted(FIXTURE.rglob("*")):
-            info = tar.gettarinfo(str(path), arcname=f"ree-e2e-fixture/{path.relative_to(FIXTURE)}")
+            relative = str(path.relative_to(FIXTURE))
+            content = replaced[relative].encode() if relative in replaced else path.read_bytes()
+            info = tar.gettarinfo(str(path), arcname=f"ree-e2e-fixture/{relative}")
             info.uid = info.gid = 0
             info.uname = info.gname = ""
             info.mtime = 1767225600
             info.mode = 0o755 if path.is_dir() else 0o644
-            tar.addfile(info, io.BytesIO(path.read_bytes()) if path.is_file() else None)
-    target = served / TARBALL
+            if path.is_file():
+                info.size = len(content)
+            tar.addfile(info, io.BytesIO(content) if path.is_file() else None)
     with target.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as compressed:
         compressed.write(archive.getvalue())
     return target

@@ -62,11 +62,18 @@ class SourceComparison(_Response):
     lfs_failure: str | None = None
 
 
+class PackageDelta(_Response):
+    name: str
+    expected_version: str | None = None
+    observed_version: str | None = None
+
+
 class ExperimentEnvironmentComparison(_Response):
     basis: ComparisonBasis
     verdict: ExperimentEnvironmentVerdict
     missing_count: int
     extra_count: int
+    version_mismatches: list[PackageDelta] = Field(default_factory=list)
 
 
 class ExperimentComparison(_Response):

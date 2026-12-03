@@ -29,6 +29,7 @@ class ProjectName(StrEnum):
     PODMAN = "podman"
     PYTHON_DOCKER = "python_docker"
     PYTHON_VENV = "python_venv"
+    RANGED = "ranged"
     REPO2REE_DEV = "repo2ree_dev"
     SLURM = "slurm"
     STOCHASTIC = "stochastic"
@@ -44,6 +45,7 @@ class ShowcaseName(StrEnum):
     PODMAN = "podman"
     PYTHON_DOCKER = "python_docker"
     PYTHON_VENV = "python_venv"
+    RANGED = "ranged"
     SLURM = "slurm"
     STOCHASTIC = "stochastic"
     UNPINNED = "unpinned"
@@ -267,6 +269,13 @@ UNPINNED = Project(
     verdict="different",
     inferred=((ACTIVATE, InferenceRule.VENV_ACTIVATE),),
 )
+RANGED = Project(
+    name=ProjectName.RANGED,
+    experiment_environment_path=f"{SOURCE}/runtime-venv.tar.gz",
+    experiment="ranged-mean-kelvin",
+    verdict="different",
+    inferred=((ACTIVATE, InferenceRule.VENV_ACTIVATE),),
+)
 REPO2REE_DEV = Project(
     name=ProjectName.REPO2REE_DEV,
     experiment_environment_path=".repo2ree/artifacts/dev-environment.tar",
@@ -369,6 +378,7 @@ ALL_PROJECTS: tuple[Project, ...] = (
     PODMAN,
     PYTHON_DOCKER,
     PYTHON_VENV,
+    RANGED,
     REPO2REE_DEV,
     SLURM,
     STOCHASTIC,
@@ -391,6 +401,7 @@ SHOWCASES: dict[ShowcaseName, ShowcaseConfig] = {
     ShowcaseName.PODMAN: ShowcaseConfig(PODMAN, EnvironmentName.PODMAN),
     ShowcaseName.PYTHON_DOCKER: ShowcaseConfig(PYTHON_DOCKER, EnvironmentName.DOCKER),
     ShowcaseName.PYTHON_VENV: ShowcaseConfig(PYTHON_VENV, EnvironmentName.BARE),
+    ShowcaseName.RANGED: ShowcaseConfig(RANGED, EnvironmentName.BARE),
     ShowcaseName.SLURM: ShowcaseConfig(SLURM, EnvironmentName.SLURM),
     ShowcaseName.STOCHASTIC: ShowcaseConfig(STOCHASTIC, EnvironmentName.BARE),
     ShowcaseName.UNPINNED: ShowcaseConfig(UNPINNED, EnvironmentName.BARE),

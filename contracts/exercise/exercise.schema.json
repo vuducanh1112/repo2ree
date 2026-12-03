@@ -731,6 +731,7 @@
         "podman",
         "python_docker",
         "python_venv",
+        "ranged",
         "repo2ree_dev",
         "slurm",
         "stochastic",
