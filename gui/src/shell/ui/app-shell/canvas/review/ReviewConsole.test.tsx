@@ -88,14 +88,16 @@ describe("ReviewWorkflowPanel", () => {
         version_mismatches: [],
       },
       activation_outcome: {
-        basis: "independent",
+        source_basis: "independent",
+        experiment_environment_basis: "independent",
         verdict: "passed",
         experiment_environment_digest: "sha256:b",
         exit_code: 0,
       },
       experiment_comparisons: [
         {
-          basis: "independent",
+          source_basis: "independent",
+          experiment_environment_basis: "independent",
           verdict: "identical",
           experiment_name: "hello",
           verify_script_path: "verify.sh",
@@ -171,7 +173,8 @@ describe("ReviewWorkflowPanel", () => {
         version_mismatches: [],
       },
       activation_outcome: {
-        basis: "bundled",
+        source_basis: "bundled",
+        experiment_environment_basis: "bundled",
         verdict: "failed",
         experiment_environment_digest: "sha256:same",
         exit_code: 1,

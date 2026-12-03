@@ -42,7 +42,8 @@ export interface ReviewBuildComparison {
 }
 
 export interface ReviewActivationOutcome {
-  basis: ReviewEvidenceBasis;
+  sourceBasis: ReviewEvidenceBasis;
+  experimentEnvironmentBasis: ReviewEvidenceBasis;
   verdict: ActivationVerdict;
   experimentEnvironmentDigest?: string;
   exitCode?: number;
@@ -53,7 +54,8 @@ export type ActivationVerdict = "passed" | "failed";
 export type ExperimentVerdict = "identical" | "reproduced" | "different" | "inconclusive";
 
 export interface ReviewExperimentComparison {
-  basis: ReviewEvidenceBasis;
+  sourceBasis: ReviewEvidenceBasis;
+  experimentEnvironmentBasis: ReviewEvidenceBasis;
   verdict: ExperimentVerdict;
   experimentName: string;
   verifyScriptPath: string;

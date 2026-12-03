@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from repo2ree_core.digests import digest_file_if_exists
-from repo2ree_core.evidence.review.records import review_receipt_envelope
+from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_activate_experiment_environment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.process import CancelCheck
@@ -89,7 +89,8 @@ def handle_review_activate_experiment_environment(
         launched=outcome.launched,
     )
     activation_outcome = ActivationOutcome(
-        basis=certified.basis,
+        source_basis=certified.bases.source,
+        experiment_environment_basis=certified.bases.experiment_environment,
         verdict=verdict,
         experiment_environment_digest=certified.experiment_environment_digest,
         exit_code=outcome.run_outputs.exit_code,
@@ -105,7 +106,8 @@ def handle_review_activate_experiment_environment(
         ),
         timing,
         verdict=verdict,
-        basis=certified.basis,
+        source_basis=certified.bases.source,
+        experiment_environment_basis=certified.bases.experiment_environment,
         experiment_environment_digest=certified.experiment_environment_digest,
     )
 
@@ -118,18 +120,15 @@ def handle_review_activate_experiment_environment(
 
 
 def _log_outcome(outcome: ActivationOutcome, *, log: LogSink) -> None:
+    bases = AttemptBases(source=outcome.source_basis, experiment_environment=outcome.experiment_environment_basis)
     log(
         "system",
         "info" if outcome.verdict == "passed" else "warn",
-        f"activation {outcome.verdict} ({outcome.basis}) "
+        f"activation {outcome.verdict} ({bases.phrase}) "
         f"against experiment environment {outcome.experiment_environment_digest or 'none'}",
     )
     if outcome.verdict == "failed":
         log("system", "warn", f"the activation exited {outcome.exit_code}")
-    if outcome.basis == "bundled":
-        log(
-            "system",
-            "warn",
-            "this activation ran against evidence the REE itself carries — it says that artifact can be entered, "
-            "not that the recorded origin and recipe still produce one that can",
-        )
+    caveat = bundled_caveat(bases, claim="the experiment environment can be entered")
+    if caveat is not None:
+        log("system", "warn", caveat)

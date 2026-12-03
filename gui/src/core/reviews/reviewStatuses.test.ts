@@ -164,7 +164,11 @@ describe("activate_experiment_environment", () => {
   it("reads a passing probe as a settled step", () => {
     const statuses = reviewStepStatuses({
       ...settledBuild,
-      activationOutcome: { basis: "independent", verdict: "passed" },
+      activationOutcome: {
+        sourceBasis: "independent",
+        experimentEnvironmentBasis: "independent",
+        verdict: "passed",
+      },
     });
 
     expect(statuses.activate_experiment_environment).toBe("succeeded");
@@ -173,7 +177,12 @@ describe("activate_experiment_environment", () => {
   it("distinguishes an experiment environment that did not come up from a step that broke", () => {
     const statuses = reviewStepStatuses({
       ...settledBuild,
-      activationOutcome: { basis: "independent", verdict: "failed", exitCode: 7 },
+      activationOutcome: {
+        sourceBasis: "independent",
+        experimentEnvironmentBasis: "independent",
+        verdict: "failed",
+        exitCode: 7,
+      },
     });
 
     expect(statuses.activate_experiment_environment).toBe("uninhabitable");
@@ -183,7 +192,12 @@ describe("activate_experiment_environment", () => {
   it("does not offer experiments inside an experiment environment that would not come up", () => {
     const statuses = reviewStepStatuses({
       ...settledBuild,
-      activationOutcome: { basis: "independent", verdict: "failed", exitCode: 7 },
+      activationOutcome: {
+        sourceBasis: "independent",
+        experimentEnvironmentBasis: "independent",
+        verdict: "failed",
+        exitCode: 7,
+      },
     });
 
     expect(statuses.experiments).toBe("unavailable");
@@ -211,7 +225,11 @@ describe("experiments", () => {
       extra: [],
       versionMismatches: [],
     },
-    activationOutcome: { basis: "independent", verdict: "passed" },
+    activationOutcome: {
+      sourceBasis: "independent",
+      experimentEnvironmentBasis: "independent",
+      verdict: "passed",
+    },
   });
 
   function comparison(
@@ -219,7 +237,8 @@ describe("experiments", () => {
     verdict: "identical" | "reproduced" | "different" | "inconclusive",
   ) {
     return {
-      basis: "independent" as const,
+      sourceBasis: "independent" as const,
+      experimentEnvironmentBasis: "independent" as const,
       verdict,
       experimentName: name,
       verifyScriptPath: "ree-scripts/experiments/one.verify.sh",

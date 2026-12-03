@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, get_args
 
 from repo2ree_core.analysis.hbom.requirements import describe_check
+from repo2ree_core.evidence.review.comparison import missing_sbom
 from repo2ree_protocol.audit import ReeAudit, StepAudit
 from repo2ree_protocol.catalog import (
     ReeStepKey,
@@ -33,7 +34,7 @@ from repo2ree_protocol.outputs import (
 from repo2ree_ree.deposit import Deposit, DoiReservation
 from repo2ree_ree.receipt import ReceiptEnvelope
 from repo2ree_ree.reproducibility import ReproducibilityReport, SbomCrossCheckSummary, Severity
-from repo2ree_ree.review import ReviewRecord, ReviewSet
+from repo2ree_ree.review import EvidenceBasis, ExperimentVerdict, ReviewRecord, ReviewSet
 from repo2ree_ree.verification import SignatureVerifications
 
 _MARKS = {"complete": "✓", "ready": "·", "blocked": "✗"}
@@ -173,25 +174,65 @@ def reviews(review_set: ReviewSet) -> str:
     return "\n\n".join(review(record) for record in review_set.reviews)
 
 
+_FROM: dict[EvidenceBasis, str] = {"independent": "from its origin", "bundled": "from the bundle"}
+_BUILT: dict[EvidenceBasis, str] = {"independent": "rebuilt", "bundled": "from the bundle"}
+_REPRODUCED: frozenset[ExperimentVerdict] = frozenset({"identical", "reproduced"})
+
+
+def _bases(source: EvidenceBasis, environment: EvidenceBasis) -> str:
+    return f"source {_FROM[source]}, environment {_BUILT[environment]}"
+
+
+def _outcome(record: ReviewRecord) -> str | None:
+    source, environment = record.source_comparison, record.experiment_environment_comparison
+    if source is None or environment is None or not record.experiment_comparisons:
+        return None
+    reproduced = sum(item.verdict in _REPRODUCED for item in record.experiment_comparisons)
+    total = len(record.experiment_comparisons)
+    if source.basis == "independent" and environment.basis == "independent":
+        independence = "independent of the bundle"
+    elif source.basis == "bundled" and environment.basis == "bundled":
+        independence = "not independent: an integrity check of what the bundle ships"
+    else:
+        independence = f"partly independent: {_bases(source.basis, environment.basis)}"
+    return f"  outcome: {reproduced} of {total} experiments reproduced; {independence}"
+
+
 def review(record: ReviewRecord) -> str:
-    lines = [f"{record.review_id} ({record.status}, opened {record.created_at})"]
+    lines = [f"{record.review_id} ({record.status}, opened {record.created_at:%Y-%m-%d %H:%M} UTC)"]
+    if (outcome := _outcome(record)) is not None:
+        lines.append(outcome)
     if record.source_comparison is not None:
         source = record.source_comparison
-        lines.append(f"  source: {source.verdict} ({source.basis})")
+        lines.append(f"  source: {source.verdict} ({_FROM[source.basis]})")
         if source.history_failure is not None:
             lines.append(f"    the source's history does not hold: {source.history_failure}")
         if source.lfs_failure is not None:
             lines.append(f"    the source's Git LFS files did not arrive whole: {source.lfs_failure}")
     if record.experiment_environment_comparison is not None:
         environment = record.experiment_environment_comparison
+        if environment.expected_artifact_digest and (
+            environment.expected_artifact_digest == environment.observed_artifact_digest
+        ):
+            evidence = "the digests match"
+        elif (missing := missing_sbom(environment)) is not None:
+            evidence = missing
+        else:
+            evidence = (
+                f"{environment.matched} matched, {environment.missing_count} missing, "
+                f"{environment.extra_count} extra, {environment.version_mismatch_count} versions differ"
+            )
+        lines.append(f"  experiment environment: {environment.verdict} ({_BUILT[environment.basis]}; {evidence})")
+    if (activation := record.activation_outcome) is not None:
         lines.append(
-            f"  experiment environment: {environment.verdict} ({environment.basis}; {environment.matched} matched, "
-            f"{environment.missing_count} missing, {environment.extra_count} extra, "
-            f"{environment.version_mismatch_count} versions differ)"
+            f"  activation: {activation.verdict} "
+            f"({_bases(activation.source_basis, activation.experiment_environment_basis)})"
         )
-    if record.activation_outcome is not None:
-        lines.append(f"  activation: {record.activation_outcome.verdict} ({record.activation_outcome.basis})")
-    lines += [f"  experiment {item.experiment_name}: {item.verdict}" for item in record.experiment_comparisons]
+    lines += [
+        f"  experiment {item.experiment_name}: {item.verdict} "
+        f"({_bases(item.source_basis, item.experiment_environment_basis)})"
+        for item in record.experiment_comparisons
+    ]
     if record.failure:
         lines.append(f"  failure: {record.failure}")
     return "\n".join(lines)

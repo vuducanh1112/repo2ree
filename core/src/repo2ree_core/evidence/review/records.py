@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import platform
 from collections.abc import Collection
+from dataclasses import dataclass
 from typing import TypedDict, get_args
 
 from repo2ree_core.time_utils import OperationTiming
@@ -138,15 +139,44 @@ def resolve_basis(requested: ReviewBasis, *, available: Collection[EvidenceBasis
     return "bundled" if "bundled" in available else None
 
 
-def attempt_basis(record: ReviewRecord) -> EvidenceBasis | None:
-    settled = [
-        comparison.basis
-        for comparison in (record.source_comparison, record.experiment_environment_comparison)
-        if comparison is not None
-    ]
-    if not settled:
+@dataclass(frozen=True)
+class AttemptBases:
+    source: EvidenceBasis
+    experiment_environment: EvidenceBasis
+
+    @property
+    def phrase(self) -> str:
+        source = "source from its origin" if self.source == "independent" else "source from the bundle"
+        environment = (
+            "environment rebuilt" if self.experiment_environment == "independent" else ("environment from the bundle")
+        )
+        return f"{source}, {environment}"
+
+
+def attempt_bases(record: ReviewRecord) -> AttemptBases | None:
+    source, environment = record.source_comparison, record.experiment_environment_comparison
+    if source is None or environment is None:
         return None
-    return "bundled" if "bundled" in settled else "independent"
+    return AttemptBases(source=source.basis, experiment_environment=environment.basis)
+
+
+def bundled_caveat(bases: AttemptBases, *, claim: str) -> str | None:
+    if bases.source == "bundled" and bases.experiment_environment == "bundled":
+        return (
+            f"the source and the experiment environment both came from the bundle: this says {claim} with what the "
+            "REE ships, an integrity check rather than an independent reproduction"
+        )
+    if bases.source == "bundled":
+        return (
+            f"the source came from the bundle, not from its origin, and the experiment environment was rebuilt: "
+            f"this says {claim} with the shipped source, not that the origin still holds it"
+        )
+    if bases.experiment_environment == "bundled":
+        return (
+            f"the experiment environment is the one the REE ships, not rebuilt, and the source was fetched from its "
+            f"origin: this says {claim} in the shipped environment, not that the recipe still builds one that does"
+        )
+    return None
 
 
 def step_state(record: ReviewRecord, step: ReviewStepKey) -> ReviewStepState | None:

@@ -38,14 +38,16 @@ describe("mapReviewRecord", () => {
         ],
       },
       activation_outcome: {
-        basis: "independent",
+        source_basis: "independent",
+        experiment_environment_basis: "independent",
         verdict: "pass",
         experiment_environment_digest: "digest",
         exit_code: 0,
       },
       experiment_comparisons: [
         {
-          basis: "independent",
+          source_basis: "independent",
+          experiment_environment_basis: "independent",
           verdict: "match",
           experiment_name: "hello",
           verify_script_path: null,
@@ -119,14 +121,16 @@ describe("mapReviewRecord", () => {
       source_comparison: { basis: "receipt", verdict: "match" },
       experiment_environment_comparison: { basis: "receipt", verdict: "unknown" },
       activation_outcome: {
-        basis: "receipt",
+        source_basis: "receipt",
+        experiment_environment_basis: "receipt",
         verdict: "unknown",
         experiment_environment_digest: null,
         exit_code: null,
       },
       experiment_comparisons: [
         {
-          basis: "receipt",
+          source_basis: "receipt",
+          experiment_environment_basis: "receipt",
           verdict: "unknown",
           experiment_name: "experiment",
         },

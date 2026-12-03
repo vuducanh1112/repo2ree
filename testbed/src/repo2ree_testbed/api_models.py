@@ -71,7 +71,8 @@ class ExperimentEnvironmentComparison(_Response):
 
 class ExperimentComparison(_Response):
     experiment_name: str
-    basis: ComparisonBasis
+    source_basis: ComparisonBasis
+    experiment_environment_basis: ComparisonBasis
     verdict: ExperimentVerdict
     observed_verify_exit_code: int | None = None
     expected_output_digest: str | None = None

@@ -9420,13 +9420,21 @@
             "title": "Policy",
             "default": "activation"
           },
-          "basis": {
+          "source_basis": {
             "type": "string",
             "enum": [
               "independent",
               "bundled"
             ],
-            "title": "Basis"
+            "title": "Source Basis"
+          },
+          "experiment_environment_basis": {
+            "type": "string",
+            "enum": [
+              "independent",
+              "bundled"
+            ],
+            "title": "Experiment Environment Basis"
           },
           "verdict": {
             "type": "string",
@@ -9462,7 +9470,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "basis",
+          "source_basis",
+          "experiment_environment_basis",
           "verdict"
         ],
         "title": "ActivationOutcome"
@@ -11763,13 +11772,21 @@
             "title": "Policy",
             "default": "verify-script"
           },
-          "basis": {
+          "source_basis": {
             "type": "string",
             "enum": [
               "independent",
               "bundled"
             ],
-            "title": "Basis"
+            "title": "Source Basis"
+          },
+          "experiment_environment_basis": {
+            "type": "string",
+            "enum": [
+              "independent",
+              "bundled"
+            ],
+            "title": "Experiment Environment Basis"
           },
           "verdict": {
             "type": "string",
@@ -11926,7 +11943,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "basis",
+          "source_basis",
+          "experiment_environment_basis",
           "verdict",
           "experiment_name"
         ],

@@ -68,9 +68,17 @@ def handle_review_acquire_source(
     if is_canceled():
         return stop("canceled", "canceled before source acquisition")
 
-    basis = resolve_basis(args.basis, available=_available_bases(ree, layout))
+    available = _available_bases(ree, layout)
+    basis = resolve_basis(args.basis, available=available)
     if basis is None:
         return stop("failed", _basis_refusal(args.basis))
+    if args.basis == "auto" and basis == "bundled":
+        log(
+            "system",
+            "warn",
+            "the REE records no origin its source can be fetched from, so the review takes the source from the "
+            "bundle: no step of this review can show that the origin still holds it",
+        )
 
     review_layout.root.mkdir(parents=True, exist_ok=True)
     _stage_acquisition(layout, review_layout, ree, basis=basis, log=log)
@@ -147,7 +155,7 @@ def handle_review_acquire_source(
         ),
         timing,
         verdict=comparison.verdict,
-        basis=basis,
+        source_basis=basis,
     )
     outputs = ReviewAcquireSourceOutputs(
         review_id=args.review_id,

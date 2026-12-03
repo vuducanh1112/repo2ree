@@ -1221,10 +1221,15 @@ export interface components {
              */
             policy: "activation";
             /**
-             * Basis
+             * Source Basis
              * @enum {string}
              */
-            basis: "independent" | "bundled";
+            source_basis: "independent" | "bundled";
+            /**
+             * Experiment Environment Basis
+             * @enum {string}
+             */
+            experiment_environment_basis: "independent" | "bundled";
             /**
              * Verdict
              * @enum {string}
@@ -2144,10 +2149,15 @@ export interface components {
              */
             policy: "verify-script";
             /**
-             * Basis
+             * Source Basis
              * @enum {string}
              */
-            basis: "independent" | "bundled";
+            source_basis: "independent" | "bundled";
+            /**
+             * Experiment Environment Basis
+             * @enum {string}
+             */
+            experiment_environment_basis: "independent" | "bundled";
             /**
              * Verdict
              * @enum {string}

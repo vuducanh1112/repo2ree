@@ -995,12 +995,20 @@
           "title": "Policy",
           "type": "string"
         },
-        "basis": {
+        "source_basis": {
           "enum": [
             "independent",
             "bundled"
           ],
-          "title": "Basis",
+          "title": "Source Basis",
+          "type": "string"
+        },
+        "experiment_environment_basis": {
+          "enum": [
+            "independent",
+            "bundled"
+          ],
+          "title": "Experiment Environment Basis",
           "type": "string"
         },
         "verdict": {
@@ -1037,7 +1045,8 @@
         }
       },
       "required": [
-        "basis",
+        "source_basis",
+        "experiment_environment_basis",
         "verdict"
       ],
       "title": "ActivationOutcome",
@@ -3291,12 +3300,20 @@
           "title": "Policy",
           "type": "string"
         },
-        "basis": {
+        "source_basis": {
           "enum": [
             "independent",
             "bundled"
           ],
-          "title": "Basis",
+          "title": "Source Basis",
+          "type": "string"
+        },
+        "experiment_environment_basis": {
+          "enum": [
+            "independent",
+            "bundled"
+          ],
+          "title": "Experiment Environment Basis",
           "type": "string"
         },
         "verdict": {
@@ -3464,7 +3481,8 @@
         }
       },
       "required": [
-        "basis",
+        "source_basis",
+        "experiment_environment_basis",
         "verdict",
         "experiment_name"
       ],

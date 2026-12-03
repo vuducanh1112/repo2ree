@@ -154,7 +154,8 @@ class ExperimentEnvironmentComparison(_ReviewModel):
 
 class ActivationOutcome(_ReviewModel):
     policy: Literal["activation"] = "activation"
-    basis: EvidenceBasis
+    source_basis: EvidenceBasis
+    experiment_environment_basis: EvidenceBasis
     verdict: ActivationVerdict
     experiment_environment_digest: str | None = None
     exit_code: int | None = None
@@ -162,7 +163,8 @@ class ActivationOutcome(_ReviewModel):
 
 class ExperimentComparison(_ReviewModel):
     policy: Literal["verify-script"] = "verify-script"
-    basis: EvidenceBasis
+    source_basis: EvidenceBasis
+    experiment_environment_basis: EvidenceBasis
     verdict: ExperimentVerdict
     experiment_name: str
     verify_script_path: str = ""

@@ -192,7 +192,8 @@ class ReviewStepAttrs(_SpanFactCarrier):
 
     review_id: str | None = None
     step: str | None = None
-    basis: str | None = None
+    source_basis: str | None = None
+    experiment_environment_basis: str | None = None
     status: str | None = None
     verdict: str | None = None
     experiment_environment_digest: str | None = None
@@ -201,7 +202,8 @@ class ReviewStepAttrs(_SpanFactCarrier):
         return {
             "review_id": self.review_id,
             "step": self.step,
-            "basis": self.basis,
+            "source_basis": self.source_basis,
+            "experiment_environment_basis": self.experiment_environment_basis,
             "status": self.status,
             "verdict": self.verdict,
             "experiment_environment_digest": self.experiment_environment_digest,

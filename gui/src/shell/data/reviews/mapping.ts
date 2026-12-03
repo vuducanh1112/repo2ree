@@ -44,7 +44,8 @@ export function mapReviewRecord(wire: ReviewRecordWire): ReviewAttempt {
 
 function mapExperimentComparison(wire: ExperimentComparisonWire): ReviewExperimentComparison {
   return {
-    basis: wire.basis,
+    sourceBasis: wire.source_basis,
+    experimentEnvironmentBasis: wire.experiment_environment_basis,
     verdict: wire.verdict,
     experimentName: wire.experiment_name,
     verifyScriptPath: wire.verify_script_path ?? "",
@@ -82,7 +83,8 @@ function mapBuildComparison(wire: ExperimentEnvironmentComparisonWire): ReviewBu
 
 function mapActivationOutcome(wire: ActivationOutcomeWire): ReviewActivationOutcome {
   return {
-    basis: wire.basis,
+    sourceBasis: wire.source_basis,
+    experimentEnvironmentBasis: wire.experiment_environment_basis,
     verdict: wire.verdict,
     experimentEnvironmentDigest: wire.experiment_environment_digest ?? undefined,
     exitCode: wire.exit_code ?? undefined,

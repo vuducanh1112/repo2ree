@@ -176,6 +176,7 @@ def _workbench(
     launch: bytes = _DIRECT,
     reviewer_launch: ReviewLaunch | None = None,
     reviewer_copy: bytes | None = None,
+    source_basis: EvidenceBasis = "independent",
 ) -> ReeLayout:
     layout = ReeLayout(tmp_path / "ree")
     store = ReeDirectory(layout)
@@ -196,7 +197,7 @@ def _workbench(
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(contents)
 
-    record = _acquired(review, launch=reviewer_launch)
+    record = _acquired(review, basis=source_basis, launch=reviewer_launch)
     record = with_step(
         record, "build_experiment_environment", status="completed", at=parse_utc_instant("2026-08-03T00:00:02Z")
     )
@@ -548,6 +549,39 @@ def test_experiment_uses_definition_and_author_receipt_baseline(
     record = read_review_record(layout.review(_REVIEW_ID))
     assert record is not None
     assert [receipt.experiment_name for receipt in record.receipts.experiments] == [_EXPERIMENT_NAME]
+
+
+def test_a_bundled_source_in_a_rebuilt_environment_is_recorded_and_told_as_such(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    layout = _workbench(tmp_path, monkeypatch, source_basis="bundled")
+    logged: list[tuple[str, str]] = []
+
+    def log(_stream: str, level: str, message: str) -> None:
+        logged.append((level, message))
+
+    activation = activate_experiment_environment.handle_review_activate_experiment_environment(
+        ReviewActivateExperimentEnvironmentArgs(review_id=_REVIEW_ID),
+        run_id="review-activation",
+        log=log,
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+    experiment = run_experiment.handle_review_run_experiment(
+        ReviewRunExperimentArgs(review_id=_REVIEW_ID, experiment_name=_EXPERIMENT_NAME),
+        run_id="review-experiment",
+        log=log,
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+
+    for recorded in (activation.outputs["outcome"], experiment.outputs["comparison"]):
+        assert (recorded["source_basis"], recorded["experiment_environment_basis"]) == ("bundled", "independent")
+    warnings = [message for level, message in logged if level == "warn"]
+    assert sum("the source came from the bundle, not from its origin" in message for message in warnings) == 2
+    assert not any("the experiment environment is the one the REE ships" in message for message in warnings)
+    assert any("(source from the bundle, environment rebuilt)" in message for _, message in logged)
 
 
 def test_an_experiment_run_through_another_activate_script_is_inconclusive(

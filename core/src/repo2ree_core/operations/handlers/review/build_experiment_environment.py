@@ -7,7 +7,7 @@ from repo2ree_core.analysis.sbom.cyclonedx import ObservedPackage, parse_cyclone
 from repo2ree_core.analysis.sbom.scan import is_scannable, scan_experiment_environment_archive
 from repo2ree_core.digests import digest_file_if_exists, digest_tree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
-from repo2ree_core.evidence.review.comparison import compare_build_experiment_environments
+from repo2ree_core.evidence.review.comparison import compare_build_experiment_environments, missing_sbom
 from repo2ree_core.evidence.review.records import resolve_basis, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_build_evidence
 from repo2ree_core.execution.process import CancelCheck
@@ -210,7 +210,7 @@ def handle_review_build_experiment_environment(
         ),
         timing,
         verdict=comparison.verdict,
-        basis=comparison.basis,
+        experiment_environment_basis=comparison.basis,
         experiment_environment_digest=observed_artifact_digest,
     )
 
@@ -349,20 +349,32 @@ def _basis_refusal(requested: ReviewBasis) -> str:
 
 def _log_verdict(comparison: ExperimentEnvironmentComparison, *, log: LogSink) -> None:
     level = "info" if comparison.verdict in {"identical", "equivalent"} else "warn"
-    log(
-        "system",
-        level,
-        f"build comparison {comparison.verdict} ({comparison.basis}): {comparison.matched} packages matched, "
-        f"{comparison.missing_count} missing, {comparison.extra_count} extra, "
-        f"{comparison.version_mismatch_count} version mismatches "
-        f"({comparison.advisory_count} advisory)",
-    )
+    expected, observed = comparison.expected_artifact_digest, comparison.observed_artifact_digest
+    if expected and expected == observed:
+        log("system", level, f"build comparison {comparison.verdict} ({comparison.basis}): the digests match")
+    elif (missing := missing_sbom(comparison)) is not None:
+        log("system", level, f"build comparison {comparison.verdict} ({comparison.basis}): {missing}")
+    else:
+        log(
+            "system",
+            level,
+            f"build comparison {comparison.verdict} ({comparison.basis}): {comparison.matched} packages matched, "
+            f"{comparison.missing_count} missing, {comparison.extra_count} extra, "
+            f"{comparison.version_mismatch_count} version mismatches "
+            f"({comparison.advisory_count} advisory)",
+        )
     log(
         "system",
         "info",
-        f"experiment environment digest: author {comparison.expected_artifact_digest or 'none'}, "
-        f"reviewer {comparison.observed_artifact_digest or 'none'}",
+        f"experiment environment digest: author {expected or 'none'}, reviewer {observed or 'none'}",
     )
+    if expected and observed and expected != observed:
+        log(
+            "system",
+            "info",
+            "the rebuilt experiment environment is not byte-identical to the author's: the comparison of their "
+            "SBOMs, not the digest, decides whether they are equivalent",
+        )
     if comparison.basis == "bundled":
         log(
             "system",

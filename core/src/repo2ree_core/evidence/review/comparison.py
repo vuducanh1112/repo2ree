@@ -96,7 +96,8 @@ def compare_build_experiment_environments(
 def compare_experiment_results(
     *,
     experiment_name: str,
-    basis: EvidenceBasis,
+    source_basis: EvidenceBasis,
+    experiment_environment_basis: EvidenceBasis,
     verify_script_path: str,
     expected_verify_script_digest: str | None,
     verify_script_digest: str | None,
@@ -128,7 +129,8 @@ def compare_experiment_results(
     else:
         verdict = "reproduced"
     return ExperimentComparison(
-        basis=basis,
+        source_basis=source_basis,
+        experiment_environment_basis=experiment_environment_basis,
         verdict=verdict,
         experiment_name=experiment_name,
         verify_script_path=verify_script_path,
@@ -157,3 +159,14 @@ def _delta_records(deltas: list[PackageDelta]) -> list[PackageDeltaRecord]:
         )
         for delta in deltas
     ]
+
+
+def missing_sbom(comparison: ExperimentEnvironmentComparison) -> str | None:
+    author, reviewer = comparison.expected_sbom_digest is None, comparison.observed_sbom_digest is None
+    if author and reviewer:
+        return "neither the author nor the reviewer has an SBOM to compare"
+    if author:
+        return "the author has no SBOM to compare against"
+    if reviewer:
+        return "the reviewer could not make an SBOM to compare"
+    return None

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from repo2ree_core.digests import digest_file_if_exists, digest_output_paths
 from repo2ree_core.evidence.review.comparison import compare_experiment_results
-from repo2ree_core.evidence.review.records import review_receipt_envelope, with_experiment
+from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope, with_experiment
 from repo2ree_core.evidence.review.store import write_review_experiment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.process import CancelCheck
@@ -21,7 +21,7 @@ from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import ReePath, WorkspacePath
 from repo2ree_ree.receipt import RunExperimentReceipt
-from repo2ree_ree.review import EvidenceBasis, ExperimentComparison, ReviewRecord, ReviewRunExperimentReceipt
+from repo2ree_ree.review import ExperimentComparison, ReviewRecord, ReviewRunExperimentReceipt
 
 
 def _admit(record: ReviewRecord, _certified: CertifiedExperimentEnvironment) -> str | None:
@@ -89,7 +89,7 @@ def handle_review_run_experiment(
         opened.ree_layout,
         experiment_name=opened.label,
         runnable=experiment,
-        basis=certified.basis,
+        bases=certified.bases,
         run_exit_code=outcome.run_outputs.exit_code,
         observed_verify_exit_code=outcome.run_outputs.verify_exit_code,
         observed_output_digest=digest_output_paths(opened.workspace, list(experiment.output_paths)),
@@ -130,7 +130,8 @@ def handle_review_run_experiment(
         with_experiment(opened.step.record, receipt, comparison),
         timing,
         verdict=comparison.verdict,
-        basis=certified.basis,
+        source_basis=certified.bases.source,
+        experiment_environment_basis=certified.bases.experiment_environment,
         experiment_environment_digest=certified.experiment_environment_digest,
     )
 
@@ -148,7 +149,7 @@ def _certify(
     *,
     experiment_name: str,
     runnable: RunnableSpec,
-    basis: EvidenceBasis,
+    bases: AttemptBases,
     run_exit_code: int | None,
     observed_verify_exit_code: int | None,
     observed_output_digest: str | None,
@@ -172,7 +173,8 @@ def _certify(
 
     return compare_experiment_results(
         experiment_name=experiment_name,
-        basis=basis,
+        source_basis=bases.source,
+        experiment_environment_basis=bases.experiment_environment,
         verify_script_path=runnable.verify_script,
         expected_verify_script_digest=expected_verify_script_digest,
         verify_script_digest=verify_script_digest,
@@ -197,7 +199,7 @@ def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:
     log(
         "system",
         "info" if comparison.verdict in {"identical", "reproduced"} else "warn",
-        f"experiment {comparison.experiment_name!r} {comparison.verdict} ({comparison.basis})",
+        f"experiment {comparison.experiment_name!r} {comparison.verdict} ({_bases(comparison).phrase})",
     )
     if comparison.expected_verify_exit_code is None:
         log(
@@ -248,6 +250,8 @@ def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:
             f"author exit {comparison.expected_verify_exit_code}, "
             f"reviewer exit {comparison.observed_verify_exit_code}",
         )
+    if comparison.verdict == "identical":
+        log("system", "info", "the declared outputs are byte-identical to the author's")
     if comparison.verdict == "reproduced" and comparison.expected_output_digest:
         log(
             "system",
@@ -255,10 +259,10 @@ def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:
             "the declared outputs differ byte for byte, which a passing verify script says is immaterial — "
             "the author's own criterion accepted these results",
         )
-    if comparison.basis == "bundled":
-        log(
-            "system",
-            "warn",
-            "this result was reproduced against evidence the REE itself carries — it says the shipped "
-            "environment still produces an accepted result, not that the recorded origin and recipe do",
-        )
+    caveat = bundled_caveat(_bases(comparison), claim="the experiment still gives a result its verify script accepts")
+    if caveat is not None:
+        log("system", "warn", caveat)
+
+
+def _bases(comparison: ExperimentComparison) -> AttemptBases:
+    return AttemptBases(source=comparison.source_basis, experiment_environment=comparison.experiment_environment_basis)

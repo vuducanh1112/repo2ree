@@ -489,7 +489,8 @@ const reviews = {
       },
       activation_outcome: {
         policy: "activation",
-        basis: "independent",
+        source_basis: "independent",
+        experiment_environment_basis: "independent",
         verdict: "passed",
         experiment_environment_digest: "sha256:review-runtime",
         exit_code: 0,
@@ -497,7 +498,8 @@ const reviews = {
       experiment_comparisons: [
         {
           policy: "verify-script",
-          basis: "independent",
+          source_basis: "independent",
+          experiment_environment_basis: "independent",
           verdict: "reproduced",
           experiment_name: "regional-forecast",
           verify_script_path: "overlay/experiments/regional-forecast-verify.sh",

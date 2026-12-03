@@ -8,7 +8,7 @@ from typing import Protocol
 
 from repo2ree_core.digests import digest_file, digest_tree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
-from repo2ree_core.evidence.review.records import attempt_basis, step_state, with_step
+from repo2ree_core.evidence.review.records import AttemptBases, attempt_bases, step_state, with_step
 from repo2ree_core.evidence.review.store import read_review_record, write_review_record
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
@@ -51,7 +51,8 @@ class ReviewSettle(Protocol):
         timing: OperationTiming,
         *,
         verdict: ReviewVerdict | None = None,
-        basis: EvidenceBasis | None = None,
+        source_basis: EvidenceBasis | None = None,
+        experiment_environment_basis: EvidenceBasis | None = None,
         experiment_environment_digest: str | None = None,
     ) -> None: ...
 
@@ -166,7 +167,8 @@ def _review_step_settle(
         timing: OperationTiming,
         *,
         verdict: ReviewVerdict | None = None,
-        basis: EvidenceBasis | None = None,
+        source_basis: EvidenceBasis | None = None,
+        experiment_environment_basis: EvidenceBasis | None = None,
         experiment_environment_digest: str | None = None,
     ) -> None:
         write_review_record(
@@ -177,7 +179,8 @@ def _review_step_settle(
             step=step,
             status="completed",
             verdict=verdict,
-            basis=basis,
+            source_basis=source_basis,
+            experiment_environment_basis=experiment_environment_basis,
             experiment_environment_digest=experiment_environment_digest,
         ).apply_current()
         log(
@@ -204,7 +207,7 @@ def require_completed_step(
 
 @dataclass(frozen=True)
 class CertifiedExperimentEnvironment:
-    basis: EvidenceBasis
+    bases: AttemptBases
     experiment_environment_receipt: ReviewBuildExperimentEnvironmentReceipt
     experiment_environment_path: str
     experiment_environment_digest: Digest
@@ -216,12 +219,12 @@ def require_certified_experiment_environment(
     stop: ReviewHalt,
     purpose: str,
 ) -> CertifiedExperimentEnvironment | ActionResult:
-    basis = attempt_basis(record)
+    bases = attempt_bases(record)
     receipt = record.receipts.build_experiment_environment
-    if basis is None or receipt is None:
+    if bases is None or receipt is None:
         return stop("failed", f"This attempt has recorded no experiment environment {purpose}")
     return CertifiedExperimentEnvironment(
-        basis=basis,
+        bases=bases,
         experiment_environment_receipt=receipt,
         experiment_environment_path=str(receipt.artifact_path),
         experiment_environment_digest=receipt.produced_artifact_digest,
