@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-Runner = Callable[..., "subprocess.CompletedProcess[str] | None"]
+from repo2ree_core.processes import run_tool
+from repo2ree_protocol.tools import ToolRun
+
+Runner = Callable[..., ToolRun | None]
 
 
 def read_text(path: str | Path) -> str:
@@ -43,19 +45,14 @@ def present(value: str | None) -> str | None:
     return stripped or None
 
 
-def run_command(*args: str, timeout: int = 10) -> subprocess.CompletedProcess[str] | None:
+def run_command(*args: str, timeout: int = 10) -> ToolRun | None:
     if not shutil.which(args[0]):
         return None
     try:
-        return subprocess.run(
-            list(args),
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=timeout,
-        )
-    except (OSError, subprocess.TimeoutExpired):
+        done = run_tool(args, timeout=timeout)
+    except OSError:
         return None
+    return done if done.returncode is not None else None
 
 
 def first_line(text: str) -> str:

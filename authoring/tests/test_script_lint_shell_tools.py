@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
+from authoring_tool_runner import no_tools, run_subprocess
 
 from repo2ree_authoring.lint import lint_script, shell_tools
 from repo2ree_authoring.lint.shell_tools import run_shellcheck, run_syntax_check
@@ -17,13 +18,13 @@ def _tier(report: LintReport, tier: str) -> TierStatus:
 
 
 def test_a_valid_script_earns_no_syntax_finding() -> None:
-    status, findings = run_syntax_check("set -eu\necho hi\n", path="x.sh")
+    status, findings = run_syntax_check("set -eu\necho hi\n", path="x.sh", run=run_subprocess)
     assert status.status == "ran"
     assert findings == ()
 
 
 def test_an_unparseable_script_is_the_one_blocking_finding() -> None:
-    status, (finding,) = run_syntax_check("if true; then\n", path="x.sh")
+    status, (finding,) = run_syntax_check("if true; then\n", path="x.sh", run=run_subprocess)
     assert status.status == "ran"
     assert finding.code == "shell_syntax_error"
     assert finding.blocking is True
@@ -35,7 +36,7 @@ def test_a_missing_tool_is_reported_as_unavailable_not_as_clean(
     runner: ShellRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(shell_tools, "find_tool", lambda _name: None)
-    status, findings = runner("set -eu\n", path="x.sh")
+    status, findings = runner("set -eu\n", path="x.sh", run=no_tools)
     assert status.status == "unavailable"
     assert status.detail
     assert findings == ()
@@ -45,7 +46,7 @@ def test_a_tool_that_cannot_be_executed_is_unavailable_rather_than_an_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(shell_tools, "find_tool", lambda _name: "/nonexistent/shellcheck")
-    status, findings = run_shellcheck("set -eu\n", path="x.sh")
+    status, findings = run_shellcheck("set -eu\n", path="x.sh", run=run_subprocess)
     assert status.status == "unavailable"
     assert findings == ()
 
@@ -59,11 +60,14 @@ def test_asking_for_no_tool_tiers_runs_neither(monkeypatch: pytest.MonkeyPatch) 
         ScriptTarget(kind="build_experiment_environment", path="ree-scripts/build_experiment_environment.sh"),
         "set -eu\n",
         tiers=frozenset({"contract"}),
+        run=run_subprocess,
     )
     assert [status.tier for status in report.tiers] == ["contract"]
 
 
 def test_a_full_run_records_every_tier_it_attempted() -> None:
-    report = lint_script(ScriptTarget(kind="build_experiment_environment", path="b.sh"), "set -eu\necho hi\n")
+    report = lint_script(
+        ScriptTarget(kind="build_experiment_environment", path="b.sh"), "set -eu\necho hi\n", run=run_subprocess
+    )
     assert {status.tier for status in report.tiers} == {"syntax", "shell", "contract"}
     assert _tier(report, "contract").status == "ran"

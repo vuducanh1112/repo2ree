@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 from repo2ree_core.execution.working_environment import ProbeResult, probe
@@ -76,11 +75,6 @@ class RunnerSlurmProbe:
             return SlurmProbe(status="failed", detail=f"no workspace at {self._workspace} to probe from")
         try:
             result = probe(self._workspace, ["sh", "-c", PROBE_SCRIPT], seconds=self._seconds)
-        except (
-            RuntimeError,
-            OSError,
-            ValueError,
-            subprocess.SubprocessError,
-        ) as error:
+        except (RuntimeError, OSError, ValueError) as error:
             return SlurmProbe(status="failed", detail=str(error))
         return observed(result, self._seconds)

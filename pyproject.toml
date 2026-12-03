@@ -309,6 +309,24 @@ forbidden_modules = [
     "yaml",
 ]
 
+# Every process ree starts, an author's script or one of its own tools, it starts
+# through core's processes: scripts through execution.scripts on top of it.
+# One place to run anything is one place to record, trace, sandbox or simulate it.
+# The workbench and the supervisor start the executor itself and are not held to this.
+[[tool.importlinter.contracts]]
+name = "Processes start in one place"
+type = "forbidden"
+source_modules = [
+    "repo2ree_authoring",
+    "repo2ree_cli",
+    "repo2ree_core",
+    "repo2ree_protocol",
+    "repo2ree_ree",
+    "repo2ree_telemetry",
+]
+forbidden_modules = ["subprocess"]
+ignore_imports = ["repo2ree_core.processes -> subprocess"]
+
 [[tool.importlinter.contracts]]
 name = "API speaks only protocol"
 type = "forbidden"
@@ -444,7 +462,7 @@ layers = [
     "persistence",
     "author_recipes",
     "domain",
-    "digests : failures : time_utils",
+    "digests : failures : processes : time_utils",
 ]
 
 # The core counterpart of the API's authoring/review independence rule, and the
@@ -541,7 +559,7 @@ follow_imports = "skip"
 # name `conftest`, so whichever pytest loads last is the one a bare import
 # finds — see api/tests/integration/api_integration_bench.py.
 [[tool.mypy.overrides]]
-module = ["scriptinfer_helpers", "recorded_ree", "ree_definitions", "signed_bundles", "api_integration_bench", "system_client", "typed_client", "cli_client", "journey", "offline_reproduction", "upstream_release", "test_spec", "test_check", "test_documents", "test_signing", "fake_archives", "traceview_scenario"]
+module = ["scriptinfer_helpers", "recorded_ree", "ree_definitions", "signed_bundles", "api_integration_bench", "system_client", "typed_client", "cli_client", "journey", "offline_reproduction", "upstream_release", "test_spec", "test_check", "test_documents", "test_signing", "fake_archives", "traceview_scenario", "authoring_tool_runner"]
 ignore_missing_imports = true
 
 # Tests keep the half of strict that finds defects — wrong argument types,
@@ -552,7 +570,7 @@ ignore_missing_imports = true
 # same, since a test importing a symbol through the module under test is reading
 # that module's surface rather than building on it.
 [[tool.mypy.overrides]]
-module = ["*.tests.*", "testbed.suites.*", "conftest", "scriptinfer_helpers", "recorded_ree", "ree_definitions", "signed_bundles", "api_integration_bench", "system_client", "typed_client", "cli_client", "journey", "offline_reproduction", "upstream_release", "test_spec", "test_check", "test_documents", "test_signing", "fake_archives", "traceview_scenario"]
+module = ["*.tests.*", "testbed.suites.*", "conftest", "scriptinfer_helpers", "recorded_ree", "ree_definitions", "signed_bundles", "api_integration_bench", "system_client", "typed_client", "cli_client", "journey", "offline_reproduction", "upstream_release", "test_spec", "test_check", "test_documents", "test_signing", "fake_archives", "traceview_scenario", "authoring_tool_runner"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 disallow_untyped_calls = false

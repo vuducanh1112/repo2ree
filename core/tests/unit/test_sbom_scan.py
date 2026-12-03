@@ -9,7 +9,7 @@ from repo2ree_core.analysis.sbom.scan import (
     is_scannable,
     scan_experiment_environment_archive,
 )
-from repo2ree_core.execution.process import StreamingProcessResult
+from repo2ree_core.processes import StreamingProcessResult
 
 
 @pytest.fixture

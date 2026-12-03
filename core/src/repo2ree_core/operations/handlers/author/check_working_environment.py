@@ -7,14 +7,14 @@ from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.execution.launch import declared_launch
-from repo2ree_core.execution.process import CancelCheck
-from repo2ree_core.execution.runners import run_workspace_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer
 from repo2ree_protocol.command import CheckWorkingEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
@@ -76,7 +76,9 @@ def handle_check_working_environment(
     before_revision = revision_of(ree)
     script = str(declared.check_working_environment_script_path)
     timer = OperationTimer.start()
-    outcome = run_workspace_script(workspace, script, log=log, is_canceled=is_canceled, launch=launch)
+    outcome = run_script(
+        ScriptRun(workspace, "working", script=script, launch=launch), log=log, is_canceled=is_canceled
+    )
     outputs = RunnableOperationOutputs(subject_name="working environment", exit_code=outcome.exit_code)
     if outcome.status == "canceled":
         log("system", "warn", f"{_LABEL} canceled")

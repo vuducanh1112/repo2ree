@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
@@ -17,6 +16,7 @@ from repo2ree_core.analysis.hbom.memory_profiler import parse_dmidecode_memory, 
 from repo2ree_core.analysis.hbom.network_profiler import profile_network
 from repo2ree_core.analysis.hbom.profiler_utils import Machine, read_optional_int, read_optional_text, run_command
 from repo2ree_core.analysis.hbom.storage_profiler import profile_disks, profile_filesystem
+from repo2ree_protocol.tools import ToolRun
 from repo2ree_ree.hardware import HardwareObservation, ObservedCache, ProbeName
 
 Commands = dict[tuple[str, ...], tuple[int, str, str]]
@@ -97,11 +97,11 @@ def _link(path: Path, target: Path) -> None:
 
 
 def _runner(commands: Commands) -> object:
-    def run(*args: str, timeout: int = 10) -> subprocess.CompletedProcess[str] | None:
+    def run(*args: str, timeout: int = 10) -> ToolRun | None:
         if args not in commands:
             return None
         code, stdout, stderr = commands[args]
-        return subprocess.CompletedProcess(args=list(args), returncode=code, stdout=stdout, stderr=stderr)
+        return ToolRun(code, stdout.encode(), stderr.encode())
 
     return run
 
@@ -157,7 +157,7 @@ class TestReadHelpers:
         assert run_command("definitely-not-a-real-binary-xyz") is None
         completed = run_command("echo", "hi")
         assert completed is not None
-        assert completed.stdout.strip() == "hi"
+        assert completed.out.strip() == "hi"
 
 
 class TestCpu:

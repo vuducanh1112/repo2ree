@@ -6,7 +6,7 @@ import pytest
 
 from repo2ree_core.execution import working_environment as we
 from repo2ree_core.execution.launch import Launch
-from repo2ree_core.execution.runners import run_workspace_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_ree.reserved_paths import RESERVED_LAUNCH_SCRIPT
 
 
@@ -36,8 +36,14 @@ def test_the_launch_wraps_the_script_and_the_recorder_runs_first(tmp_path: Path)
     (tmp_path / "ree-scripts").mkdir()
     (tmp_path / RESERVED_LAUNCH_SCRIPT).write_text('printf "%s\\n" "$@" > launched.txt\n')
     (tmp_path / "ree-scripts" / "step.sh").write_text("true\n")
-    run_workspace_script(
-        tmp_path, "ree-scripts/step.sh", log=lambda *_: None, launch=Launch(script=RESERVED_LAUNCH_SCRIPT)
+    run_script(
+        ScriptRun(
+            tmp_path,
+            "working",
+            script="ree-scripts/step.sh",
+            launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
+        ),
+        log=lambda *_: None,
     )
     launched = (tmp_path / "launched.txt").read_text().splitlines()
     assert launched[:2] == ["sh", "-c"]

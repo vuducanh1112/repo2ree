@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from typing import get_args
 
@@ -94,11 +93,6 @@ class RunnerEngineProbe:
             return ContainerEnginesProbe(status="failed", detail=f"no workspace at {self._workspace} to probe from")
         try:
             result = probe(self._workspace, ["sh", "-c", PROBE_SCRIPT], seconds=self._seconds)
-        except (
-            RuntimeError,
-            OSError,
-            ValueError,
-            subprocess.SubprocessError,
-        ) as error:
+        except (RuntimeError, OSError, ValueError) as error:
             return ContainerEnginesProbe(status="failed", detail=str(error))
         return observed(result, self._seconds)

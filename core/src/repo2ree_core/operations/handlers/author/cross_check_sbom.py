@@ -8,11 +8,11 @@ from repo2ree_core.digests import digest_file
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.persistence.directory import UNREADABLE_DOCUMENT, ReeDirectory
 from repo2ree_core.persistence.layout import REPRODUCIBILITY_REPORT_FILENAME, SBOM_ARTIFACT_PATH, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer, utc_now
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import CrossCheckSbomOutputs

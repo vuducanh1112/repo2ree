@@ -84,7 +84,7 @@ def _lspci_names(machine: Machine) -> dict[str, tuple[str | None, str | None]]:
     completed = machine.run("lspci", "-mm", "-D")
     if completed is None or completed.returncode != 0:
         return {}
-    return parse_lspci_mm(completed.stdout)
+    return parse_lspci_mm(completed.out)
 
 
 def parse_lspci_mm(stdout: str) -> dict[str, tuple[str | None, str | None]]:
@@ -105,7 +105,7 @@ def _nvidia(machine: Machine) -> list[_NvidiaGpu]:
         if completed is None:
             return []
         if completed.returncode == 0:
-            return parse_nvidia_smi(completed.stdout)
+            return parse_nvidia_smi(completed.out)
     return []
 
 

@@ -6,7 +6,7 @@ import pytest
 from ree_definitions import SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts, write_snapshot
 
 from repo2ree_core.domain.ree.transitions import commit_receipt, record_seal
-from repo2ree_core.execution.process import StepOutcome
+from repo2ree_core.execution.scripts import ScriptOutcome, ScriptRun
 from repo2ree_core.operations.handlers.author import build_experiment_environment
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
@@ -65,9 +65,9 @@ def _workbench(
 
 
 def _successful_build(layout: ReeLayout):
-    def run(workspace: Path, *args: object, **kwargs: object) -> StepOutcome:
-        (workspace / "runtime.tar").write_bytes(b"experiment_environment")
-        return StepOutcome(status="succeeded", exit_code=0)
+    def run(script: ScriptRun, *args: object, **kwargs: object) -> ScriptOutcome:
+        (script.workspace / "runtime.tar").write_bytes(b"experiment_environment")
+        return ScriptOutcome(status="succeeded", exit_code=0)
 
     return run
 
@@ -77,7 +77,7 @@ def test_successful_build_commits_one_inline_receipt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     layout, store = _workbench(tmp_path, monkeypatch)
-    monkeypatch.setattr(build_experiment_environment, "run_workspace_script", _successful_build(layout))
+    monkeypatch.setattr(build_experiment_environment, "run_script", _successful_build(layout))
 
     result = build_experiment_environment.handle_build_experiment_environment(
         run_id="build-1", log=lambda *args: None, is_canceled=lambda: False, layout=layout
@@ -105,8 +105,8 @@ def test_failed_build_process_commits_no_receipt(
     _layout, store = _workbench(tmp_path, monkeypatch)
     monkeypatch.setattr(
         build_experiment_environment,
-        "run_workspace_script",
-        lambda *args, **kwargs: StepOutcome(status="failed", exit_code=7),
+        "run_script",
+        lambda *args, **kwargs: ScriptOutcome(status="failed", exit_code=7),
     )
 
     result = build_experiment_environment.handle_build_experiment_environment(
@@ -130,8 +130,8 @@ def test_successful_exit_without_declared_artifact_commits_no_receipt(
     _layout, store = _workbench(tmp_path, monkeypatch)
     monkeypatch.setattr(
         build_experiment_environment,
-        "run_workspace_script",
-        lambda *args, **kwargs: StepOutcome(status="succeeded", exit_code=0),
+        "run_script",
+        lambda *args, **kwargs: ScriptOutcome(status="succeeded", exit_code=0),
     )
 
     result = build_experiment_environment.handle_build_experiment_environment(
@@ -164,12 +164,12 @@ def test_build_preconditions_reject_incomplete_or_sealed_ree(
     _layout, store = _workbench(tmp_path, monkeypatch, ree)
     executed = False
 
-    def run(*args: object, **kwargs: object) -> StepOutcome:
+    def run(*args: object, **kwargs: object) -> ScriptOutcome:
         nonlocal executed
         executed = True
-        return StepOutcome(status="succeeded", exit_code=0)
+        return ScriptOutcome(status="succeeded", exit_code=0)
 
-    monkeypatch.setattr(build_experiment_environment, "run_workspace_script", run)
+    monkeypatch.setattr(build_experiment_environment, "run_script", run)
 
     result = build_experiment_environment.handle_build_experiment_environment(
         run_id="build-rejected",
@@ -193,12 +193,12 @@ def test_changed_build_experiment_environment_script_is_rejected_before_executio
     store.overlay.write_text(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, "#!/bin/sh\nexit 0\n")
     executed = False
 
-    def run(*args: object, **kwargs: object) -> StepOutcome:
+    def run(*args: object, **kwargs: object) -> ScriptOutcome:
         nonlocal executed
         executed = True
-        return StepOutcome(status="succeeded", exit_code=0)
+        return ScriptOutcome(status="succeeded", exit_code=0)
 
-    monkeypatch.setattr(build_experiment_environment, "run_workspace_script", run)
+    monkeypatch.setattr(build_experiment_environment, "run_script", run)
 
     result = build_experiment_environment.handle_build_experiment_environment(
         run_id="build-stale-script",
@@ -218,7 +218,7 @@ def test_revision_conflict_does_not_select_the_new_receipt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     layout, store = _workbench(tmp_path, monkeypatch)
-    monkeypatch.setattr(build_experiment_environment, "run_workspace_script", _successful_build(layout))
+    monkeypatch.setattr(build_experiment_environment, "run_script", _successful_build(layout))
 
     def conflict(*args: object, **kwargs: object) -> None:
         raise ReeRevisionConflictError("REE changed while the build ran")
@@ -245,7 +245,7 @@ def test_build_is_rejected_when_the_source_receipt_has_gone_stale(
 ) -> None:
     repointed = _ree(origin_url="https://example.test/other.tar.gz")
     _layout, store = _workbench(tmp_path, monkeypatch, repointed)
-    monkeypatch.setattr(build_experiment_environment, "run_workspace_script", _successful_build(_layout))
+    monkeypatch.setattr(build_experiment_environment, "run_script", _successful_build(_layout))
 
     result = build_experiment_environment.handle_build_experiment_environment(
         run_id="build-stale-source",
@@ -268,12 +268,12 @@ def test_a_build_whose_evidence_is_current_runs_nothing_unless_asked_again(
     calls: list[Path] = []
     built = _successful_build(layout)
 
-    def counted(workspace: Path, *args: object, **kwargs: object) -> StepOutcome:
-        calls.append(workspace)
-        outcome: StepOutcome = built(workspace, *args, **kwargs)
+    def counted(script: ScriptRun, *args: object, **kwargs: object) -> ScriptOutcome:
+        calls.append(script.workspace)
+        outcome: ScriptOutcome = built(script, *args, **kwargs)
         return outcome
 
-    monkeypatch.setattr(build_experiment_environment, "run_workspace_script", counted)
+    monkeypatch.setattr(build_experiment_environment, "run_script", counted)
 
     def build(run_id: str, *, again: bool = False) -> str:
         return build_experiment_environment.handle_build_experiment_environment(

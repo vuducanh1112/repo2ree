@@ -14,7 +14,6 @@ from repo2ree_core.domain.ree.transitions import (
     replace_definition,
     revision_of,
 )
-from repo2ree_core.execution.process import CancelCheck, StreamingProcessResult, format_command, run_streaming_process
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.handlers.author.extract_upload import freeze_upload
 from repo2ree_core.operations.handlers.author.snapshot_upstream import SNAPSHOT_FAILURES, freeze_upstream
@@ -22,6 +21,7 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import write_atomic
 from repo2ree_core.persistence.layout import ACQUIRE_SCRIPT_FILENAME, ReeLayout
 from repo2ree_core.persistence.repository import load_ree, observe_source_slot, save_ree
+from repo2ree_core.processes import CancelCheck, StreamingProcessResult, format_command, run_streaming_process
 from repo2ree_core.reproduction.acquire_source import build_acquire_sh
 from repo2ree_core.source_repo import (
     LfsPayloadError,

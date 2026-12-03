@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from repo2ree_core.execution.process import CancelCheck, format_command, run_streaming_process
+from repo2ree_core.processes import CancelCheck, format_command, run_streaming_process
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.tools import resolve_tool
 

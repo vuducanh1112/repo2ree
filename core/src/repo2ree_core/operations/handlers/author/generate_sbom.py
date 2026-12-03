@@ -9,12 +9,12 @@ from repo2ree_core.digests import digest_file
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import publish_atomic, staging_path
 from repo2ree_core.persistence.layout import SBOM_ARTIFACT_PATH, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer, format_duration_ms
 from repo2ree_core.workspace.attempt import environment_file
 from repo2ree_protocol.command import GenerateSbomArgs

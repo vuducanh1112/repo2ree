@@ -3,12 +3,12 @@ from __future__ import annotations
 from repo2ree_core.author_recipes.inference import infer_scripts
 from repo2ree_core.author_recipes.inference.machine import EngineProbe, MachineInputs, SlurmProbeSource
 from repo2ree_core.execution.engine_probe import RunnerEngineProbe
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.execution.slurm_probe import RunnerSlurmProbe
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.handlers.author._script_inference_inputs import build_experiment_environment_inputs
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import ScriptTargetSelectorArg, SuggestScriptsArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult

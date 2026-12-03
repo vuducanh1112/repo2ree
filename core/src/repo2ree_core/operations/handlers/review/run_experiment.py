@@ -5,7 +5,6 @@ from repo2ree_core.evidence.review.comparison import compare_experiment_results
 from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope, with_experiment
 from repo2ree_core.evidence.review.store import write_review_experiment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
     ReviewRunnableStep,
@@ -13,6 +12,7 @@ from repo2ree_core.operations.steps.review import (
 )
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import ReviewRunExperimentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewRunExperimentOutputs

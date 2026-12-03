@@ -5,7 +5,6 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
 
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.operations.capture import capture_command
 from repo2ree_core.operations.handlers.author.acquire_source import handle_acquire_source
 from repo2ree_core.operations.handlers.author.activate_experiment_environment import (
@@ -40,6 +39,7 @@ from repo2ree_core.operations.handlers.review.build_experiment_environment impor
 from repo2ree_core.operations.handlers.review.run_experiment import handle_review_run_experiment
 from repo2ree_core.operations.handlers.review.sign_review import handle_sign_review
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import (
     AcquireSourceCommand,
     ActivateExperimentEnvironmentCommand,

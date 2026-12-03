@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, replace_definition, revision_of
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.handlers.author.definition_authoring import (
     is_script_of,
@@ -12,6 +11,7 @@ from repo2ree_core.operations.handlers.author.file_concurrency import check_expe
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
+from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import WriteScriptArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult

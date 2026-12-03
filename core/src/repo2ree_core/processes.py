@@ -7,14 +7,13 @@ import signal
 import subprocess
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Literal
 
 from repo2ree_protocol.frames import LogSink
-from repo2ree_protocol.result import ActionStatus
-from repo2ree_ree.receipt import Launched
+from repo2ree_protocol.tools import ToolRun
 from repo2ree_telemetry.bootstrap import get_tracer
 from repo2ree_telemetry.spans import (
     ExecSpanAttrs,
@@ -30,13 +29,33 @@ CANCEL_GRACE_SECONDS = 5.0
 READER_DRAIN_SECONDS = 5.0
 
 
-@dataclass(frozen=True)
-class StepOutcome:
-    status: ActionStatus
-    exit_code: int | None = None
-    captured_stdout: str = field(default="")
-    captured_stderr: str = field(default="")
-    launched: Launched | None = None
+def run_tool(
+    argv: Sequence[str],
+    *,
+    stdin: bytes | None = None,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    timeout: float | None = None,
+    stdout: IO[bytes] | None = None,
+) -> ToolRun:
+    try:
+        done = subprocess.run(
+            list(argv),
+            input=stdin,
+            cwd=cwd,
+            env=dict(env) if env is not None else None,
+            timeout=timeout,
+            stdout=stdout if stdout is not None else subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as expired:
+        return ToolRun(None, _bytes(expired.stdout), _bytes(expired.stderr))
+    return ToolRun(done.returncode, done.stdout or b"", done.stderr or b"")
+
+
+def _bytes(output: bytes | str | None) -> bytes:
+    return output.encode() if isinstance(output, str) else output or b""
 
 
 def format_argv(argv: list[str]) -> str:
@@ -124,9 +143,7 @@ def _stream_process(
             return
         for line in pipe:
             sink.append(line)
-            message = line.rstrip()
-            if message:
-                log(stream, level, message)
+            log(stream, level, line.rstrip("\r\n"))
 
     stdout_reader = threading.Thread(
         target=_reader,

@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import stat
-import subprocess
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
@@ -20,8 +19,9 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.persistence.lfs import LfsPointer, store_payload
 from repo2ree_core.persistence.ree_manifest import parse_ree_manifest
+from repo2ree_core.processes import run_tool
 from repo2ree_protocol.history import SELECTION_VERSION
-from repo2ree_protocol.tools import find_tool
+from repo2ree_protocol.tools import ToolRun, find_tool
 
 INITIAL_REF = "refs/repo2ree/initial"
 HISTORY_REF = "refs/heads/ree-history"
@@ -117,7 +117,7 @@ class GitHistory:
         index: Path | None = None,
         check: bool = True,
         output: BinaryIO | None = None,
-    ) -> subprocess.CompletedProcess[bytes]:
+    ) -> ToolRun:
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
         env.update(
             GIT_CONFIG_NOSYSTEM="1",
@@ -131,7 +131,7 @@ class GitHistory:
         )
         if index is not None:
             env["GIT_INDEX_FILE"] = str(index.resolve())
-        result = subprocess.run(
+        result = run_tool(
             [
                 self.executable,
                 "--git-dir",
@@ -146,13 +146,11 @@ class GitHistory:
             ],
             cwd=self.layout.root,
             env=env,
-            input=data,
-            stdout=output if output is not None else subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
+            stdin=data,
+            stdout=output,
         )
         if check and result.returncode:
-            raise HistoryCaptureError(result.stderr.decode(errors="replace").strip() or "Git capture failed")
+            raise HistoryCaptureError(result.err.strip() or "Git capture failed")
         return result
 
     def head_snapshot(self) -> str | None:

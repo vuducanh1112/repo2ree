@@ -7,7 +7,7 @@ import pytest
 
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.execution.launch import RECORD_PREFIX, Launch, declared_launch
-from repo2ree_core.execution.runners import run_workspace_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_protocol.frames import LogSink
 from repo2ree_ree.digest import digest_bytes
 from repo2ree_ree.model import LaunchDefinition
@@ -38,11 +38,9 @@ def _workspace(root: Path) -> Path:
 
 def test_a_launched_script_runs_inside_the_launch_and_the_step_learns_where(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
-    outcome = run_workspace_script(
-        workspace,
-        "ree-scripts/step.sh",
+    outcome = run_script(
+        ScriptRun(workspace, "working", script="ree-scripts/step.sh", launch=Launch(script=RESERVED_LAUNCH_SCRIPT)),
         log=_quiet(),
-        launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
     )
     assert outcome.status == "succeeded"
     assert (workspace / "ran-in.txt").read_text() == "4711\n"
@@ -58,13 +56,13 @@ def test_a_launched_script_runs_inside_the_launch_and_the_step_learns_where(tmp_
 def test_a_reviewers_options_reach_the_launch_script(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     launch = Launch(script=RESERVED_LAUNCH_SCRIPT, options=(LaunchOption("--partition=short"), LaunchOption("-c4")))
-    run_workspace_script(workspace, "ree-scripts/step.sh", log=_quiet(), launch=launch)
+    run_script(ScriptRun(workspace, "working", script="ree-scripts/step.sh", launch=launch), log=_quiet())
     assert (workspace / "launch-options.txt").read_text() == "--partition=short -c4\n"
 
 
 def test_without_a_launch_a_script_runs_directly_and_records_nowhere(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
-    outcome = run_workspace_script(workspace, "ree-scripts/step.sh", log=_quiet())
+    outcome = run_script(ScriptRun(workspace, "working", script="ree-scripts/step.sh"), log=_quiet())
     assert outcome.status == "succeeded"
     assert (workspace / "ran-in.txt").read_text() == "none\n"
     assert outcome.launched is None
@@ -73,11 +71,9 @@ def test_without_a_launch_a_script_runs_directly_and_records_nowhere(tmp_path: P
 def test_a_launch_that_never_runs_the_command_records_nowhere(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     (workspace / RESERVED_LAUNCH_SCRIPT).write_text("exit 0\n")
-    outcome = run_workspace_script(
-        workspace,
-        "ree-scripts/step.sh",
+    outcome = run_script(
+        ScriptRun(workspace, "working", script="ree-scripts/step.sh", launch=Launch(script=RESERVED_LAUNCH_SCRIPT)),
         log=_quiet(),
-        launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
     )
     assert outcome.launched is None
     assert not (workspace / "ran-in.txt").exists()

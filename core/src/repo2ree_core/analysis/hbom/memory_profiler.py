@@ -49,9 +49,9 @@ def _modules(machine: Machine) -> tuple[tuple[ObservedMemoryModule, ...], Probe]
             detail="dmidecode is not installed or did not start",
         )
     if completed.returncode != 0:
-        detail = first_line(completed.stderr) or f"exit {completed.returncode}"
+        detail = first_line(completed.err) or f"exit {completed.returncode}"
         return (), Probe(name="memory_modules", status="unavailable", source=source, detail=detail)
-    return parse_dmidecode_memory(completed.stdout), Probe(name="memory_modules", status="observed", source=source)
+    return parse_dmidecode_memory(completed.out), Probe(name="memory_modules", status="observed", source=source)
 
 
 def parse_dmidecode_memory(text: str) -> tuple[ObservedMemoryModule, ...]:

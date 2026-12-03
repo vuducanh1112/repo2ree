@@ -4,13 +4,13 @@ from repo2ree_core.digests import digest_file_if_exists
 from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_activate_experiment_environment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
     ReviewRunnableStep,
     open_review_run,
 )
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import ReviewActivateExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewActivateExperimentEnvironmentOutputs

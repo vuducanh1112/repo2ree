@@ -5,10 +5,10 @@ from pathlib import Path
 
 from repo2ree_core.bundle.restore import restore_ree_bundle
 from repo2ree_core.digests import digest_file
-from repo2ree_core.execution.process import CancelCheck, format_command, run_streaming_process
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import safe_extract_zip, write_atomic
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.processes import CancelCheck, format_command, run_streaming_process
 from repo2ree_core.reproduction.acquire_source import build_acquire_sh
 from repo2ree_core.source_repo import SourceHistoryError, verify_source_history
 from repo2ree_protocol.command import LoadReeBundleArgs

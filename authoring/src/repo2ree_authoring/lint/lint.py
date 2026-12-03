@@ -6,6 +6,7 @@ from repo2ree_authoring.lint.shell_tools import run_shellcheck, run_syntax_check
 from repo2ree_authoring.lint.shellwords import tokenize
 from repo2ree_protocol.command import ScriptTarget
 from repo2ree_protocol.lint import Finding, FindingTier, LintReport, ScriptDeclarations, TierStatus
+from repo2ree_protocol.tools import ToolRunner
 
 ENGINE_VERSION = "1"
 
@@ -17,6 +18,7 @@ def lint_script(
     target: ScriptTarget,
     source: str,
     *,
+    run: ToolRunner,
     declarations: ScriptDeclarations | None = None,
     tiers: frozenset[FindingTier] = ALL_TIERS,
 ) -> LintReport:
@@ -24,12 +26,12 @@ def lint_script(
     statuses: list[TierStatus] = []
 
     if "syntax" in tiers:
-        status, produced = run_syntax_check(source, path=target.path)
+        status, produced = run_syntax_check(source, path=target.path, run=run)
         statuses.append(status)
         findings.extend(produced)
 
     if "shell" in tiers:
-        status, produced = run_shellcheck(source, path=target.path)
+        status, produced = run_shellcheck(source, path=target.path, run=run)
         statuses.append(status)
         findings.extend(produced)
 

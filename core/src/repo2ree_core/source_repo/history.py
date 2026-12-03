@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -9,7 +8,8 @@ from pathlib import Path
 
 from repo2ree_core.digests import digest_file
 from repo2ree_core.persistence.lfs import LfsPointer, store_payload
-from repo2ree_protocol.tools import find_tool
+from repo2ree_core.processes import run_tool
+from repo2ree_protocol.tools import ToolRun, find_tool
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.primitives import GitRevision, SourceHistory, Swhid, WorkspacePath
 from repo2ree_ree.receipt import LfsFile
@@ -45,33 +45,21 @@ def _environment() -> dict[str, str]:
     return {**kept, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_TERMINAL_PROMPT": "0"}
 
 
-def _git(repository: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    done = subprocess.run(
-        [_git_executable(), "-C", str(repository), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=_environment(),
-    )
+def _git(repository: Path, *args: str, check: bool = True) -> ToolRun:
+    done = run_tool([_git_executable(), "-C", str(repository), *args], env=_environment())
     if check and done.returncode != 0:
-        raise SourceHistoryError(f"git {' '.join(args)} failed: {done.stderr.strip() or done.stdout.strip()}")
+        raise SourceHistoryError(f"git {' '.join(args)} failed: {done.err.strip() or done.out.strip()}")
     return done
 
 
 def _out(repository: Path, *args: str) -> str:
-    return _git(repository, *args).stdout.strip()
+    return _git(repository, *args).out.strip()
 
 
 def _git_bytes(repository: Path, *args: str, stdin: bytes) -> bytes:
-    done = subprocess.run(
-        [_git_executable(), "-C", str(repository), *args],
-        input=stdin,
-        capture_output=True,
-        check=False,
-        env=_environment(),
-    )
+    done = run_tool([_git_executable(), "-C", str(repository), *args], stdin=stdin, env=_environment())
     if done.returncode != 0:
-        raise SourceHistoryError(f"git {' '.join(args)} failed: {done.stderr.decode(errors='replace').strip()}")
+        raise SourceHistoryError(f"git {' '.join(args)} failed: {done.err.strip()}")
     return done.stdout
 
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from authoring_tool_runner import no_tools
 
 from repo2ree_authoring.lint import lint_script
 from repo2ree_authoring.lint.catalog import catalog_codes
@@ -21,6 +22,7 @@ def _lint(
         source,
         declarations=declarations,
         tiers=CONTRACT_ONLY,
+        run=no_tools,
     )
 
 

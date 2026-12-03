@@ -53,6 +53,7 @@ from repo2ree_core.persistence.history import HistoryCaptureError
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
 from repo2ree_core.persistence.run_lock import running_run, wait_until_free
+from repo2ree_core.processes import run_tool
 from repo2ree_protocol.build import current_build
 from repo2ree_protocol.catalog import step_name
 from repo2ree_protocol.command import (
@@ -1121,7 +1122,7 @@ def _write_file(layout: ReeLayout, query: BaseModel) -> None:
 def _lint_draft(invocation: Invocation, read: BaseModel) -> None:
     query = cast(LintDraftQuery, read)
     report = lint_script(
-        resolve_target(query.target), query.source, declarations=query.declarations, tiers=CONTRACT_ONLY
+        resolve_target(query.target), query.source, run=run_tool, declarations=query.declarations, tiers=CONTRACT_ONLY
     )
     answer(invocation, "lint-draft", report)
 

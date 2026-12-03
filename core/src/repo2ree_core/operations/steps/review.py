@@ -13,10 +13,10 @@ from repo2ree_core.evidence.review.store import read_review_record, write_review
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.operations.steps.source_repository import lay_review_repository
 from repo2ree_core.persistence.directory import UNREADABLE_DOCUMENT, ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.source_repo import LfsPayloadError, lfs_pointers
 from repo2ree_core.source_repo.swhid import directory_swhid
 from repo2ree_core.time_utils import OperationTimer, OperationTiming, format_duration_ms

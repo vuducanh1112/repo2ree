@@ -7,15 +7,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from repo2ree_core.execution.experiment.spec import RunnableSpec
-from repo2ree_core.execution.launch import Launch
-from repo2ree_core.execution.process import (
-    CancelCheck,
-    StepOutcome,
-)
-from repo2ree_core.execution.runners import run_workspace_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
+from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
-from repo2ree_ree.paths import validate_relative_path
 from repo2ree_ree.receipt import Launched
 from repo2ree_telemetry.bootstrap import get_tracer
 from repo2ree_telemetry.spans import ScriptSpanAttrs, record_current_span_facts, record_exit_code
@@ -39,21 +34,6 @@ class ExperimentRunOutcome:
     launched: Launched | None = None
 
 
-def _run_script(
-    workspace: Path,
-    script_rel: str | None,
-    log: LogSink,
-    is_canceled: CancelCheck,
-    activate_rel: str | None = None,
-    launch: Launch | None = None,
-) -> StepOutcome:
-    if script_rel is not None:
-        validate_relative_path(script_rel)
-    return run_workspace_script(
-        workspace, script_rel, log=log, is_canceled=is_canceled, activate_rel=activate_rel, launch=launch
-    )
-
-
 def run_runnable(
     *,
     workspace: Path,
@@ -67,22 +47,21 @@ def run_runnable(
 
     outputs = RunnableRunOutputs(subject_name=label)
 
-    log("system", "info", f"Starting run {run_id}")
-    log("system", "info", f"Subject: {label!r}")
-    log("system", "info", f"Run script: {runnable.run_script or '(none: the activation alone)'}")
-
     record_current_span_facts({"runnable.subject": label})
 
     try:
         with tracer.start_as_current_span("runnable.run") as span:
             ScriptSpanAttrs(path=runnable.run_script or runnable.activate_script).apply(span)
-            run_outcome = _run_script(
-                workspace,
-                runnable.run_script or None,
-                log,
-                is_canceled,
-                runnable.activate_script,
-                runnable.launch,
+            run_outcome = run_script(
+                ScriptRun(
+                    workspace,
+                    "experiment",
+                    script=runnable.run_script or None,
+                    activation=runnable.activate_script,
+                    launch=runnable.launch,
+                ),
+                log=log,
+                is_canceled=is_canceled,
             )
             record_exit_code(span, run_outcome.exit_code)
     except Exception as exc:  # noqa: BLE001
@@ -106,11 +85,14 @@ def run_runnable(
         log("system", "info" if outputs.verdict == "pass" else "error", f"Verdict: {outputs.verdict.upper()}")
         return ExperimentRunOutcome(status=run_outcome.status, run_outputs=outputs, launched=launched)
 
-    log("system", "info", f"Verify script: {runnable.verify_script}")
     try:
         with tracer.start_as_current_span("runnable.verify") as span:
             ScriptSpanAttrs(path=runnable.verify_script).apply(span)
-            verify_outcome = _run_script(workspace, runnable.verify_script, log, is_canceled, launch=runnable.launch)
+            verify_outcome = run_script(
+                ScriptRun(workspace, "working", script=runnable.verify_script, launch=runnable.launch),
+                log=log,
+                is_canceled=is_canceled,
+            )
             record_exit_code(span, verify_outcome.exit_code)
     except Exception as exc:  # noqa: BLE001
         log("system", "error", f"Verify failed: {exc}")

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import platform
 import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from repo2ree_core.processes import run_tool
 from repo2ree_protocol.machine import MachineFacts
 from repo2ree_ree.working_environment import HostFingerprint, WorkingEnvironmentObservation
 
@@ -36,15 +36,8 @@ def in_container() -> bool:
 
 
 def probe(workspace: Path, argv: list[str], *, seconds: float) -> ProbeResult:
-    try:
-        done = subprocess.run(argv, cwd=workspace, check=False, capture_output=True, text=True, timeout=seconds)
-    except subprocess.TimeoutExpired as expired:
-        return ProbeResult(None, _text(expired.stdout), _text(expired.stderr))
-    return ProbeResult(done.returncode, done.stdout, done.stderr)
-
-
-def _text(output: str | bytes | None) -> str:
-    return output.decode(errors="replace") if isinstance(output, bytes) else output or ""
+    done = run_tool(argv, cwd=workspace, timeout=seconds)
+    return ProbeResult(done.returncode, done.out, done.err)
 
 
 def _os_name() -> str:
@@ -61,7 +54,7 @@ def _gpu_count() -> int:
     if shutil.which("nvidia-smi") is None:
         return 0
     try:
-        listed = subprocess.run(["nvidia-smi", "-L"], check=False, capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
+        listed = run_tool(["nvidia-smi", "-L"], timeout=10)
+    except OSError:
         return 0
-    return sum(1 for line in listed.stdout.splitlines() if line.startswith("GPU ")) if listed.returncode == 0 else 0
+    return sum(1 for line in listed.out.splitlines() if line.startswith("GPU ")) if listed.returncode == 0 else 0

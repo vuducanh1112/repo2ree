@@ -10,8 +10,7 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.evidence.review.comparison import compare_build_experiment_environments, missing_sbom
 from repo2ree_core.evidence.review.records import resolve_basis, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_build_evidence
-from repo2ree_core.execution.process import CancelCheck
-from repo2ree_core.execution.runners import run_workspace_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.operations.steps.review import (
     begin_review_step,
     launch_digest,
@@ -23,6 +22,7 @@ from repo2ree_core.operations.steps.review import (
 )
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer
 from repo2ree_core.workspace.attempt import environment_in_workspace
 from repo2ree_protocol.command import ReviewBasis, ReviewBuildExperimentEnvironmentArgs
@@ -111,12 +111,15 @@ def handle_review_build_experiment_environment(
     except ReePreconditionError as exc:
         return stop("failed", f"cannot run the author's check: {exc}")
     log("system", "info", f"review {args.review_id}: checking the working environment with the author's check")
-    checked = run_workspace_script(
-        workspace.resolve(),
-        str(check.check_working_environment_script_path),
+    checked = run_script(
+        ScriptRun(
+            workspace,
+            "working",
+            script=str(check.check_working_environment_script_path),
+            launch=check_launch,
+        ),
         log=log,
         is_canceled=is_canceled,
-        launch=check_launch,
     )
     if checked.status == "canceled" or is_canceled():
         return stop("canceled", "check canceled")
@@ -146,12 +149,10 @@ def handle_review_build_experiment_environment(
         except ReePreconditionError as exc:
             return stop("failed", f"cannot run the author's build: {exc}")
         log("system", "info", f"Build script: {RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT}")
-        outcome = run_workspace_script(
-            workspace.resolve(),
-            RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
+        outcome = run_script(
+            ScriptRun(workspace, "working", script=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, launch=launch),
             log=log,
             is_canceled=is_canceled,
-            launch=launch,
         )
         launched = outcome.launched
         if outcome.status == "canceled" or is_canceled():

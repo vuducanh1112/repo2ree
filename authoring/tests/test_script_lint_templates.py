@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from authoring_tool_runner import no_tools
 
 from repo2ree_authoring.lint import lint_script
 from repo2ree_authoring.lint.lint import CONTRACT_ONLY
@@ -27,6 +28,7 @@ def _lint_template(name: str, kind: TargetKind) -> tuple[str, ...]:
         source,
         declarations=_VENV if "venv" in name else _DOCKER,
         tiers=CONTRACT_ONLY,
+        run=no_tools,
     )
     return tuple(finding.code for finding in report.findings)
 
@@ -92,6 +94,7 @@ def test_the_teed_run_script_the_tutorial_teaches_is_reported() -> None:
         ScriptTarget(kind="experiment_run", path="ree-scripts/experiments/e.sh"),
         source,
         tiers=CONTRACT_ONLY,
+        run=no_tools,
     )
     assert "exit_status_masked_by_pipe" in {finding.code for finding in report.findings}
     assert report.ok
@@ -106,7 +109,9 @@ def test_the_teed_run_script_the_tutorial_teaches_is_reported() -> None:
     ],
 )
 def test_a_launch_that_drops_waits_for_or_closes_off_its_command_is_reported(source: str, codes: set[str]) -> None:
-    report = lint_script(ScriptTarget(kind="launch", path="ree-scripts/launch.sh"), source, tiers=CONTRACT_ONLY)
+    report = lint_script(
+        ScriptTarget(kind="launch", path="ree-scripts/launch.sh"), source, tiers=CONTRACT_ONLY, run=no_tools
+    )
     assert {finding.code for finding in report.findings} == codes
 
 

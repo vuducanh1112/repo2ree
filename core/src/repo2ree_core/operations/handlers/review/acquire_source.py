@@ -10,11 +10,11 @@ from repo2ree_core.evidence.review.records import (
     review_subject,
 )
 from repo2ree_core.evidence.review.store import write_review_source_evidence
-from repo2ree_core.execution.process import CancelCheck, format_command, run_streaming_process
 from repo2ree_core.operations.steps.review import begin_review_step, refuse_signed_review, require_ree_baseline
 from repo2ree_core.persistence.files import write_atomic
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.persistence.lfs import LfsPointer
+from repo2ree_core.processes import CancelCheck, format_command, run_streaming_process
 from repo2ree_core.reproduction.acquire_source import build_acquire_sh
 from repo2ree_core.source_repo import (
     LfsPayloadError,

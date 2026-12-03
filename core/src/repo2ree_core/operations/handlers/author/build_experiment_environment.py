@@ -7,14 +7,14 @@ from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.execution.launch import declared_launch
-from repo2ree_core.execution.process import CancelCheck
-from repo2ree_core.execution.runners import run_workspace_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer, format_duration_ms
 from repo2ree_core.workspace.attempt import keep_environment
 from repo2ree_protocol.command import BuildExperimentEnvironmentArgs
@@ -67,12 +67,15 @@ def handle_build_experiment_environment(
     log("system", "info", f"Starting build run {run_id}")
     log("system", "info", f"REE revision: {before_revision}")
     log("system", "info", f"Build script: {build.build_experiment_environment_script_path}")
-    outcome = run_workspace_script(
-        workspace,
-        str(build.build_experiment_environment_script_path),
+    outcome = run_script(
+        ScriptRun(
+            workspace,
+            "working",
+            script=str(build.build_experiment_environment_script_path),
+            launch=launch,
+        ),
         log=log,
         is_canceled=is_canceled,
-        launch=launch,
     )
     if outcome.status == "canceled":
         log("system", "warn", "build_experiment_environment canceled")

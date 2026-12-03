@@ -5,10 +5,10 @@ from pathlib import PurePosixPath
 
 from repo2ree_core.bundle.seal import BundleProgress, BundleSealCanceledError, seal_ree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
-from repo2ree_core.execution.process import CancelCheck
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ARTIFACTS_DIRNAME, RESULTS_DIRNAME, ReeLayout
+from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import utc_now_instant
 from repo2ree_protocol.command import SealReeArgs
 from repo2ree_protocol.frames import LogSink
