@@ -17,6 +17,7 @@ from repo2ree_ree.review import (
     PackageDeltaRecord,
     SourceComparison,
 )
+from repo2ree_ree.variables import ObservedVariables, VariableComparison, compared
 
 
 def compare_source_swhids(
@@ -170,3 +171,11 @@ def missing_sbom(comparison: ExperimentEnvironmentComparison) -> str | None:
     if reviewer:
         return "the reviewer could not make an SBOM to compare"
     return None
+
+
+def compared_variables(
+    author: ObservedVariables | None, reviewer: ObservedVariables | None
+) -> VariableComparison | None:
+    if author is None or reviewer is None:
+        return None
+    return compared(author, reviewer)

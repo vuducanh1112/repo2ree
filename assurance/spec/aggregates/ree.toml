@@ -92,6 +92,15 @@ set = ["patch_ree_definition"]
 change = ["patch_ree_definition", "write_script"]
 files = ["ree-scripts/launch.sh"]
 
+# The variables whose values every run records in clear, beside the names and digests of all the others. It says
+# what a run records, not how it runs: changing it leaves every receipt as current as it was.
+[fields."definition.recorded_variables"]
+group = "launch"
+initial = "unset"
+set = ["patch_ree_definition"]
+change = ["patch_ree_definition"]
+clear = ["patch_ree_definition"]
+
 # The author's check that the working environment offers what the scripts need: every REE starts with one that
 # passes, which the author edits.
 [fields."definition.check_working_environment"]

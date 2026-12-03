@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from repo2ree_core.digests import digest_file_if_exists
+from repo2ree_core.evidence.review.comparison import compared_variables
 from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_activate_experiment_environment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
@@ -8,7 +9,9 @@ from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
     ReviewRunnableStep,
     open_review_run,
+    tell_variables,
 )
+from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import ReviewActivateExperimentEnvironmentArgs
@@ -23,6 +26,7 @@ from repo2ree_ree.review import (
     ReviewActivateExperimentEnvironmentReceipt,
     ReviewRecord,
 )
+from repo2ree_ree.variables import ObservedVariables
 
 
 def _select(definition: ReeDefinition) -> tuple[RunnableSpec, str]:
@@ -87,6 +91,7 @@ def handle_review_activate_experiment_environment(
         experiment_environment_digest=certified.experiment_environment_digest,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
+        variables=outcome.variables,
     )
     activation_outcome = ActivationOutcome(
         source_basis=certified.bases.source,
@@ -94,9 +99,11 @@ def handle_review_activate_experiment_environment(
         verdict=verdict,
         experiment_environment_digest=certified.experiment_environment_digest,
         exit_code=outcome.run_outputs.exit_code,
+        variables=compared_variables(_author_variables(opened.ree_layout), outcome.variables),
     )
     write_review_activate_experiment_environment_evidence(opened.review_layout, receipt, activation_outcome)
     _log_outcome(activation_outcome, log=log)
+    tell_variables(activation_outcome.variables, log=log)
     opened.step.settle(
         opened.step.record.model_copy(
             update={
@@ -132,3 +139,8 @@ def _log_outcome(outcome: ActivationOutcome, *, log: LogSink) -> None:
     caveat = bundled_caveat(bases, claim="the experiment environment can be entered")
     if caveat is not None:
         log("system", "warn", caveat)
+
+
+def _author_variables(ree_layout: ReeLayout) -> ObservedVariables | None:
+    author = ReeDirectory(ree_layout).read_ree().subject.receipts.activate_experiment_environment
+    return author.variables if author is not None else None

@@ -7,11 +7,15 @@ from pathlib import Path
 from typing import Literal, Protocol
 
 from repo2ree_core.execution.launch import Launch, launched_command, read_launched
+from repo2ree_core.execution.variables import new_record, observed, read_snapshot, recording
 from repo2ree_core.processes import CancelCheck, format_argv, run_streaming_process
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
+from repo2ree_ree.model import Ree
 from repo2ree_ree.paths import resolve_within, validate_relative_path
+from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.receipt import Launched
+from repo2ree_ree.variables import ObservedVariables
 from repo2ree_telemetry.bootstrap import get_tracer
 from repo2ree_telemetry.spans import ScriptSpanAttrs, record_command_status, record_span_facts
 
@@ -28,6 +32,7 @@ class ScriptRun:
     script: str | None = None
     activation: str | None = None
     launch: Launch | None = None
+    recorded_variables: tuple[VariableName, ...] = ()
 
     def __post_init__(self) -> None:
         if self.environment == "experiment" and self.activation is None:
@@ -44,6 +49,8 @@ class ScriptRun:
 @dataclass(frozen=True)
 class Observations:
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
+    reached_script: bool = True
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,10 @@ class ScriptOutcome:
     @property
     def launched(self) -> Launched | None:
         return self.observations.launched
+
+    @property
+    def variables(self) -> ObservedVariables | None:
+        return self.observations.variables
 
 
 class Layer(Protocol):
@@ -103,12 +114,60 @@ class Launching:
         return replace(observations, launched=read_launched(self.record))
 
 
+@dataclass(frozen=True)
+class VariableSnapshot:
+    record: Path
+
+    def wrap(self, command: list[str]) -> list[str]:
+        return recording(self.record, command)
+
+    def described(self) -> str | None:
+        return None
+
+    def observe(self, observations: Observations) -> Observations:
+        return observations
+
+
+@dataclass(frozen=True)
+class VariablesSeen:
+    record: Path
+    before_activation: VariableSnapshot | None
+    recorded: tuple[VariableName, ...]
+
+    def wrap(self, command: list[str]) -> list[str]:
+        return recording(self.record, command)
+
+    def described(self) -> str | None:
+        return None
+
+    def observe(self, observations: Observations) -> Observations:
+        inside = read_snapshot(self.record)
+        outside = read_snapshot(self.before_activation.record) if self.before_activation is not None else None
+        return replace(
+            observations,
+            variables=observed(
+                inside.snapshot if inside is not None else None,
+                outside.snapshot if outside is not None else None,
+                self.recorded,
+            ),
+            reached_script=inside is not None,
+        )
+
+
+def recorded_variables(ree: Ree) -> tuple[VariableName, ...]:
+    return ree.subject.definition.recorded_variables or ()
+
+
 def layers_of(run: ScriptRun) -> tuple[Layer, ...]:
-    layers: list[Layer] = []
+    workspace = run.workspace.resolve()
+    before_activation = VariableSnapshot(new_record(workspace)) if run.activation is not None else None
+    layers: list[Layer] = [VariablesSeen(new_record(workspace), before_activation, run.recorded_variables)]
     if run.activation is not None:
         layers.append(Activation(run.activation, alone=run.script is None))
+    if before_activation is not None:
+        layers.append(before_activation)
     if run.launch is not None:
-        layers.append(Launching(run.launch, run.workspace.resolve()))
+        layers.append(Launching(run.launch, workspace))
     return tuple(layers)
 
 
@@ -140,8 +199,23 @@ def run_script(run: ScriptRun, *, log: LogSink, is_canceled: CancelCheck = lambd
         status: ActionStatus = (
             "canceled" if result.canceled or is_canceled() else "succeeded" if result.returncode == 0 else "failed"
         )
+        if status == "succeeded" and not observations.reached_script:
+            status = "failed"
+            log("system", "error", _never_reached(run))
         record_command_status(span, status)
         return ScriptOutcome(status, result.returncode, result.stdout, result.stderr, observations)
+
+
+def _never_reached(run: ScriptRun) -> str:
+    handing = [
+        *([f"the activation {run.activation}"] if run.activation is not None else []),
+        *([f"the launch {run.launch.script}"] if run.launch is not None else []),
+    ]
+    through = " or ".join(handing) or "its shell"
+    return (
+        f"{run.script or 'the activation alone'} never ran: {through} exited 0 without handing over to it "
+        '(an activation or a launch ends with exec "$@")'
+    )
 
 
 def _missing(workspace: Path, run: ScriptRun) -> str | None:

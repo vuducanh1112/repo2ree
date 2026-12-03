@@ -335,6 +335,17 @@
             }
           ],
           "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -509,6 +520,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
               "type": "null"
@@ -774,6 +796,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
               "type": "null"
@@ -3093,6 +3126,64 @@
       "title": "ObservedNetworkInterface",
       "type": "object"
     },
+    "ObservedVariable": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "set_by": {
+          "default": "inherited",
+          "enum": [
+            "inherited",
+            "activation"
+          ],
+          "title": "Set By",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ObservedVariable",
+      "type": "object"
+    },
+    "ObservedVariables": {
+      "additionalProperties": false,
+      "properties": {
+        "variables": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ObservedVariable"
+          },
+          "title": "Variables",
+          "type": "array"
+        },
+        "unset_by_activation": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unset By Activation",
+          "type": "array"
+        }
+      },
+      "title": "ObservedVariables",
+      "type": "object"
+    },
     "Probe": {
       "additionalProperties": false,
       "properties": {
@@ -3274,6 +3365,21 @@
           },
           "title": "Experiments",
           "type": "array"
+        },
+        "recorded_variables": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recorded Variables"
         }
       },
       "required": [
@@ -3579,6 +3685,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
               "type": "null"

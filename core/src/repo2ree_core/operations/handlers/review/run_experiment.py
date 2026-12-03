@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from repo2ree_core.digests import digest_file_if_exists, digest_output_paths
-from repo2ree_core.evidence.review.comparison import compare_experiment_results
+from repo2ree_core.evidence.review.comparison import compare_experiment_results, compared_variables
 from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope, with_experiment
 from repo2ree_core.evidence.review.store import write_review_experiment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
@@ -9,6 +9,7 @@ from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
     ReviewRunnableStep,
     open_review_run,
+    tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
@@ -22,6 +23,7 @@ from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import ReePath, WorkspacePath
 from repo2ree_ree.receipt import RunExperimentReceipt
 from repo2ree_ree.review import ExperimentComparison, ReviewRecord, ReviewRunExperimentReceipt
+from repo2ree_ree.variables import ObservedVariables
 
 
 def _admit(record: ReviewRecord, _certified: CertifiedExperimentEnvironment) -> str | None:
@@ -97,6 +99,7 @@ def handle_review_run_experiment(
         verify_script_digest=verify_script_digest,
         activate_experiment_environment_script_digest=activate_script_digest,
         launch_script_digest=opened.launch_script_digest,
+        variables=outcome.variables,
     )
 
     timing = opened.timer.finish()
@@ -123,9 +126,11 @@ def handle_review_run_experiment(
         produced_output_digest=Digest(comparison.observed_output_digest) if comparison.observed_output_digest else None,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
+        variables=outcome.variables,
     )
     write_review_experiment_evidence(review_layout, receipt, comparison)
     _log_verdict(comparison, log=log)
+    tell_variables(comparison.variables, log=log)
     opened.step.settle(
         with_experiment(opened.step.record, receipt, comparison),
         timing,
@@ -157,6 +162,7 @@ def _certify(
     verify_script_digest: str | None,
     activate_experiment_environment_script_digest: str | None,
     launch_script_digest: str | None,
+    variables: ObservedVariables | None,
 ) -> ExperimentComparison:
     author = ReeDirectory(ree_layout).read_ree().subject.receipts.experiments.get(experiment_name)
     expected_verify_exit_code = None
@@ -164,14 +170,16 @@ def _certify(
     expected_output_digest = None
     expected_activate_digest = None
     expected_launch_digest = None
+    author_variables = None
     if isinstance(author, RunExperimentReceipt):
         expected_activate_digest = author.activate_experiment_environment_script_digest
         expected_launch_digest = author.launch_script_digest
         expected_verify_exit_code = _author_verify_exit_code(author)
         expected_verify_script_digest = author.verify_script_digest
         expected_output_digest = author.produced_output_digest
+        author_variables = author.variables
 
-    return compare_experiment_results(
+    comparison = compare_experiment_results(
         experiment_name=experiment_name,
         source_basis=bases.source,
         experiment_environment_basis=bases.experiment_environment,
@@ -189,6 +197,7 @@ def _certify(
         expected_launch_script_digest=expected_launch_digest,
         launch_script_digest=launch_script_digest,
     )
+    return comparison.model_copy(update={"variables": compared_variables(author_variables, variables)})
 
 
 def _author_verify_exit_code(author: RunExperimentReceipt) -> int | None:

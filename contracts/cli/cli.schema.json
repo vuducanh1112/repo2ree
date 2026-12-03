@@ -812,6 +812,14 @@
           "negation": "--no-launch"
         },
         {
+          "name": "--record-variable",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "A variable whose value the author's runs record, beside the names of all the others; repeated, and together they replace the REE's. A reviewer records its value only by choosing to.",
+          "type": "text"
+        },
+        {
           "name": "--experiment",
           "kind": "option",
           "required": false,
@@ -980,6 +988,14 @@
           ]
         },
         {
+          "name": "--record-value-of",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "A variable the author declared whose value this review records too, to compare it; repeated. Without it the review records the names of its variables only.",
+          "type": "text"
+        },
+        {
           "name": "--launch.mode",
           "kind": "option",
           "required": false,
@@ -1066,6 +1082,14 @@
             "independent",
             "bundled"
           ]
+        },
+        {
+          "name": "--record-value-of",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "A variable the author declared whose value this review records too, to compare it; repeated. Without it the review records the names of its variables only.",
+          "type": "text"
         },
         {
           "name": "--launch.mode",
@@ -2185,6 +2209,17 @@
             }
           ],
           "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2256,6 +2291,17 @@
           ],
           "default": null,
           "title": "Exit Code"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableComparison"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2507,6 +2553,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
               "type": "null"
@@ -2918,6 +2975,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
               "type": "null"
@@ -4383,6 +4451,17 @@
           ],
           "default": null,
           "title": "Experiment Environment Digest"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableComparison"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -4620,6 +4699,17 @@
           },
           "title": "Advisory",
           "type": "array"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableComparison"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -7417,6 +7507,64 @@
       "title": "ObservedNetworkInterface",
       "type": "object"
     },
+    "ObservedVariable": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "set_by": {
+          "default": "inherited",
+          "enum": [
+            "inherited",
+            "activation"
+          ],
+          "title": "Set By",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ObservedVariable",
+      "type": "object"
+    },
+    "ObservedVariables": {
+      "additionalProperties": false,
+      "properties": {
+        "variables": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ObservedVariable"
+          },
+          "title": "Variables",
+          "type": "array"
+        },
+        "unset_by_activation": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unset By Activation",
+          "type": "array"
+        }
+      },
+      "title": "ObservedVariables",
+      "type": "object"
+    },
     "OperationHistory": {
       "additionalProperties": false,
       "properties": {
@@ -8102,6 +8250,21 @@
           },
           "title": "Experiments",
           "type": "array"
+        },
+        "recorded_variables": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recorded Variables"
         }
       },
       "required": [
@@ -8926,6 +9089,17 @@
             }
           ],
           "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -9081,6 +9255,17 @@
             }
           ],
           "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -9224,6 +9409,14 @@
         },
         "launch": {
           "$ref": "#/$defs/ReviewLaunch"
+        },
+        "recorded_variables": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Recorded Variables",
+          "type": "array"
         },
         "steps": {
           "items": {
@@ -9537,6 +9730,17 @@
             }
           ],
           "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -9803,6 +10007,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
               "type": "null"
@@ -11235,6 +11450,65 @@
         "target"
       ],
       "title": "TraversedEdge",
+      "type": "object"
+    },
+    "VariableComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "differences": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VariableDifference"
+          },
+          "title": "Differences",
+          "type": "array"
+        },
+        "unrecorded": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unrecorded",
+          "type": "array"
+        }
+      },
+      "title": "VariableComparison",
+      "type": "object"
+    },
+    "VariableDifference": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariable"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariable"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "VariableDifference",
       "type": "object"
     },
     "VenvExperimentEnvironmentContract": {

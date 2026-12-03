@@ -9396,6 +9396,16 @@
                 "type": "null"
               }
             ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -9465,6 +9475,16 @@
               }
             ],
             "title": "Exit Code"
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariableComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -9937,6 +9957,16 @@
                 "type": "null"
               }
             ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -10327,6 +10357,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
               },
               {
                 "type": "null"
@@ -11938,6 +11978,16 @@
               }
             ],
             "title": "Experiment Environment Digest"
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariableComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -12170,6 +12220,16 @@
             },
             "type": "array",
             "title": "Advisory"
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariableComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -14935,6 +14995,63 @@
         ],
         "title": "ObservedNetworkInterface"
       },
+      "ObservedVariable": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "set_by": {
+            "type": "string",
+            "enum": [
+              "inherited",
+              "activation"
+            ],
+            "title": "Set By",
+            "default": "inherited"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ObservedVariable"
+      },
+      "ObservedVariables": {
+        "properties": {
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedVariable"
+            },
+            "type": "array",
+            "title": "Variables",
+            "default": []
+          },
+          "unset_by_activation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unset By Activation",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObservedVariables"
+      },
       "OperationHistory": {
         "properties": {
           "operations": {
@@ -15630,6 +15747,20 @@
             "type": "array",
             "title": "Experiments",
             "default": []
+          },
+          "recorded_variables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded Variables"
           }
         },
         "additionalProperties": false,
@@ -15701,6 +15832,20 @@
             "type": "array",
             "title": "Experiments",
             "default": []
+          },
+          "recorded_variables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded Variables"
           }
         },
         "additionalProperties": false,
@@ -16628,6 +16773,14 @@
             "title": "Basis",
             "default": "auto"
           },
+          "record_value_of": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Record Value Of",
+            "default": []
+          },
           "launch": {
             "$ref": "#/components/schemas/ReviewLaunch"
           }
@@ -16885,6 +17038,16 @@
                 "type": "null"
               }
             ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -17039,6 +17202,16 @@
                 "type": "null"
               }
             ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -17177,6 +17350,14 @@
           },
           "launch": {
             "$ref": "#/components/schemas/ReviewLaunch"
+          },
+          "recorded_variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recorded Variables",
+            "default": []
           },
           "steps": {
             "items": {
@@ -17410,6 +17591,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
               },
               {
                 "type": "null"
@@ -17690,6 +17881,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
               },
               {
                 "type": "null"
@@ -19471,6 +19672,63 @@
           "stored_at"
         ],
         "title": "UploadStoredResponse"
+      },
+      "VariableComparison": {
+        "properties": {
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/VariableDifference"
+            },
+            "type": "array",
+            "title": "Differences",
+            "default": []
+          },
+          "unrecorded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unrecorded",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VariableComparison"
+      },
+      "VariableDifference": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "VariableDifference"
       },
       "VenvExperimentEnvironmentContract": {
         "properties": {

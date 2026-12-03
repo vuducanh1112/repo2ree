@@ -18,6 +18,7 @@ from repo2ree_core.operations.handlers.review import (
     build_experiment_environment,
     run_experiment,
 )
+from repo2ree_core.operations.steps.review import review_recorded_variables, tell_recorded_variables, undeclared_values
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import pack_directory_tar_gz
 from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
@@ -49,6 +50,7 @@ from repo2ree_ree.primitives import (
     OverlayPath,
     RunId,
     Swhid,
+    VariableName,
     WorkspacePath,
 )
 from repo2ree_ree.receipt import AcquireSourceReceipt, RunExperimentReceipt
@@ -582,6 +584,10 @@ def test_a_bundled_source_in_a_rebuilt_environment_is_recorded_and_told_as_such(
     assert sum("the source came from the bundle, not from its origin" in message for message in warnings) == 2
     assert not any("the experiment environment is the one the REE ships" in message for message in warnings)
     assert any("(source from the bundle, environment rebuilt)" in message for _, message in logged)
+    for result in (activation, experiment):
+        assert result.outputs["receipt"]["variables"]["variables"], "the review's run records what it saw"
+    assert activation.outputs["outcome"]["variables"] is None, "the author's receipt recorded none"
+    assert any(message == "variables: not compared, one side recorded none" for _, message in logged)
 
 
 def test_an_experiment_run_through_another_activate_script_is_inconclusive(
@@ -730,3 +736,43 @@ def test_a_review_step_refuses_a_source_not_the_one_acquired(tmp_path: Path, mon
     assert result.status == "failed"
     assert result.failure is not None
     assert "not the one its acquisition observed" in result.failure.message
+
+
+def test_a_review_records_names_only_unless_the_reviewer_asks_for_a_declared_value() -> None:
+    author = _author_ree(_DIRECT)
+    definition = author.subject.definition.model_copy(
+        update={"recorded_variables": (VariableName("OMP_NUM_THREADS"), VariableName("PYTHONHASHSEED"))}
+    )
+    ree = author.model_copy(update={"subject": author.subject.model_copy(update={"definition": definition})})
+    opened = new_review_record(_REVIEW_ID, subject=_SUBJECT, at=_NOW)
+    chosen = new_review_record(
+        _REVIEW_ID, subject=_SUBJECT, at=_NOW, recorded_variables=(VariableName("PYTHONHASHSEED"),)
+    )
+    told: list[tuple[str, str]] = []
+
+    assert review_recorded_variables(opened, ree) == ()
+    assert review_recorded_variables(chosen, ree) == ("PYTHONHASHSEED",)
+    assert undeclared_values(ree, (VariableName("GITHUB_TOKEN"),)) == (
+        "the author declared no GITHUB_TOKEN: a review records values only of those declared "
+        "(OMP_NUM_THREADS, PYTHONHASHSEED)"
+    )
+    tell_recorded_variables(
+        ree, (VariableName("PYTHONHASHSEED"),), log=lambda _stream, level, message: told.append((level, message))
+    )
+    assert told == [
+        (
+            "warn",
+            (
+                "variables: this review records your values of PYTHONHASHSEED in clear, in the review and in any "
+                "bundle of it"
+            ),
+        ),
+        (
+            "info",
+            (
+                "variables: the author recorded the values of OMP_NUM_THREADS; this review records their names only "
+                "(--record-value-of NAME records yours too, to compare it)"
+            ),
+        ),
+        ("info", "variables: of every other variable, this review records the name only"),
+    ]

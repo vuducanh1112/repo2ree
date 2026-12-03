@@ -13,6 +13,7 @@ from repo2ree_core.evidence.review.store import read_review_record, write_review
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
+from repo2ree_core.execution.variables import described
 from repo2ree_core.operations.steps.source_repository import lay_review_repository
 from repo2ree_core.persistence.directory import UNREADABLE_DOCUMENT, ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
@@ -25,6 +26,7 @@ from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import Ree, ReeDefinition
+from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import (
     ActivationVerdict,
     ComparisonVerdict,
@@ -37,6 +39,7 @@ from repo2ree_ree.review import (
     ReviewStepKey,
 )
 from repo2ree_ree.signature import review_signature_path
+from repo2ree_ree.variables import VariableComparison
 from repo2ree_telemetry.spans import ReviewStepAttrs
 
 ReviewHalt = Callable[[ReviewStatus, str], ActionResult]
@@ -392,7 +395,7 @@ def open_review_run(
         launch = review_launch(started.record, ree, workspace)
     except ReePreconditionError as exc:
         return started.stop("failed", f"cannot launch the author's scripts: {exc}")
-    runnable = replace(runnable, launch=launch)
+    runnable = replace(runnable, launch=launch, recorded_variables=review_recorded_variables(started.record, ree))
 
     outcome = run_runnable(
         workspace=workspace.resolve(),
@@ -417,3 +420,44 @@ def open_review_run(
         outcome=outcome,
         launch_script_digest=launch_digest(ree, launch),
     )
+
+
+def tell_variables(comparison: VariableComparison | None, *, log: LogSink) -> None:
+    log("system", "info", f"variables: {described(comparison)}")
+
+
+def review_recorded_variables(record: ReviewRecord, ree: Ree) -> tuple[VariableName, ...]:
+    declared = set(ree.subject.definition.recorded_variables or ())
+    return tuple(name for name in record.recorded_variables if name in declared)
+
+
+def undeclared_values(ree: Ree, asked: tuple[VariableName, ...]) -> str | None:
+    declared = ree.subject.definition.recorded_variables or ()
+    stray = [name for name in asked if name not in declared]
+    if not stray:
+        return None
+    offered = ", ".join(declared) or "none"
+    return f"the author declared no {', '.join(stray)}: a review records values only of those declared ({offered})"
+
+
+def tell_recorded_variables(ree: Ree, recorded: tuple[VariableName, ...], *, log: LogSink) -> None:
+    declared = ree.subject.definition.recorded_variables or ()
+    if not declared:
+        log("system", "info", "variables: this review records the names of the variables its scripts see, no values")
+        return
+    withheld = [name for name in declared if name not in recorded]
+    if recorded:
+        log(
+            "system",
+            "warn",
+            f"variables: this review records your values of {', '.join(recorded)} in clear, in the review and in "
+            "any bundle of it",
+        )
+    if withheld:
+        log(
+            "system",
+            "info",
+            f"variables: the author recorded the values of {', '.join(withheld)}; this review records their names "
+            "only (--record-value-of NAME records yours too, to compare it)",
+        )
+    log("system", "info", "variables: of every other variable, this review records the name only")

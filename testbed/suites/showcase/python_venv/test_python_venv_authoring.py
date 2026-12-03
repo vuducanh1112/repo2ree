@@ -40,6 +40,12 @@ def test_a_pip_venv_is_inferred_built_run_sealed_and_released(client: Client, ne
     logs = client.logs(ree_id, run)
     assert run.status == "succeeded", logs
     assert "Pandas Hello World" in logs
+    seen = client.ree(ree_id).subject.receipts.experiments[F.experiment].variables
+    assert seen is not None, "the run records the variables its script saw"
+    path = seen.named("PATH")
+    assert path is not None
+    assert path.set_by == "activation", "inside the activation, the venv changes PATH"
+    assert all(variable.value is None for variable in seen.variables), "no variable is declared, so none has a value"
 
     assert client.generate_sbom(ree_id, watch=F.watch).status == "succeeded"
     assert client.cross_check_sbom(ree_id, watch=F.watch).status == "succeeded"

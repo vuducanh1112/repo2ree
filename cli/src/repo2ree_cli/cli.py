@@ -123,7 +123,7 @@ from repo2ree_ree.deposit import Archive, DoiReservation
 from repo2ree_ree.deposit import Deposit as DepositReport
 from repo2ree_ree.layout import REE_MANIFEST, SIGNATURES
 from repo2ree_ree.model import Contributor
-from repo2ree_ree.primitives import Digest, Doi
+from repo2ree_ree.primitives import Digest, Doi, VariableName
 from repo2ree_ree.review import ReviewSet
 from repo2ree_ree.signature import PREDICATE_TYPES, REVIEW_PREDICATE_TYPE, SIGNATURE_SUFFIX, review_signature_path
 from repo2ree_ree.verification import SignatureVerifications, Signer, VerificationPolicy, VerifiedClaim
@@ -632,6 +632,14 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
     click.Option(["--artifact-path"], help="Where the build leaves the experiment environment, in the workspace."),
     click.Option(["--launch/--no-launch", "launch"], default=None, help="Run every script through launch.sh, or not."),
     click.Option(
+        ["--record-variable", "recorded_variables"],
+        multiple=True,
+        help=(
+            "A variable whose value the author's runs record, beside the names of all the others; repeated, and "
+            "together they replace the REE's. A reviewer records its value only by choosing to."
+        ),
+    ),
+    click.Option(
         ["--experiment"], help="Declare, or redeclare, the experiment NAME; a new one starts from default scripts."
     ),
     click.Option(["--output", "outputs"], multiple=True, help="A path the --experiment produces; repeated."),
@@ -648,6 +656,7 @@ _DEFINE_FIELDS = (
     "contributors",
     "artifact_path",
     "launch",
+    "recorded_variables",
     "experiment",
     "outputs",
     "remove_experiment",
@@ -659,6 +668,13 @@ def _contributor(given: str) -> Contributor:
     if found is None or not found.group(1):
         raise click.BadParameter(f"a contributor is NAME or NAME <ORCID>: {given!r}", param_hint="--contributor")
     return Contributor(name=found.group(1), identifier=found.group(2) or "")
+
+
+def _variable(given: str) -> str:
+    try:
+        return str(VariableName(given))
+    except ValueError as exc:
+        raise click.BadParameter(str(exc), param_hint="--record-variable") from exc
 
 
 def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | None:
@@ -686,6 +702,8 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
         patch["experiment_environment"] = {"artifact_path": params["artifact_path"]}
     if params["launch"] is not None:
         patch["launch"] = {} if params["launch"] else None
+    if params["recorded_variables"]:
+        patch["recorded_variables"] = [_variable(name) for name in params["recorded_variables"]]
     if params["experiment"] or params["remove_experiment"]:
         removed = {params["experiment"], *params["remove_experiment"]}
         experiments = [

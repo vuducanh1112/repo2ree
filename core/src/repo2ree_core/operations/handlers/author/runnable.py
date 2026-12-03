@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 
@@ -11,6 +12,7 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_re
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
+from repo2ree_core.execution.scripts import recorded_variables
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
@@ -30,6 +32,7 @@ from repo2ree_ree.model import (
 )
 from repo2ree_ree.primitives import ExperimentEnvironmentPath
 from repo2ree_ree.receipt import ActivateExperimentEnvironmentReceipt, Launched, RunExperimentReceipt
+from repo2ree_ree.variables import ObservedVariables
 from repo2ree_ree.working_environment import WorkingEnvironmentObservation
 
 RunnableKind = Literal["activate_experiment_environment", "run_experiment"]
@@ -68,7 +71,7 @@ def handle_runnable_operation(
         return failed_from_exception(exc, f"failed to load {kind} inputs: {exc}")
 
     before_revision = revision_of(ree)
-    runnable = _as_runnable(definition, activation, launch)
+    runnable = replace(_as_runnable(definition, activation, launch), recorded_variables=recorded_variables(ree))
     label = definition.name if isinstance(definition, ExperimentDefinition) else "activation"
     timer = OperationTimer.start()
     outcome = run_runnable(
@@ -118,6 +121,7 @@ def handle_runnable_operation(
         working_environment=observe_working_environment(),
         launch_script_digest=_launch_digest(ree),
         launched=outcome.launched,
+        variables=outcome.variables,
     )
     try:
         save_ree(
@@ -297,6 +301,7 @@ def _successful_receipt(
     working_environment: WorkingEnvironmentObservation,
     launch_script_digest: Digest,
     launched: Launched | None,
+    variables: ObservedVariables | None,
 ) -> ActivateExperimentEnvironmentReceipt | RunExperimentReceipt:
     envelope = receipt_envelope(run_id, timing)
     if not isinstance(definition, ExperimentDefinition):
@@ -310,6 +315,7 @@ def _successful_receipt(
             working_environment=working_environment,
             launch_script_digest=launch_script_digest,
             launched=launched,
+            variables=variables,
         )
     return RunExperimentReceipt(
         **envelope,
@@ -325,6 +331,7 @@ def _successful_receipt(
         working_environment=working_environment,
         launch_script_digest=launch_script_digest,
         launched=launched,
+        variables=variables,
     )
 
 

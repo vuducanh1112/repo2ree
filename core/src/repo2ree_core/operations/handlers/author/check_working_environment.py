@@ -7,7 +7,7 @@ from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.execution.launch import declared_launch
-from repo2ree_core.execution.scripts import ScriptRun, run_script
+from repo2ree_core.execution.scripts import ScriptRun, recorded_variables, run_script
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
@@ -77,7 +77,9 @@ def handle_check_working_environment(
     script = str(declared.check_working_environment_script_path)
     timer = OperationTimer.start()
     outcome = run_script(
-        ScriptRun(workspace, "working", script=script, launch=launch), log=log, is_canceled=is_canceled
+        ScriptRun(workspace, "working", script=script, launch=launch, recorded_variables=recorded_variables(ree)),
+        log=log,
+        is_canceled=is_canceled,
     )
     outputs = RunnableOperationOutputs(subject_name="working environment", exit_code=outcome.exit_code)
     if outcome.status == "canceled":
@@ -101,6 +103,7 @@ def handle_check_working_environment(
         working_environment=observed,
         launch_script_digest=ree.subject.definition.launch.launch_script_digest,
         launched=outcome.launched,
+        variables=outcome.variables,
     )
     try:
         save_ree(layout, store, commit_receipt(ree, receipt), expected_revision=before_revision)

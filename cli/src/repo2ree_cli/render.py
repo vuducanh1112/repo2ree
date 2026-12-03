@@ -6,6 +6,7 @@ from typing import Any, get_args
 
 from repo2ree_core.analysis.hbom.requirements import describe_check
 from repo2ree_core.evidence.review.comparison import missing_sbom
+from repo2ree_core.execution.variables import described
 from repo2ree_protocol.audit import ReeAudit, StepAudit
 from repo2ree_protocol.catalog import (
     ReeStepKey,
@@ -136,6 +137,8 @@ def document(doc: WorkbenchReeDocument) -> str:
     for experiment in definition.experiments:
         outputs = ", ".join(str(path) for path in experiment.output_paths) or "no outputs declared"
         lines.append(f"experiment {experiment.name}: {outputs}")
+    if definition.recorded_variables:
+        lines.append(f"variables whose values the author's runs record: {', '.join(definition.recorded_variables)}")
     lines += ["", "evidence:"]
     named = (
         ("source", doc.audit.acquire_source),
@@ -223,16 +226,20 @@ def review(record: ReviewRecord) -> str:
                 f"{environment.extra_count} extra, {environment.version_mismatch_count} versions differ"
             )
         lines.append(f"  experiment environment: {environment.verdict} ({_BUILT[environment.basis]}; {evidence})")
+        if environment.basis == "independent":
+            lines.append(f"    variables: {described(environment.variables)}")
     if (activation := record.activation_outcome) is not None:
         lines.append(
             f"  activation: {activation.verdict} "
             f"({_bases(activation.source_basis, activation.experiment_environment_basis)})"
         )
-    lines += [
-        f"  experiment {item.experiment_name}: {item.verdict} "
-        f"({_bases(item.source_basis, item.experiment_environment_basis)})"
-        for item in record.experiment_comparisons
-    ]
+        lines.append(f"    variables: {described(activation.variables)}")
+    for item in record.experiment_comparisons:
+        lines.append(
+            f"  experiment {item.experiment_name}: {item.verdict} "
+            f"({_bases(item.source_basis, item.experiment_environment_basis)})"
+        )
+        lines.append(f"    variables: {described(item.variables)}")
     if record.failure:
         lines.append(f"  failure: {record.failure}")
     return "\n".join(lines)

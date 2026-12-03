@@ -168,9 +168,23 @@ class BuildExperimentEnvironmentReceipt(_Response):
     working_environment: WorkingEnvironment | None = None
 
 
+class ObservedVariable(_Response):
+    name: str
+    value: str | None = None
+    set_by: Literal["inherited", "activation"]
+
+
+class ObservedVariables(_Response):
+    variables: list[ObservedVariable] = Field(default_factory=list)
+
+    def named(self, name: str) -> ObservedVariable | None:
+        return next((variable for variable in self.variables if variable.name == name), None)
+
+
 class RunExperimentReceipt(_Response):
     launched: Launched | None = None
     working_environment: WorkingEnvironment | None = None
+    variables: ObservedVariables | None = None
 
 
 class Receipts(_Response):

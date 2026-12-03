@@ -125,7 +125,7 @@ describe("ReeApi", () => {
     const reeId = asReeId("ree-1");
     await api.getReproducibilityReport(reeId);
     await api.listReviews(reeId);
-    await api.reviewAcquireSource(reeId, { basis: "auto" });
+    await api.reviewAcquireSource(reeId, { basis: "auto", record_value_of: [] });
     await api.reviewBuildExperimentEnvironment(reeId, "review/1", {
       basis: "auto",
     });

@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:f970dfbae2a9fecd0e7797072b20d33c7c3078cc44e657117386b8df870dc7bc",
+    "ree_digest": "sha256:dffb0ba725f3719c49c9e94e85116ce2ba8638b297fa09382f0b9e4d62d10ba1",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -181,7 +181,13 @@
         "network": [
           "infiniband"
         ]
-      }
+      },
+      "recorded_variables": [
+        "HOME",
+        "OMP_NUM_THREADS",
+        "PATH",
+        "VIRTUAL_ENV"
+      ]
     },
     "receipts": {
       "activate_experiment_environment": {
@@ -210,6 +216,33 @@
             "kernel": "6.12.5",
             "os": "Debian GNU/Linux 12"
           }
+        },
+        "variables": {
+          "variables": [
+            {
+              "name": "HOME",
+              "set_by": "inherited",
+              "value": "/home/author"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "set_by": "inherited",
+              "value": "8"
+            },
+            {
+              "name": "PATH",
+              "set_by": "activation",
+              "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
+            },
+            {
+              "name": "VIRTUAL_ENV",
+              "set_by": "activation",
+              "value": "/tmp/ree-venv"
+            }
+          ],
+          "unset_by_activation": [
+            "PYTHONHOME"
+          ]
         }
       },
       "evaluate_reproducibility": {
@@ -258,6 +291,26 @@
             "kernel": "6.12.5",
             "os": "Debian GNU/Linux 12"
           }
+        },
+        "variables": {
+          "variables": [
+            {
+              "name": "HOME",
+              "set_by": "inherited",
+              "value": "/home/author"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "set_by": "inherited",
+              "value": "8"
+            },
+            {
+              "name": "PATH",
+              "set_by": "inherited",
+              "value": "/usr/bin:/bin"
+            }
+          ],
+          "unset_by_activation": []
         }
       },
       "experiments": {
@@ -291,6 +344,33 @@
               "kernel": "6.12.5",
               "os": "Debian GNU/Linux 12"
             }
+          },
+          "variables": {
+            "variables": [
+              {
+                "name": "HOME",
+                "set_by": "inherited",
+                "value": "/home/author"
+              },
+              {
+                "name": "OMP_NUM_THREADS",
+                "set_by": "inherited",
+                "value": "8"
+              },
+              {
+                "name": "PATH",
+                "set_by": "activation",
+                "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
+              },
+              {
+                "name": "VIRTUAL_ENV",
+                "set_by": "activation",
+                "value": "/tmp/ree-venv"
+              }
+            ],
+            "unset_by_activation": [
+              "PYTHONHOME"
+            ]
           }
         }
       },
@@ -586,6 +666,26 @@
             "kernel": "6.12.5",
             "os": "Debian GNU/Linux 12"
           }
+        },
+        "variables": {
+          "variables": [
+            {
+              "name": "HOME",
+              "set_by": "inherited",
+              "value": "/home/author"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "set_by": "inherited",
+              "value": "8"
+            },
+            {
+              "name": "PATH",
+              "set_by": "inherited",
+              "value": "/usr/bin:/bin"
+            }
+          ],
+          "unset_by_activation": []
         }
       }
     },

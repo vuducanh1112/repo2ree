@@ -3,6 +3,7 @@ from __future__ import annotations
 from repo2ree_cli.render import review
 from repo2ree_core.evidence.review.records import new_review_record
 from repo2ree_ree.instant import parse_utc_instant
+from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import (
     ActivationOutcome,
     ExperimentComparison,
@@ -10,6 +11,7 @@ from repo2ree_ree.review import (
     ReviewSubject,
     SourceComparison,
 )
+from repo2ree_ree.variables import ObservedVariable, VariableComparison, VariableDifference
 
 
 def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
@@ -22,7 +24,28 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
                 basis="independent", verdict="inconclusive"
             ),
             "activation_outcome": ActivationOutcome(
-                source_basis="bundled", experiment_environment_basis="independent", verdict="passed"
+                source_basis="bundled",
+                experiment_environment_basis="independent",
+                verdict="passed",
+                variables=VariableComparison(
+                    differences=(
+                        VariableDifference(
+                            name=VariableName("VIRTUAL_ENV"),
+                            author=ObservedVariable(name=VariableName("VIRTUAL_ENV"), set_by="activation"),
+                            reviewer=ObservedVariable(name=VariableName("VIRTUAL_ENV")),
+                        ),
+                        VariableDifference(
+                            name=VariableName("OMP_NUM_THREADS"),
+                            author=ObservedVariable(name=VariableName("OMP_NUM_THREADS"), value="8"),
+                            reviewer=ObservedVariable(name=VariableName("OMP_NUM_THREADS"), value="4"),
+                        ),
+                        VariableDifference(
+                            name=VariableName("AWS_PROFILE"),
+                            reviewer=ObservedVariable(name=VariableName("AWS_PROFILE")),
+                        ),
+                    ),
+                    unrecorded=(VariableName("PYTHONHASHSEED"),),
+                ),
             ),
             "experiment_comparisons": [
                 ExperimentComparison(
@@ -30,6 +53,7 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
                     source_basis="bundled",
                     experiment_environment_basis="independent",
                     verdict="identical",
+                    variables=VariableComparison(),
                 )
             ],
         }
@@ -42,8 +66,15 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
         "  outcome: 1 of 1 experiments reproduced; partly independent: source from the bundle, environment rebuilt",
         "  source: identical (from the bundle)",
         "  experiment environment: inconclusive (rebuilt; neither the author nor the reviewer has an SBOM to compare)",
+        "    variables: not compared, one side recorded none",
         "  activation: passed (source from the bundle, environment rebuilt)",
+        (
+            "    variables: 3 differ from the author's: OMP_NUM_THREADS 8 → 4, AWS_PROFILE (only the reviewer's), "
+            "VIRTUAL_ENV (set by the activation only on the author's side); values not compared for PYTHONHASHSEED, "
+            "recorded on one side only"
+        ),
         "  experiment hello: identical (source from the bundle, environment rebuilt)",
+        "    variables: the same as the author's",
     ]
 
 

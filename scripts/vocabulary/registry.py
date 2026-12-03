@@ -43,6 +43,7 @@ DEFINITION_FIELDS = (
     "hbom",
     "launch",
     "name",
+    "recorded_variables",
     "source",
 )
 

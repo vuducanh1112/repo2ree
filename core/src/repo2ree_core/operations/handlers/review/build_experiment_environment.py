@@ -7,7 +7,11 @@ from repo2ree_core.analysis.sbom.cyclonedx import ObservedPackage, parse_cyclone
 from repo2ree_core.analysis.sbom.scan import is_scannable, scan_experiment_environment_archive
 from repo2ree_core.digests import digest_file_if_exists, digest_tree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
-from repo2ree_core.evidence.review.comparison import compare_build_experiment_environments, missing_sbom
+from repo2ree_core.evidence.review.comparison import (
+    compare_build_experiment_environments,
+    compared_variables,
+    missing_sbom,
+)
 from repo2ree_core.evidence.review.records import resolve_basis, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_build_evidence
 from repo2ree_core.execution.scripts import ScriptRun, run_script
@@ -19,6 +23,8 @@ from repo2ree_core.operations.steps.review import (
     require_ree_baseline,
     require_review_record,
     review_launch,
+    review_recorded_variables,
+    tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
@@ -117,6 +123,7 @@ def handle_review_build_experiment_environment(
             "working",
             script=str(check.check_working_environment_script_path),
             launch=check_launch,
+            recorded_variables=review_recorded_variables(started, ree),
         ),
         log=log,
         is_canceled=is_canceled,
@@ -141,7 +148,7 @@ def handle_review_build_experiment_environment(
         except OSError as exc:
             return stop("failed", f"could not take the bundled experiment environment: {exc}")
         build_experiment_environment_script_digest = None
-        launch, launched = None, None
+        launch, launched, variables = None, None, None
     else:
         try:
             workspace = lay_out_review(review_layout, started, run_id, after_build=False)
@@ -150,11 +157,17 @@ def handle_review_build_experiment_environment(
             return stop("failed", f"cannot run the author's build: {exc}")
         log("system", "info", f"Build script: {RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT}")
         outcome = run_script(
-            ScriptRun(workspace, "working", script=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, launch=launch),
+            ScriptRun(
+                workspace,
+                "working",
+                script=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
+                launch=launch,
+                recorded_variables=review_recorded_variables(started, ree),
+            ),
             log=log,
             is_canceled=is_canceled,
         )
-        launched = outcome.launched
+        launched, variables = outcome.launched, outcome.variables
         if outcome.status == "canceled" or is_canceled():
             return stop("canceled", "build canceled")
         if outcome.status != "succeeded":
@@ -186,6 +199,13 @@ def handle_review_build_experiment_environment(
     )
     if comparison is None:
         return stop("canceled", "certification canceled")
+    author_build = ree.subject.receipts.build_experiment_environment
+    if basis == "independent":
+        comparison = comparison.model_copy(
+            update={
+                "variables": compared_variables(author_build.variables if author_build is not None else None, variables)
+            }
+        )
 
     timing = timer.finish()
     receipt = ReviewBuildExperimentEnvironmentReceipt(
@@ -199,9 +219,12 @@ def handle_review_build_experiment_environment(
         overlay_digest=overlay_digest,
         launch_script_digest=launch_digest(ree, launch),
         launched=launched,
+        variables=variables,
     )
     write_review_build_evidence(review_layout, receipt, comparison)
     _log_verdict(comparison, log=log)
+    if basis == "independent":
+        tell_variables(comparison.variables, log=log)
     step.settle(
         started.model_copy(
             update={

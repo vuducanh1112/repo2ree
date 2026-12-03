@@ -6,8 +6,11 @@ import pytest
 
 from repo2ree_core.execution.launch import RECORD_PREFIX, Launch
 from repo2ree_core.execution.scripts import ScriptRun, run_script
-from repo2ree_ree.primitives import LaunchOption
+from repo2ree_core.execution.variables import RECORD_PREFIX as VARIABLES_RECORD_PREFIX
+from repo2ree_core.execution.variables import read_snapshot
+from repo2ree_ree.primitives import LaunchOption, VariableName
 from repo2ree_ree.reserved_paths import RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, RESERVED_LAUNCH_SCRIPT
+from repo2ree_ree.variables import ObservedVariable
 
 STEP = "ree-scripts/step.sh"
 
@@ -129,3 +132,87 @@ def test_a_scripts_output_is_echoed_line_for_line_blank_lines_included(tmp_path:
     )
 
     assert echoed == ["first", "", "third"]
+
+
+def _activation(workspace: Path, body: str) -> None:
+    (workspace / RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT).write_text(body)
+
+
+def test_a_scripts_variables_are_recorded_by_name_and_origin_and_only_declared_ones_with_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _workspace(tmp_path)
+    _activation(
+        workspace,
+        'PATH="/opt/venv/bin:$PATH"\nENTERED=inside\nexport PATH ENTERED\nunset LEAVING\nexec "$@"\n',
+    )
+    monkeypatch.setenv("CI_TOKEN", "hunter2")
+    monkeypatch.setenv("OMP_NUM_THREADS", "8")
+    monkeypatch.setenv("LEAVING", "soon")
+
+    outcome = run_script(
+        ScriptRun(
+            workspace,
+            "experiment",
+            script=STEP,
+            activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
+            launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
+            recorded_variables=(VariableName("OMP_NUM_THREADS"),),
+        ),
+        log=lambda *_: None,
+    )
+
+    seen = outcome.variables
+    assert seen is not None
+    assert seen.named("ENTERED") == ObservedVariable(name=VariableName("ENTERED"), set_by="activation")
+    assert seen.named("PATH") == ObservedVariable(name=VariableName("PATH"), set_by="activation")
+    assert seen.named("CI_TOKEN") == ObservedVariable(name=VariableName("CI_TOKEN"))
+    assert "hunter2" not in seen.model_dump_json()
+    omp = seen.named("OMP_NUM_THREADS")
+    assert omp is not None
+    assert (omp.value, omp.set_by) == ("8", "inherited")
+    assert seen.unset_by_activation == (VariableName("LEAVING"),)
+    assert not {"PWD", "SHLVL", "_", "OLDPWD"} & {variable.name for variable in seen.variables}
+    assert not list(workspace.glob(f"{VARIABLES_RECORD_PREFIX}*"))
+
+
+def test_a_working_environment_run_records_every_variable_as_inherited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _workspace(tmp_path)
+    monkeypatch.setenv("CI_TOKEN", "hunter2")
+
+    seen = run_script(ScriptRun(workspace, "working", script=STEP), log=lambda *_: None).variables
+
+    assert seen is not None
+    assert {variable.set_by for variable in seen.variables} == {"inherited"}
+    assert all(variable.value is None for variable in seen.variables)
+    assert seen.unset_by_activation == ()
+
+
+def test_an_activation_that_never_runs_the_script_fails_the_run_and_records_no_variables(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    _activation(workspace, "exit 0\n")
+    logged: list[str] = []
+
+    outcome = run_script(
+        ScriptRun(workspace, "experiment", script=STEP, activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT),
+        log=lambda _stream, _level, message: logged.append(message),
+    )
+
+    assert (outcome.status, outcome.exit_code) == ("failed", 0)
+    assert any(f"{STEP} never ran: the activation" in message for message in logged)
+    assert not (workspace / "step.txt").exists()
+    assert outcome.variables is None
+    assert not list(workspace.glob(f"{VARIABLES_RECORD_PREFIX}*"))
+
+
+def test_a_shell_without_env_0_still_marks_the_script_as_reached(tmp_path: Path) -> None:
+    record = tmp_path / f"{VARIABLES_RECORD_PREFIX}empty"
+    record.write_bytes(b"")
+
+    reached = read_snapshot(record)
+
+    assert reached is not None
+    assert reached.snapshot is None
+    assert read_snapshot(tmp_path / f"{VARIABLES_RECORD_PREFIX}absent") is None

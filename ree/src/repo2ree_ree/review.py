@@ -15,9 +15,11 @@ from repo2ree_ree.primitives import (
     SourceType,
     Swhid,
     UtcInstant,
+    VariableName,
     WorkspacePath,
 )
 from repo2ree_ree.receipt import Launched, LfsFile, OverlayDigest
+from repo2ree_ree.variables import ObservedVariables, VariableComparison
 
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
 ReviewStepKey = Literal[
@@ -82,6 +84,7 @@ class ReviewBuildExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
     overlay_digest: OverlayDigest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
 
 
 class ReviewActivateExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
@@ -92,6 +95,7 @@ class ReviewActivateExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
     experiment_environment_digest: Digest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
 
 
 class ReviewRunExperimentReceipt(ReviewReceiptEnvelope):
@@ -109,6 +113,7 @@ class ReviewRunExperimentReceipt(ReviewReceiptEnvelope):
     produced_output_digest: Digest | None = None
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
 
 
 class SourceComparison(_ReviewModel):
@@ -150,6 +155,7 @@ class ExperimentEnvironmentComparison(_ReviewModel):
     extra: list[PackageDeltaRecord] = Field(default_factory=list)
     version_mismatches: list[PackageDeltaRecord] = Field(default_factory=list)
     advisory: list[PackageDeltaRecord] = Field(default_factory=list)
+    variables: VariableComparison | None = None
 
 
 class ActivationOutcome(_ReviewModel):
@@ -159,6 +165,7 @@ class ActivationOutcome(_ReviewModel):
     verdict: ActivationVerdict
     experiment_environment_digest: str | None = None
     exit_code: int | None = None
+    variables: VariableComparison | None = None
 
 
 class ExperimentComparison(_ReviewModel):
@@ -180,6 +187,7 @@ class ExperimentComparison(_ReviewModel):
     expected_output_digest: str | None = None
     observed_output_digest: str | None = None
     experiment_environment_digest: str | None = None
+    variables: VariableComparison | None = None
 
 
 class ReviewStepState(_ReviewModel):
@@ -217,6 +225,7 @@ class ReviewRecord(_ReviewModel):
     updated_at: UtcInstant
     status: ReviewStatus
     launch: ReviewLaunch = Field(default_factory=ReviewLaunch)
+    recorded_variables: tuple[VariableName, ...] = ()
     steps: list[ReviewStepState] = Field(default_factory=list)
     receipts: ReviewReceipts = Field(default_factory=ReviewReceipts)
     source_comparison: SourceComparison | None = None

@@ -102,6 +102,17 @@ class SpdxLicenseId(StringValue):
 
 
 _LAUNCH_OPTION = re.compile(r"^[^\s'\"`$\\;|&<>(){}]+$")
+_VARIABLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+class VariableName(StringValue):
+    @classmethod
+    def validate(cls, value: str) -> str:
+        if not _VARIABLE_NAME.fullmatch(value):
+            raise ValueError(
+                f"a variable name is letters, digits and underscores, not starting with a digit: {value!r}"
+            )
+        return value
 
 
 class LaunchOption(StringValue):
@@ -129,6 +140,7 @@ __all__ = [
     "SpdxLicenseId",
     "Swhid",
     "UtcInstant",
+    "VariableName",
     "WorkspacePath",
     "format_utc_instant",
     "parse_utc_instant",

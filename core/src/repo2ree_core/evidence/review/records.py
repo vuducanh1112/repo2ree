@@ -8,7 +8,7 @@ from typing import TypedDict, get_args
 from repo2ree_core.time_utils import OperationTiming
 from repo2ree_protocol.command import ReviewBasis
 from repo2ree_ree.model import Ree
-from repo2ree_ree.primitives import RunId, UtcInstant
+from repo2ree_ree.primitives import RunId, UtcInstant, VariableName
 from repo2ree_ree.review import (
     EvidenceBasis,
     ExperimentComparison,
@@ -56,6 +56,7 @@ def new_review_record(
     subject: ReviewSubject,
     at: UtcInstant,
     launch: ReviewLaunch | None = None,
+    recorded_variables: tuple[VariableName, ...] = (),
 ) -> ReviewRecord:
     return ReviewRecord(
         review_id=review_id,
@@ -65,6 +66,7 @@ def new_review_record(
         updated_at=at,
         status="running",
         launch=launch or ReviewLaunch(),
+        recorded_variables=recorded_variables,
     )
 
 

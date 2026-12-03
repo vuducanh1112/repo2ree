@@ -19,6 +19,7 @@ from repo2ree_ree.primitives import (
     UtcInstant,
     WorkspacePath,
 )
+from repo2ree_ree.variables import ObservedVariables
 from repo2ree_ree.working_environment import WorkingEnvironmentObservation
 
 RECEIPT_SCHEMA_VERSION: Literal[1] = 1
@@ -163,6 +164,7 @@ class BuildExperimentEnvironmentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
 
 
 class CheckWorkingEnvironmentReceipt(ReceiptEnvelope):
@@ -172,6 +174,7 @@ class CheckWorkingEnvironmentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
 
 
 class GenerateSbomReceipt(ReceiptEnvelope):
@@ -205,6 +208,7 @@ class ActivateExperimentEnvironmentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
 
 
 class RunExperimentReceipt(ReceiptEnvelope):
@@ -220,6 +224,7 @@ class RunExperimentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
+    variables: ObservedVariables | None = None
     produced_output_digest: OutputDigest = None
 
     @model_validator(mode="after")

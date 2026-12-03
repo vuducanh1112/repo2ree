@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from repo2ree_core.execution.launch import Launch
 from repo2ree_ree.paths import validate_relative_path
+from repo2ree_ree.primitives import VariableName
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,7 @@ class RunnableSpec:
     verify_script: str = ""
     output_paths: tuple[str, ...] = ()
     launch: Launch | None = None
+    recorded_variables: tuple[VariableName, ...] = ()
 
     def __post_init__(self) -> None:
         if self.run_script:

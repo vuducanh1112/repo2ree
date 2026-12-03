@@ -384,3 +384,14 @@ def test_completion_prints_the_shell_script() -> None:
 
     assert result.exit_code == 0, result.output
     assert "_REE_COMPLETE" in result.stdout
+
+
+def test_the_variables_every_run_records_are_declared_by_name(root: Path) -> None:
+    declared = ree(root, "patch-ree-definition", "--record-variable", "PYTHONHASHSEED", "--record-variable", "LANG")
+    assert declared.exit_code == 0, declared.output
+    definition = ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition
+    assert definition.recorded_variables == ("LANG", "PYTHONHASHSEED")
+
+    refused = ree(root, "patch-ree-definition", "--record-variable", "NOT A NAME")
+    assert refused.exit_code == REFUSED
+    assert "a variable name is letters, digits and underscores" in refused.stderr

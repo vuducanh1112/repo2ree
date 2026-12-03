@@ -13,7 +13,7 @@ from repo2ree_cli.cli import read_back
 from repo2ree_protocol.command import ScriptTargetSelectorArg, SealReeArgs, SealReeCommand
 from repo2ree_protocol.queries import InitRee, LintDraftQuery, query_argv, query_types
 from repo2ree_protocol.verbs import command_types, to_argv
-from repo2ree_ree.primitives import LaunchOption
+from repo2ree_ree.primitives import LaunchOption, VariableName
 from repo2ree_ree.review import ReviewLaunch
 
 pytestmark = pytest.mark.property
@@ -21,6 +21,7 @@ pytestmark = pytest.mark.property
 _SURROGATES: tuple[Literal["Cs"]] = ("Cs",)
 _TEXT = st.text(st.characters(exclude_categories=_SURROGATES, exclude_characters="\x00"), max_size=12)
 _LAUNCH_OPTIONS = st.text(string.ascii_letters + string.digits + "-=,.:/", min_size=1, max_size=12)
+_VARIABLE_NAMES = st.from_regex(r"[A-Za-z_][A-Za-z0-9_]{0,11}", fullmatch=True).map(VariableName)
 _JSON = st.recursive(
     st.none() | st.booleans() | st.integers() | _TEXT,
     lambda inner: st.lists(inner, max_size=3) | st.dictionaries(_TEXT, inner, max_size=3),
@@ -58,6 +59,8 @@ def _for(annotation: Any) -> st.SearchStrategy[Any]:
                 ),
             ),
         )
+    if annotation is VariableName:
+        return _VARIABLE_NAMES
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
         return _model(annotation)
     if annotation is bool:

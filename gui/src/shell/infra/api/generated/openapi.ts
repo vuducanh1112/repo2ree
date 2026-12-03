@@ -1211,6 +1211,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
         };
         /** ActivationOutcome */
         ActivationOutcome: {
@@ -1239,6 +1240,7 @@ export interface components {
             experiment_environment_digest?: string | null;
             /** Exit Code */
             exit_code?: number | null;
+            variables?: components["schemas"]["VariableComparison"] | null;
         };
         /** ArchitectureCheck */
         ArchitectureCheck: {
@@ -1455,6 +1457,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
         };
         /** BuildInfo */
         BuildInfo: {
@@ -1631,6 +1634,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
         };
         /** CommandCandidatesBinding */
         CommandCandidatesBinding: {
@@ -2194,6 +2198,7 @@ export interface components {
             observed_output_digest?: string | null;
             /** Experiment Environment Digest */
             experiment_environment_digest?: string | null;
+            variables?: components["schemas"]["VariableComparison"] | null;
         };
         /** ExperimentDefinition */
         ExperimentDefinition: {
@@ -2289,6 +2294,7 @@ export interface components {
             version_mismatches?: components["schemas"]["PackageDeltaRecord"][];
             /** Advisory */
             advisory?: components["schemas"]["PackageDeltaRecord"][];
+            variables?: components["schemas"]["VariableComparison"] | null;
         };
         /** ExperimentEnvironmentContractBinding */
         ExperimentEnvironmentContractBinding: {
@@ -3299,6 +3305,32 @@ export interface components {
             /** Driver */
             driver?: string | null;
         };
+        /** ObservedVariable */
+        ObservedVariable: {
+            /** Name */
+            name: string;
+            /**
+             * Set By
+             * @default inherited
+             * @enum {string}
+             */
+            set_by: "inherited" | "activation";
+            /** Value */
+            value?: string | null;
+        };
+        /** ObservedVariables */
+        ObservedVariables: {
+            /**
+             * Variables
+             * @default []
+             */
+            variables: components["schemas"]["ObservedVariable"][];
+            /**
+             * Unset By Activation
+             * @default []
+             */
+            unset_by_activation: string[];
+        };
         /** OperationHistory */
         OperationHistory: {
             /** Operations */
@@ -3531,6 +3563,8 @@ export interface components {
              * @default []
              */
             experiments: components["schemas"]["ExperimentDefinition"][];
+            /** Recorded Variables */
+            recorded_variables?: string[] | null;
         };
         /** ReeDefinition */
         "ReeDefinition-Output": {
@@ -3552,6 +3586,8 @@ export interface components {
              * @default []
              */
             experiments: components["schemas"]["ExperimentDefinition"][];
+            /** Recorded Variables */
+            recorded_variables?: string[] | null;
         };
         /** ReeDefinitionReplacePayload */
         ReeDefinitionReplacePayload: {
@@ -3840,6 +3876,11 @@ export interface components {
              * @enum {string}
              */
             basis: "auto" | "independent" | "bundled";
+            /**
+             * Record Value Of
+             * @default []
+             */
+            record_value_of: string[];
             launch?: components["schemas"]["ReviewLaunch"];
         };
         /** ReviewAcquireSourceReceipt */
@@ -3936,6 +3977,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
         };
         /** ReviewBuildExperimentEnvironmentPayload */
         ReviewBuildExperimentEnvironmentPayload: {
@@ -3990,6 +4032,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
         };
         /** ReviewLaunch */
         ReviewLaunch: {
@@ -4036,6 +4079,11 @@ export interface components {
              */
             status: "running" | "completed" | "failed" | "canceled";
             launch?: components["schemas"]["ReviewLaunch"];
+            /**
+             * Recorded Variables
+             * @default []
+             */
+            recorded_variables: string[];
             /** Steps */
             steps?: components["schemas"]["ReviewStepState"][];
             receipts?: components["schemas"]["ReviewReceipts"];
@@ -4101,6 +4149,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
         };
         /** ReviewSet */
         ReviewSet: {
@@ -4200,6 +4249,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
+            variables?: components["schemas"]["ObservedVariables"] | null;
             /** Produced Output Digest */
             produced_output_digest?: string | null;
         };
@@ -4839,6 +4889,26 @@ export interface components {
             upload_token: string;
             /** Stored At */
             stored_at: string;
+        };
+        /** VariableComparison */
+        VariableComparison: {
+            /**
+             * Differences
+             * @default []
+             */
+            differences: components["schemas"]["VariableDifference"][];
+            /**
+             * Unrecorded
+             * @default []
+             */
+            unrecorded: string[];
+        };
+        /** VariableDifference */
+        VariableDifference: {
+            /** Name */
+            name: string;
+            author?: components["schemas"]["ObservedVariable"] | null;
+            reviewer?: components["schemas"]["ObservedVariable"] | null;
         };
         /** VenvExperimentEnvironmentContract */
         VenvExperimentEnvironmentContract: {

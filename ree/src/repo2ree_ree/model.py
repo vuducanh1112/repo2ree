@@ -18,6 +18,7 @@ from repo2ree_ree.primitives import (
     SourceType,
     SpdxLicenseId,
     UtcInstant,
+    VariableName,
     WorkspacePath,
 )
 from repo2ree_ree.receipt import (
@@ -182,6 +183,12 @@ class ReeDefinition(_DomainModel):
     hbom: HardwareDefinition | None = None
     hardware_requirements: HardwareRequirements | None = None
     experiments: tuple[ExperimentDefinition, ...] = ()
+    recorded_variables: tuple[VariableName, ...] | None = None
+
+    @field_validator("recorded_variables", mode="after")
+    @classmethod
+    def _recorded_once_each_in_order(cls, names: tuple[VariableName, ...] | None) -> tuple[VariableName, ...] | None:
+        return tuple(sorted(set(names))) or None if names is not None else None
 
     @model_validator(mode="after")
     def _unique_experiments(self) -> ReeDefinition:

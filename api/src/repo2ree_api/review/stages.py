@@ -19,6 +19,7 @@ from repo2ree_protocol.command import (
     ReviewRunExperimentArgs,
     ReviewRunExperimentCommand,
 )
+from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import ReviewLaunch
 
 review_stages_router = APIRouter(tags=["reviews"])
@@ -26,6 +27,7 @@ review_stages_router = APIRouter(tags=["reviews"])
 
 class ReviewAcquireSourcePayload(CreateRunPayload):
     basis: ReviewBasis = "auto"
+    record_value_of: tuple[VariableName, ...] = ()
     launch: ReviewLaunch = Field(default_factory=ReviewLaunch)
 
 
@@ -43,7 +45,12 @@ class ReviewBuildExperimentEnvironmentPayload(CreateRunPayload):
 def review_acquire_source_route(ree_id: str, payload: ReviewAcquireSourcePayload) -> RunSummary:
     review_id = f"review-{uuid4().hex[:12]}"
     command = ReviewAcquireSourceCommand(
-        args=ReviewAcquireSourceArgs(review_id=review_id, basis=payload.basis, launch=payload.launch)
+        args=ReviewAcquireSourceArgs(
+            review_id=review_id,
+            basis=payload.basis,
+            launch=payload.launch,
+            record_value_of=payload.record_value_of,
+        )
     )
     return RunSummary.model_validate(
         run_summary(

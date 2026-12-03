@@ -49,7 +49,10 @@ describe("ReviewWorkflowPanel", () => {
     await user.click(screen.getByRole("radio", { name: "From bundle" }));
     await user.click(screen.getByRole("button", { name: "Reproduce Acquire source" }));
     await waitFor(() =>
-      expect(reviewAcquireSource).toHaveBeenCalledWith("ree-1", { basis: "bundled" }),
+      expect(reviewAcquireSource).toHaveBeenCalledWith("ree-1", {
+        basis: "bundled",
+        record_value_of: [],
+      }),
     );
   });
 
