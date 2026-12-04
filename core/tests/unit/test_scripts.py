@@ -4,10 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from repo2ree_core.execution.launch import RECORD_PREFIX, Launch
+from repo2ree_core.digests import digest_file
+from repo2ree_core.execution import scripts
+from repo2ree_core.execution import workspace_writes as workspace_writes_module
+from repo2ree_core.execution.capture import CapturePolicy
+from repo2ree_core.execution.launch import RECORD_PREFIX, Launch, read_launched
 from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.execution.variables import RECORD_PREFIX as VARIABLES_RECORD_PREFIX
 from repo2ree_core.execution.variables import read_snapshot
+from repo2ree_ree.capture import NotCaptured, WorkspaceWrites
 from repo2ree_ree.primitives import LaunchOption, VariableName
 from repo2ree_ree.reserved_paths import RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, RESERVED_LAUNCH_SCRIPT
 from repo2ree_ree.variables import ObservedVariable
@@ -157,7 +162,7 @@ def test_a_scripts_variables_are_recorded_by_name_and_origin_and_only_declared_o
             script=STEP,
             activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
             launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
-            recorded_variables=(VariableName("OMP_NUM_THREADS"),),
+            capture=CapturePolicy(recorded_variables=(VariableName("OMP_NUM_THREADS"),)),
         ),
         log=lambda *_: None,
     )
@@ -190,20 +195,24 @@ def test_a_working_environment_run_records_every_variable_as_inherited(
     assert seen.unset_by_activation == ()
 
 
-def test_an_activation_that_never_runs_the_script_fails_the_run_and_records_no_variables(tmp_path: Path) -> None:
+def test_an_activation_that_never_runs_the_script_leaves_the_status_to_its_exit_and_says_why_nothing_was_seen(
+    tmp_path: Path,
+) -> None:
     workspace = _workspace(tmp_path)
     _activation(workspace, "exit 0\n")
-    logged: list[str] = []
+    logged: list[tuple[str, str]] = []
 
     outcome = run_script(
         ScriptRun(workspace, "experiment", script=STEP, activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT),
-        log=lambda _stream, _level, message: logged.append(message),
+        log=lambda _stream, level, message: logged.append((level, message)),
     )
 
-    assert (outcome.status, outcome.exit_code) == ("failed", 0)
-    assert any(f"{STEP} never ran: the activation" in message for message in logged)
-    assert not (workspace / "step.txt").exists()
-    assert outcome.variables is None
+    assert (outcome.status, outcome.exit_code) == ("succeeded", 0)
+    assert outcome.captured is not None
+    assert isinstance(outcome.captured.variables, NotCaptured)
+    assert outcome.captured.variables.reason == "failed"
+    assert 'exec "$@"' in (outcome.captured.variables.detail or "")
+    assert any(level == "warn" and message.startswith("variables not captured:") for level, message in logged)
     assert not list(workspace.glob(f"{VARIABLES_RECORD_PREFIX}*"))
 
 
@@ -216,3 +225,149 @@ def test_a_shell_without_env_0_still_marks_the_script_as_reached(tmp_path: Path)
     assert reached is not None
     assert reached.snapshot is None
     assert read_snapshot(tmp_path / f"{VARIABLES_RECORD_PREFIX}absent") is None
+
+
+def _writes(outcome: scripts.ScriptOutcome) -> WorkspaceWrites:
+    assert outcome.captured is not None
+    writes = outcome.captured.workspace_writes
+    assert isinstance(writes, WorkspaceWrites), writes
+    return writes
+
+
+def test_a_run_reports_what_it_created_modified_and_deleted_in_the_workspace(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / "kept.txt").write_text("kept\n")
+    (workspace / "changed.txt").write_text("before\n")
+    (workspace / "gone.txt").write_text("gone\n")
+    (workspace / ".git").mkdir()
+    (workspace / STEP).write_text(
+        "mkdir -p results\nprintf 'model\\n' > results/model.txt\nprintf 'after\\n' > changed.txt\n"
+        "rm gone.txt\nln -s results/model.txt latest\ntouch .git/index\n"
+    )
+    logged: list[str] = []
+
+    outcome = run_script(
+        ScriptRun(workspace, "working", script=STEP, launch=Launch(script=RESERVED_LAUNCH_SCRIPT)),
+        log=lambda _stream, _level, message: logged.append(message),
+    )
+
+    writes = _writes(outcome)
+    changes = {str(write.path): (write.change, write.entry) for write in writes.listed}
+    assert changes == {
+        "changed.txt": ("modified", "file"),
+        "gone.txt": ("deleted", "file"),
+        "latest": ("created", "symlink"),
+        "order.txt": ("created", "file"),
+        "results/model.txt": ("created", "file"),
+    }
+    model = next(write for write in writes.listed if write.path == "results/model.txt")
+    assert (model.size, model.digest) == (6, digest_file(workspace / "results/model.txt"))
+    assert (writes.created, writes.modified, writes.deleted) == (3, 1, 1)
+    assert any(message.startswith("the script created 3, modified 1 and deleted 1 files") for message in logged)
+
+
+def test_a_script_that_removes_the_records_still_succeeds(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / STEP).write_text("rm -f .workspace-*\necho done\n")
+
+    outcome = run_script(
+        ScriptRun(
+            workspace,
+            "experiment",
+            script=STEP,
+            activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
+            launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
+        ),
+        log=lambda *_: None,
+    )
+
+    assert outcome.status == "succeeded"
+    assert outcome.captured is not None
+    assert isinstance(outcome.captured.variables, NotCaptured)
+    assert outcome.launched is None
+    assert {str(write.path) for write in _writes(outcome).listed} == {"order.txt"}
+
+
+def test_a_workspace_the_recorders_cannot_write_to_still_runs_the_script(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / STEP).write_text("echo reached\n")
+    logged: list[str] = []
+    workspace.chmod(0o555)
+    try:
+        outcome = run_script(
+            ScriptRun(workspace, "working", script=STEP, launch=Launch(script=RESERVED_LAUNCH_SCRIPT)),
+            log=lambda _stream, _level, message: logged.append(message),
+        )
+    finally:
+        workspace.chmod(0o755)
+
+    assert (outcome.status, outcome.exit_code) == ("succeeded", 0)
+    assert "reached" in logged
+    assert not any(".workspace-" in message for message in logged), "the recorders fail silently"
+    assert outcome.captured is not None
+    assert isinstance(outcome.captured.variables, NotCaptured)
+    assert _writes(outcome).total == 0
+
+
+def test_turned_off_captures_record_nothing_and_say_so(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+
+    outcome = run_script(
+        ScriptRun(
+            workspace,
+            "experiment",
+            script=STEP,
+            activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
+            capture=CapturePolicy(turned_off=frozenset({"variables", "workspace_writes"})),
+        ),
+        log=lambda *_: None,
+    )
+
+    assert outcome.status == "succeeded"
+    assert outcome.captured is not None
+    assert outcome.captured.variables == NotCaptured(reason="turned_off")
+    assert outcome.captured.workspace_writes == NotCaptured(reason="turned_off")
+    assert (workspace / "step.txt").read_text() == "inside\n"
+
+
+def test_a_workspace_that_cannot_be_read_fails_only_its_capture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _workspace(tmp_path)
+
+    def unreadable(*_args: object, **_kwargs: object) -> None:
+        raise PermissionError("no listing")
+
+    monkeypatch.setattr(scripts, "workspace_state", unreadable)
+    outcome = run_script(ScriptRun(workspace, "working", script=STEP), log=lambda *_: None)
+
+    assert outcome.status == "succeeded"
+    assert outcome.captured is not None
+    assert outcome.captured.workspace_writes == NotCaptured(
+        reason="failed", detail="the workspace could not be read before the run: no listing"
+    )
+
+
+def test_a_launch_record_that_is_not_text_is_no_launch(tmp_path: Path) -> None:
+    record = tmp_path / f"{RECORD_PREFIX}garbled"
+    record.write_bytes(b"\xff\xfe\n")
+
+    assert read_launched(record) is None
+    assert not record.exists()
+
+
+def test_a_report_lists_the_first_writes_by_path_and_counts_them_all(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(workspace_writes_module, "LISTED", 2)
+    before = workspace_writes_module.workspace_state(tmp_path)
+    for name in ("c", "a", "b"):
+        (tmp_path / name).write_text(name)
+
+    writes = workspace_writes_module.workspace_writes(
+        before, workspace_writes_module.workspace_state(tmp_path), tmp_path
+    )
+
+    assert [str(write.path) for write in writes.listed] == ["a", "b"]
+    assert (writes.created, writes.written_bytes) == (3, 3)
+    assert "the first 2 by path are listed" in workspace_writes_module.described(writes)

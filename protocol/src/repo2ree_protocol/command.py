@@ -5,6 +5,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from repo2ree_protocol.argv import POSITIONAL, STDIN, Positional
+from repo2ree_ree.capture import Capture
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import ReviewLaunch
 from repo2ree_ree.signature import SignatureClaim
@@ -51,6 +52,11 @@ class ReviewAcquireSourceArgs(BaseModel):
         default=(),
         description="A variable the author declared whose value this review records too, to compare it; repeated. "
         "Without it the review records the names of its variables only.",
+    )
+    turn_off_capture: tuple[Capture, ...] = Field(
+        default=(),
+        description="Something every run of this review would capture that it does not: variables, or "
+        "workspace_writes; repeated. Its receipts say it was turned off.",
     )
     launch: ReviewLaunch = Field(
         default_factory=ReviewLaunch,

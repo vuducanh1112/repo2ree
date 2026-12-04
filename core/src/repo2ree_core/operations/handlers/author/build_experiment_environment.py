@@ -6,8 +6,9 @@ from repo2ree_core.digests import digest_file_if_exists
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
+from repo2ree_core.execution.capture import author_capture
 from repo2ree_core.execution.launch import declared_launch
-from repo2ree_core.execution.scripts import ScriptRun, recorded_variables, run_script
+from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
@@ -73,7 +74,7 @@ def handle_build_experiment_environment(
             "working",
             script=str(build.build_experiment_environment_script_path),
             launch=launch,
-            recorded_variables=recorded_variables(ree),
+            capture=author_capture(ree),
         ),
         log=log,
         is_canceled=is_canceled,
@@ -114,7 +115,7 @@ def handle_build_experiment_environment(
         working_environment=observe_working_environment(),
         launch_script_digest=_launch_digest(ree),
         launched=outcome.launched,
-        variables=outcome.variables,
+        captured=outcome.captured,
     )
     try:
         save_ree(

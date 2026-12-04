@@ -395,3 +395,22 @@ def test_the_variables_every_run_records_are_declared_by_name(root: Path) -> Non
     refused = ree(root, "patch-ree-definition", "--record-variable", "NOT A NAME")
     assert refused.exit_code == REFUSED
     assert "a variable name is letters, digits and underscores" in refused.stderr
+
+
+def test_the_author_turns_captures_off_and_back_on(root: Path) -> None:
+    turned_off = ree(
+        root, "patch-ree-definition", "--turn-off-capture", "workspace_writes", "--turn-off-capture", "variables"
+    )
+    assert turned_off.exit_code == 0, turned_off.output
+    definition = ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition
+    assert definition.turned_off_captures == ("variables", "workspace_writes")
+    assert "captures the author's runs turn off: variables, workspace writes" in ree(root, "show").stdout
+
+    back_on = ree(root, "patch-ree-definition", "--capture-everything")
+    assert back_on.exit_code == 0, back_on.output
+    assert ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition.turned_off_captures is None
+
+    both = ree(root, "patch-ree-definition", "--turn-off-capture", "variables", "--capture-everything")
+    assert both.exit_code == REFUSED
+    unknown = ree(root, "patch-ree-definition", "--turn-off-capture", "network")
+    assert unknown.exit_code == REFUSED

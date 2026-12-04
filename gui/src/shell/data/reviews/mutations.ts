@@ -13,7 +13,11 @@ export function useStartSourceReviewMutation() {
   return useMutation({
     mutationFn: async (basis: ReviewBasisRequest = "auto") =>
       openedReviewId(
-        await runtime.reeApi.reviewAcquireSource(reeId, { basis, record_value_of: [] }),
+        await runtime.reeApi.reviewAcquireSource(reeId, {
+          basis,
+          record_value_of: [],
+          turn_off_capture: [],
+        }),
       ),
     onSuccess: invalidate,
   });

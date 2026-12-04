@@ -22,8 +22,8 @@ from repo2ree_core.operations.steps.review import (
     require_completed_step,
     require_ree_baseline,
     require_review_record,
+    review_capture,
     review_launch,
-    review_recorded_variables,
     tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -35,6 +35,7 @@ from repo2ree_protocol.command import ReviewBasis, ReviewBuildExperimentEnvironm
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewBuildExperimentEnvironmentOutputs
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.capture import observed_variables
 from repo2ree_ree.model import Ree
 from repo2ree_ree.primitives import ReePath, WorkspacePath
 from repo2ree_ree.receipt import BuildExperimentEnvironmentReceipt, GenerateSbomReceipt
@@ -123,7 +124,7 @@ def handle_review_build_experiment_environment(
             "working",
             script=str(check.check_working_environment_script_path),
             launch=check_launch,
-            recorded_variables=review_recorded_variables(started, ree),
+            capture=review_capture(started, ree),
         ),
         log=log,
         is_canceled=is_canceled,
@@ -148,7 +149,7 @@ def handle_review_build_experiment_environment(
         except OSError as exc:
             return stop("failed", f"could not take the bundled experiment environment: {exc}")
         build_experiment_environment_script_digest = None
-        launch, launched, variables = None, None, None
+        launch, launched, captured = None, None, None
     else:
         try:
             workspace = lay_out_review(review_layout, started, run_id, after_build=False)
@@ -162,12 +163,12 @@ def handle_review_build_experiment_environment(
                 "working",
                 script=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
                 launch=launch,
-                recorded_variables=review_recorded_variables(started, ree),
+                capture=review_capture(started, ree),
             ),
             log=log,
             is_canceled=is_canceled,
         )
-        launched, variables = outcome.launched, outcome.variables
+        launched, captured = outcome.launched, outcome.captured
         if outcome.status == "canceled" or is_canceled():
             return stop("canceled", "build canceled")
         if outcome.status != "succeeded":
@@ -203,7 +204,10 @@ def handle_review_build_experiment_environment(
     if basis == "independent":
         comparison = comparison.model_copy(
             update={
-                "variables": compared_variables(author_build.variables if author_build is not None else None, variables)
+                "variables": compared_variables(
+                    observed_variables(author_build.captured if author_build is not None else None),
+                    observed_variables(captured),
+                )
             }
         )
 
@@ -219,7 +223,7 @@ def handle_review_build_experiment_environment(
         overlay_digest=overlay_digest,
         launch_script_digest=launch_digest(ree, launch),
         launched=launched,
-        variables=variables,
+        captured=captured,
     )
     write_review_build_evidence(review_layout, receipt, comparison)
     _log_verdict(comparison, log=log)

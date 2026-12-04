@@ -1211,7 +1211,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** ActivationOutcome */
         ActivationOutcome: {
@@ -1457,7 +1457,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** BuildInfo */
         BuildInfo: {
@@ -1634,7 +1634,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** CommandCandidatesBinding */
         CommandCandidatesBinding: {
@@ -3059,6 +3059,16 @@ export interface components {
                 [key: string]: string | boolean | number | null;
             };
         };
+        /** NotCaptured */
+        NotCaptured: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "turned_off" | "failed";
+            /** Detail */
+            detail?: string | null;
+        };
         /** ObserveHardwarePayload */
         ObserveHardwarePayload: {
             /** Idempotency Key */
@@ -3565,6 +3575,8 @@ export interface components {
             experiments: components["schemas"]["ExperimentDefinition"][];
             /** Recorded Variables */
             recorded_variables?: string[] | null;
+            /** Turned Off Captures */
+            turned_off_captures?: ("variables" | "workspace_writes")[] | null;
         };
         /** ReeDefinition */
         "ReeDefinition-Output": {
@@ -3588,6 +3600,8 @@ export interface components {
             experiments: components["schemas"]["ExperimentDefinition"][];
             /** Recorded Variables */
             recorded_variables?: string[] | null;
+            /** Turned Off Captures */
+            turned_off_captures?: ("variables" | "workspace_writes")[] | null;
         };
         /** ReeDefinitionReplacePayload */
         ReeDefinitionReplacePayload: {
@@ -3881,6 +3895,11 @@ export interface components {
              * @default []
              */
             record_value_of: string[];
+            /**
+             * Turn Off Capture
+             * @default []
+             */
+            turn_off_capture: ("variables" | "workspace_writes")[];
             launch?: components["schemas"]["ReviewLaunch"];
         };
         /** ReviewAcquireSourceReceipt */
@@ -3977,7 +3996,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** ReviewBuildExperimentEnvironmentPayload */
         ReviewBuildExperimentEnvironmentPayload: {
@@ -4032,7 +4051,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** ReviewLaunch */
         ReviewLaunch: {
@@ -4084,6 +4103,11 @@ export interface components {
              * @default []
              */
             recorded_variables: string[];
+            /**
+             * Turned Off Captures
+             * @default []
+             */
+            turned_off_captures: ("variables" | "workspace_writes")[];
             /** Steps */
             steps?: components["schemas"]["ReviewStepState"][];
             receipts?: components["schemas"]["ReviewReceipts"];
@@ -4149,7 +4173,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** ReviewSet */
         ReviewSet: {
@@ -4191,6 +4215,13 @@ export interface components {
              * @default []
              */
             experiments: string[];
+        };
+        /** RunCaptures */
+        RunCaptures: {
+            /** Variables */
+            variables: components["schemas"]["ObservedVariables"] | components["schemas"]["NotCaptured"];
+            /** Workspace Writes */
+            workspace_writes: components["schemas"]["WorkspaceWrites"] | components["schemas"]["NotCaptured"];
         };
         /** RunExperimentPayload */
         RunExperimentPayload: {
@@ -4249,7 +4280,7 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
-            variables?: components["schemas"]["ObservedVariables"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
             /** Produced Output Digest */
             produced_output_digest?: string | null;
         };
@@ -4986,6 +5017,46 @@ export interface components {
             size: number;
             /** Content */
             content?: string | null;
+        };
+        /** WorkspaceWrite */
+        WorkspaceWrite: {
+            /** Path */
+            path: string;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "created" | "modified" | "deleted";
+            /**
+             * Entry
+             * @enum {string}
+             */
+            entry: "file" | "symlink";
+            /** Size */
+            size?: number | null;
+            /** Digest */
+            digest?: string | null;
+        };
+        /** WorkspaceWrites */
+        WorkspaceWrites: {
+            /** Created */
+            created: number;
+            /** Modified */
+            modified: number;
+            /** Deleted */
+            deleted: number;
+            /** Written Bytes */
+            written_bytes: number;
+            /**
+             * Listed
+             * @default []
+             */
+            listed: components["schemas"]["WorkspaceWrite"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: string[];
         };
         /** WriteScriptPayload */
         WriteScriptPayload: {

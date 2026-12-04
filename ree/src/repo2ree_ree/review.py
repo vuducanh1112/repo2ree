@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from repo2ree_ree.capture import Capture, RunCaptures
 from repo2ree_ree.dependency import PackageEcosystem
 from repo2ree_ree.primitives import (
     Digest,
@@ -19,7 +20,7 @@ from repo2ree_ree.primitives import (
     WorkspacePath,
 )
 from repo2ree_ree.receipt import Launched, LfsFile, OverlayDigest
-from repo2ree_ree.variables import ObservedVariables, VariableComparison
+from repo2ree_ree.variables import VariableComparison
 
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
 ReviewStepKey = Literal[
@@ -84,7 +85,7 @@ class ReviewBuildExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
     overlay_digest: OverlayDigest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class ReviewActivateExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
@@ -95,7 +96,7 @@ class ReviewActivateExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
     experiment_environment_digest: Digest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class ReviewRunExperimentReceipt(ReviewReceiptEnvelope):
@@ -113,7 +114,7 @@ class ReviewRunExperimentReceipt(ReviewReceiptEnvelope):
     produced_output_digest: Digest | None = None
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class SourceComparison(_ReviewModel):
@@ -226,6 +227,7 @@ class ReviewRecord(_ReviewModel):
     status: ReviewStatus
     launch: ReviewLaunch = Field(default_factory=ReviewLaunch)
     recorded_variables: tuple[VariableName, ...] = ()
+    turned_off_captures: tuple[Capture, ...] = ()
     steps: list[ReviewStepState] = Field(default_factory=list)
     receipts: ReviewReceipts = Field(default_factory=ReviewReceipts)
     source_comparison: SourceComparison | None = None

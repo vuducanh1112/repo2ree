@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
+from repo2ree_ree.capture import RunCaptures
 from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, RequirementCheck, RequirementVerdict
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
@@ -19,7 +20,6 @@ from repo2ree_ree.primitives import (
     UtcInstant,
     WorkspacePath,
 )
-from repo2ree_ree.variables import ObservedVariables
 from repo2ree_ree.working_environment import WorkingEnvironmentObservation
 
 RECEIPT_SCHEMA_VERSION: Literal[1] = 1
@@ -164,7 +164,7 @@ class BuildExperimentEnvironmentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class CheckWorkingEnvironmentReceipt(ReceiptEnvelope):
@@ -174,7 +174,7 @@ class CheckWorkingEnvironmentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class GenerateSbomReceipt(ReceiptEnvelope):
@@ -208,7 +208,7 @@ class ActivateExperimentEnvironmentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class RunExperimentReceipt(ReceiptEnvelope):
@@ -224,7 +224,7 @@ class RunExperimentReceipt(ReceiptEnvelope):
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
     produced_output_digest: OutputDigest = None
 
     @model_validator(mode="after")

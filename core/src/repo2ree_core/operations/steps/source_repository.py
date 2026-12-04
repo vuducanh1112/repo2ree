@@ -5,6 +5,7 @@ from pathlib import Path
 from repo2ree_core.digests import digest_file
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.execution.launch import RECORD_PREFIX
+from repo2ree_core.execution.variables import RECORD_PREFIX as VARIABLES_RECORD_PREFIX
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.source_repo import lay_source_repository, lfs_pointers
 from repo2ree_core.workspace.attempt import lay_out
@@ -14,7 +15,7 @@ from repo2ree_ree.review import ReviewRecord
 
 
 def _left_out(environment: object | None) -> tuple[str, ...]:
-    ree_files = (f"/{RESERVED_SCRIPT_DIR}/", f"/{RECORD_PREFIX}*")
+    ree_files = (f"/{RESERVED_SCRIPT_DIR}/", f"/{RECORD_PREFIX}*", f"/{VARIABLES_RECORD_PREFIX}*")
     return (*ree_files, f"/{environment}") if environment else ree_files
 
 

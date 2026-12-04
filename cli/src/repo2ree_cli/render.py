@@ -7,6 +7,7 @@ from typing import Any, get_args
 from repo2ree_core.analysis.hbom.requirements import describe_check
 from repo2ree_core.evidence.review.comparison import missing_sbom
 from repo2ree_core.execution.variables import described
+from repo2ree_core.execution.workspace_writes import described as described_writes
 from repo2ree_protocol.audit import ReeAudit, StepAudit
 from repo2ree_protocol.catalog import (
     ReeStepKey,
@@ -32,6 +33,7 @@ from repo2ree_protocol.outputs import (
     SignOutputs,
     SignReviewOutputs,
 )
+from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.deposit import Deposit, DoiReservation
 from repo2ree_ree.receipt import ReceiptEnvelope
 from repo2ree_ree.reproducibility import ReproducibilityReport, SbomCrossCheckSummary, Severity
@@ -139,6 +141,9 @@ def document(doc: WorkbenchReeDocument) -> str:
         lines.append(f"experiment {experiment.name}: {outputs}")
     if definition.recorded_variables:
         lines.append(f"variables whose values the author's runs record: {', '.join(definition.recorded_variables)}")
+    if definition.turned_off_captures:
+        turned_off = ", ".join(capture.replace("_", " ") for capture in definition.turned_off_captures)
+        lines.append(f"captures the author's runs turn off: {turned_off}")
     lines += ["", "evidence:"]
     named = (
         ("source", doc.audit.acquire_source),
@@ -152,8 +157,47 @@ def document(doc: WorkbenchReeDocument) -> str:
         *((f"experiment {item.name}", item.run) for item in doc.audit.experiments),
     )
     lines += [f"  {name}: {_evidence_word(step)}" for name, step in named]
+    ran = (
+        ("working environment check", receipts.check_working_environment),
+        ("experiment environment", receipts.build_experiment_environment),
+        ("activation", receipts.activate_experiment_environment),
+        *((f"experiment {name}", receipt) for name, receipt in receipts.experiments.items()),
+    )
+    told = [(name, receipt.captured) for name, receipt in ran if receipt is not None and receipt.captured is not None]
+    if told:
+        lines += ["", "captured by each run:"]
+        for name, captured in told:
+            lines.append(f"  {name}:")
+            lines += [f"    {line}" for line in _captured(captured)]
     lines.append(f"\n{len(doc.ree_files)} files in the REE, {len(doc.workspace_files)} in its workspace")
     return "\n".join(lines)
+
+
+def _captured(captured: RunCaptures) -> list[str]:
+    variables = captured.variables
+    if isinstance(variables, NotCaptured):
+        lines = [f"variables: {_not_captured(variables)}"]
+    else:
+        valued = sum(variable.value is not None for variable in variables.variables)
+        lines = [f"variables: {len(variables.variables)} names" + (f", {valued} with values" if valued else "")]
+    writes = captured.workspace_writes
+    if isinstance(writes, NotCaptured):
+        return [*lines, f"workspace writes: {_not_captured(writes)}"]
+    lines.append(f"workspace writes: {described_writes(writes)}")
+    shown = writes.listed[:_SHOWN_WRITES]
+    lines += [f"  {_CHANGE[write.change]} {write.path}" for write in shown]
+    if writes.total > len(shown):
+        lines.append(f"  … and {writes.total - len(shown)} more")
+    lines += [f"  unreadable {path}" for path in writes.unreadable]
+    return lines
+
+
+_CHANGE = {"created": "+", "modified": "~", "deleted": "-"}
+_SHOWN_WRITES = 20
+
+
+def _not_captured(gap: NotCaptured) -> str:
+    return "not captured, turned off" if gap.reason == "turned_off" else f"not captured: {gap.detail}"
 
 
 def history(log: OperationHistory) -> str:

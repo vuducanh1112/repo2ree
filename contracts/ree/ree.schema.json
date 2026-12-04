@@ -336,10 +336,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -527,10 +527,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -803,10 +803,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -2271,6 +2271,37 @@
       "title": "NetworkDefinition",
       "type": "object"
     },
+    "NotCaptured": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "turned_off",
+            "failed"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "NotCaptured",
+      "type": "object"
+    },
     "ObserveHardwareReceipt": {
       "additionalProperties": false,
       "properties": {
@@ -3380,6 +3411,25 @@
           ],
           "default": null,
           "title": "Recorded Variables"
+        },
+        "turned_off_captures": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "variables",
+                  "workspace_writes"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turned Off Captures"
         }
       },
       "required": [
@@ -3544,6 +3594,39 @@
       "title": "ReeSubject",
       "type": "object"
     },
+    "RunCaptures": {
+      "additionalProperties": false,
+      "properties": {
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Variables"
+        },
+        "workspace_writes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceWrites"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Workspace Writes"
+        }
+      },
+      "required": [
+        "variables",
+        "workspace_writes"
+      ],
+      "title": "RunCaptures",
+      "type": "object"
+    },
     "RunExperimentReceipt": {
       "additionalProperties": false,
       "properties": {
@@ -3692,10 +3775,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -3886,6 +3969,126 @@
         "host"
       ],
       "title": "WorkingEnvironmentObservation",
+      "type": "object"
+    },
+    "WorkspaceWrite": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string",
+          "x-relative-to": [
+            "workspace"
+          ]
+        },
+        "change": {
+          "enum": [
+            "created",
+            "modified",
+            "deleted"
+          ],
+          "title": "Change",
+          "type": "string"
+        },
+        "entry": {
+          "enum": [
+            "file",
+            "symlink"
+          ],
+          "title": "Entry",
+          "type": "string"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Digest",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "workspace"
+            ],
+            "named_by": "captured.workspace_writes.listed[*].path"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "change",
+        "entry"
+      ],
+      "title": "WorkspaceWrite",
+      "type": "object"
+    },
+    "WorkspaceWrites": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "minimum": 0,
+          "title": "Created",
+          "type": "integer"
+        },
+        "modified": {
+          "minimum": 0,
+          "title": "Modified",
+          "type": "integer"
+        },
+        "deleted": {
+          "minimum": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "written_bytes": {
+          "minimum": 0,
+          "title": "Written Bytes",
+          "type": "integer"
+        },
+        "listed": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WorkspaceWrite"
+          },
+          "title": "Listed",
+          "type": "array"
+        },
+        "unreadable": {
+          "default": [],
+          "items": {
+            "type": "string",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "title": "Unreadable",
+          "type": "array"
+        }
+      },
+      "required": [
+        "created",
+        "modified",
+        "deleted",
+        "written_bytes"
+      ],
+      "title": "WorkspaceWrites",
       "type": "object"
     }
   },

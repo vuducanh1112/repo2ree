@@ -18,7 +18,13 @@ from repo2ree_core.operations.handlers.review import (
     build_experiment_environment,
     run_experiment,
 )
-from repo2ree_core.operations.steps.review import review_recorded_variables, tell_recorded_variables, undeclared_values
+from repo2ree_core.operations.steps.review import (
+    review_capture,
+    tell_recorded_variables,
+    tell_turned_off,
+    undeclared_values,
+    values_without_variables,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.files import pack_directory_tar_gz
 from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
@@ -585,7 +591,7 @@ def test_a_bundled_source_in_a_rebuilt_environment_is_recorded_and_told_as_such(
     assert not any("the experiment environment is the one the REE ships" in message for message in warnings)
     assert any("(source from the bundle, environment rebuilt)" in message for _, message in logged)
     for result in (activation, experiment):
-        assert result.outputs["receipt"]["variables"]["variables"], "the review's run records what it saw"
+        assert result.outputs["receipt"]["captured"]["variables"]["variables"], "the review's run records what it saw"
     assert activation.outputs["outcome"]["variables"] is None, "the author's receipt recorded none"
     assert any(message == "variables: not compared, one side recorded none" for _, message in logged)
 
@@ -750,8 +756,8 @@ def test_a_review_records_names_only_unless_the_reviewer_asks_for_a_declared_val
     )
     told: list[tuple[str, str]] = []
 
-    assert review_recorded_variables(opened, ree) == ()
-    assert review_recorded_variables(chosen, ree) == ("PYTHONHASHSEED",)
+    assert review_capture(opened, ree).recorded_variables == ()
+    assert review_capture(chosen, ree).recorded_variables == ("PYTHONHASHSEED",)
     assert undeclared_values(ree, (VariableName("GITHUB_TOKEN"),)) == (
         "the author declared no GITHUB_TOKEN: a review records values only of those declared "
         "(OMP_NUM_THREADS, PYTHONHASHSEED)"
@@ -776,3 +782,24 @@ def test_a_review_records_names_only_unless_the_reviewer_asks_for_a_declared_val
         ),
         ("info", "variables: of every other variable, this review records the name only"),
     ]
+
+
+def test_a_reviewer_turns_off_captures_for_the_review_alone() -> None:
+    ree = _author_ree(_DIRECT)
+    record = new_review_record(_REVIEW_ID, subject=_SUBJECT, at=_NOW, turned_off_captures=("workspace_writes",))
+    told: list[tuple[str, str]] = []
+
+    policy = review_capture(record, ree)
+    tell_turned_off(record.turned_off_captures, log=lambda _stream, level, message: told.append((level, message)))
+
+    assert policy.captures("variables")
+    assert not policy.captures("workspace_writes")
+    assert told == [("info", "this review does not capture workspace writes: its receipts say they were turned off")]
+
+
+def test_a_reviewer_cannot_record_a_value_while_turning_off_variables() -> None:
+    asked = (VariableName("PYTHONHASHSEED"),)
+
+    assert values_without_variables(asked, ("variables",)) is not None
+    assert values_without_variables(asked, ("workspace_writes",)) is None
+    assert values_without_variables((), ("variables",)) is None

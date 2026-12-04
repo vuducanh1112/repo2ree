@@ -101,6 +101,16 @@ set = ["patch_ree_definition"]
 change = ["patch_ree_definition"]
 clear = ["patch_ree_definition"]
 
+# What the author's runs would capture that they do not: the variables, or the workspace writes. Each receipt says
+# the capture was turned off. Like recorded_variables, it says what a run records, not how it runs: changing it leaves
+# every receipt as current as it was.
+[fields."definition.turned_off_captures"]
+group = "launch"
+initial = "unset"
+set = ["patch_ree_definition"]
+change = ["patch_ree_definition"]
+clear = ["patch_ree_definition"]
+
 # The author's check that the working environment offers what the scripts need: every REE starts with one that
 # passes, which the author edits.
 [fields."definition.check_working_environment"]

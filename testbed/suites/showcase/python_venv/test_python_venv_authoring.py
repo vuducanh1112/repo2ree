@@ -5,7 +5,7 @@ import zipfile
 from system_client import RESULT
 from typed_client import Client, NewRee
 
-from repo2ree_testbed.api_models import InferenceDag, InferenceRule
+from repo2ree_testbed.api_models import InferenceDag, InferenceRule, ObservedVariables, WorkspaceWrites
 from repo2ree_testbed.showcases import PYTHON_VENV
 
 F = PYTHON_VENV
@@ -40,8 +40,13 @@ def test_a_pip_venv_is_inferred_built_run_sealed_and_released(client: Client, ne
     logs = client.logs(ree_id, run)
     assert run.status == "succeeded", logs
     assert "Pandas Hello World" in logs
-    seen = client.ree(ree_id).subject.receipts.experiments[F.experiment].variables
-    assert seen is not None, "the run records the variables its script saw"
+    captured = client.ree(ree_id).subject.receipts.experiments[F.experiment].captured
+    assert captured is not None, "the run records what it captured"
+    seen = captured.variables
+    assert isinstance(seen, ObservedVariables), f"the run records the variables its script saw: {seen}"
+    writes = captured.workspace_writes
+    assert isinstance(writes, WorkspaceWrites), f"the run records what it wrote in the workspace: {writes}"
+    assert writes.created + writes.modified > 0, "the experiment writes its output in the workspace"
     path = seen.named("PATH")
     assert path is not None
     assert path.set_by == "activation", "inside the activation, the venv changes PATH"

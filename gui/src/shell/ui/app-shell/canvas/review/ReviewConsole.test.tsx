@@ -52,6 +52,7 @@ describe("ReviewWorkflowPanel", () => {
       expect(reviewAcquireSource).toHaveBeenCalledWith("ree-1", {
         basis: "bundled",
         record_value_of: [],
+        turn_off_capture: [],
       }),
     );
   });

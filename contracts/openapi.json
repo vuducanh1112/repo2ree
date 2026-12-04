@@ -9397,10 +9397,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -9958,10 +9958,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -10363,10 +10363,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -14157,6 +14157,36 @@
         "type": "object",
         "title": "NetworkDefinition"
       },
+      "NotCaptured": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "turned_off",
+              "failed"
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "NotCaptured"
+      },
       "ObserveHardwarePayload": {
         "properties": {
           "idempotency_key": {
@@ -15761,6 +15791,24 @@
               }
             ],
             "title": "Recorded Variables"
+          },
+          "turned_off_captures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "variables",
+                    "workspace_writes"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turned Off Captures"
           }
         },
         "additionalProperties": false,
@@ -15846,6 +15894,24 @@
               }
             ],
             "title": "Recorded Variables"
+          },
+          "turned_off_captures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "variables",
+                    "workspace_writes"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turned Off Captures"
           }
         },
         "additionalProperties": false,
@@ -16781,6 +16847,18 @@
             "title": "Record Value Of",
             "default": []
           },
+          "turn_off_capture": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "variables",
+                "workspace_writes"
+              ]
+            },
+            "type": "array",
+            "title": "Turn Off Capture",
+            "default": []
+          },
           "launch": {
             "$ref": "#/components/schemas/ReviewLaunch"
           }
@@ -17039,10 +17117,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -17203,10 +17281,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -17357,6 +17435,18 @@
             },
             "type": "array",
             "title": "Recorded Variables",
+            "default": []
+          },
+          "turned_off_captures": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "variables",
+                "workspace_writes"
+              ]
+            },
+            "type": "array",
+            "title": "Turned Off Captures",
             "default": []
           },
           "steps": {
@@ -17597,10 +17687,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -17727,6 +17817,39 @@
           "name"
         ],
         "title": "ReviewSubject"
+      },
+      "RunCaptures": {
+        "properties": {
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "Variables"
+          },
+          "workspace_writes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceWrites"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "Workspace Writes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "variables",
+          "workspace_writes"
+        ],
+        "title": "RunCaptures"
       },
       "RunExperimentPayload": {
         "properties": {
@@ -17887,10 +18010,10 @@
               }
             ]
           },
-          "variables": {
+          "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ObservedVariables"
+                "$ref": "#/components/schemas/RunCaptures"
               },
               {
                 "type": "null"
@@ -19912,6 +20035,124 @@
           "size"
         ],
         "title": "WorkspaceFile"
+      },
+      "WorkspaceWrite": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "created",
+              "modified",
+              "deleted"
+            ],
+            "title": "Change"
+          },
+          "entry": {
+            "type": "string",
+            "enum": [
+              "file",
+              "symlink"
+            ],
+            "title": "Entry"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest",
+            "x-digest-of": {
+              "covers": "file",
+              "entries": [
+                "workspace"
+              ],
+              "named_by": "captured.workspace_writes.listed[*].path"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "change",
+          "entry"
+        ],
+        "title": "WorkspaceWrite"
+      },
+      "WorkspaceWrites": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Created"
+          },
+          "modified": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Modified"
+          },
+          "deleted": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Deleted"
+          },
+          "written_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Written Bytes"
+          },
+          "listed": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceWrite"
+            },
+            "type": "array",
+            "title": "Listed",
+            "default": []
+          },
+          "unreadable": {
+            "items": {
+              "type": "string",
+              "x-relative-to": [
+                "workspace"
+              ]
+            },
+            "type": "array",
+            "title": "Unreadable",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "created",
+          "modified",
+          "deleted",
+          "written_bytes"
+        ],
+        "title": "WorkspaceWrites"
       },
       "WriteScriptPayload": {
         "properties": {

@@ -18,6 +18,7 @@ from repo2ree_protocol.command import ReviewRunExperimentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewRunExperimentOutputs
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.capture import observed_variables
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import ReePath, WorkspacePath
@@ -99,7 +100,7 @@ def handle_review_run_experiment(
         verify_script_digest=verify_script_digest,
         activate_experiment_environment_script_digest=activate_script_digest,
         launch_script_digest=opened.launch_script_digest,
-        variables=outcome.variables,
+        variables=observed_variables(outcome.captured),
     )
 
     timing = opened.timer.finish()
@@ -126,7 +127,7 @@ def handle_review_run_experiment(
         produced_output_digest=Digest(comparison.observed_output_digest) if comparison.observed_output_digest else None,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
-        variables=outcome.variables,
+        captured=outcome.captured,
     )
     write_review_experiment_evidence(review_layout, receipt, comparison)
     _log_verdict(comparison, log=log)
@@ -177,7 +178,7 @@ def _certify(
         expected_verify_exit_code = _author_verify_exit_code(author)
         expected_verify_script_digest = author.verify_script_digest
         expected_output_digest = author.produced_output_digest
-        author_variables = author.variables
+        author_variables = observed_variables(author.captured)
 
     comparison = compare_experiment_results(
         experiment_name=experiment_name,

@@ -9,10 +9,10 @@ from repo2ree_core.digests import digest_file, digest_output_paths
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
+from repo2ree_core.execution.capture import author_capture
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
-from repo2ree_core.execution.scripts import recorded_variables
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
@@ -24,6 +24,7 @@ from repo2ree_core.time_utils import OperationTimer, OperationTiming, format_dur
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import RunnableOperationOutputs
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.capture import RunCaptures
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
@@ -32,7 +33,6 @@ from repo2ree_ree.model import (
 )
 from repo2ree_ree.primitives import ExperimentEnvironmentPath
 from repo2ree_ree.receipt import ActivateExperimentEnvironmentReceipt, Launched, RunExperimentReceipt
-from repo2ree_ree.variables import ObservedVariables
 from repo2ree_ree.working_environment import WorkingEnvironmentObservation
 
 RunnableKind = Literal["activate_experiment_environment", "run_experiment"]
@@ -71,7 +71,7 @@ def handle_runnable_operation(
         return failed_from_exception(exc, f"failed to load {kind} inputs: {exc}")
 
     before_revision = revision_of(ree)
-    runnable = replace(_as_runnable(definition, activation, launch), recorded_variables=recorded_variables(ree))
+    runnable = replace(_as_runnable(definition, activation, launch), capture=author_capture(ree))
     label = definition.name if isinstance(definition, ExperimentDefinition) else "activation"
     timer = OperationTimer.start()
     outcome = run_runnable(
@@ -121,7 +121,7 @@ def handle_runnable_operation(
         working_environment=observe_working_environment(),
         launch_script_digest=_launch_digest(ree),
         launched=outcome.launched,
-        variables=outcome.variables,
+        captured=outcome.captured,
     )
     try:
         save_ree(
@@ -301,7 +301,7 @@ def _successful_receipt(
     working_environment: WorkingEnvironmentObservation,
     launch_script_digest: Digest,
     launched: Launched | None,
-    variables: ObservedVariables | None,
+    captured: RunCaptures | None,
 ) -> ActivateExperimentEnvironmentReceipt | RunExperimentReceipt:
     envelope = receipt_envelope(run_id, timing)
     if not isinstance(definition, ExperimentDefinition):
@@ -315,7 +315,7 @@ def _successful_receipt(
             working_environment=working_environment,
             launch_script_digest=launch_script_digest,
             launched=launched,
-            variables=variables,
+            captured=captured,
         )
     return RunExperimentReceipt(
         **envelope,
@@ -331,7 +331,7 @@ def _successful_receipt(
         working_environment=working_environment,
         launch_script_digest=launch_script_digest,
         launched=launched,
-        variables=variables,
+        captured=captured,
     )
 
 

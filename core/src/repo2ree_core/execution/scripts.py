@@ -6,12 +6,17 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, Protocol
 
+from repo2ree_core.execution.capture import CapturePolicy
+from repo2ree_core.execution.launch import RECORD_PREFIX as LAUNCHED_RECORD_PREFIX
 from repo2ree_core.execution.launch import Launch, launched_command, read_launched
+from repo2ree_core.execution.variables import RECORD_PREFIX as VARIABLES_RECORD_PREFIX
 from repo2ree_core.execution.variables import new_record, observed, read_snapshot, recording
+from repo2ree_core.execution.workspace_writes import WorkspaceState, workspace_state, workspace_writes
+from repo2ree_core.execution.workspace_writes import described as described_writes
 from repo2ree_core.processes import CancelCheck, format_argv, run_streaming_process
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
-from repo2ree_ree.model import Ree
+from repo2ree_ree.capture import Capture, NotCaptured, RunCaptures, WorkspaceWrites
 from repo2ree_ree.paths import resolve_within, validate_relative_path
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.receipt import Launched
@@ -23,6 +28,9 @@ tracer = get_tracer(__name__)
 
 ScriptEnvironment = Literal["working", "experiment"]
 NOTHING = ("true",)
+REE_RECORDS = (LAUNCHED_RECORD_PREFIX, VARIABLES_RECORD_PREFIX)
+TURNED_OFF = NotCaptured(reason="turned_off")
+_NAMED: dict[Capture, str] = {"variables": "variables", "workspace_writes": "workspace writes"}
 
 
 @dataclass(frozen=True)
@@ -32,7 +40,7 @@ class ScriptRun:
     script: str | None = None
     activation: str | None = None
     launch: Launch | None = None
-    recorded_variables: tuple[VariableName, ...] = ()
+    capture: CapturePolicy = field(default_factory=CapturePolicy)
 
     def __post_init__(self) -> None:
         if self.environment == "experiment" and self.activation is None:
@@ -49,8 +57,7 @@ class ScriptRun:
 @dataclass(frozen=True)
 class Observations:
     launched: Launched | None = None
-    variables: ObservedVariables | None = None
-    reached_script: bool = True
+    variables: ObservedVariables | NotCaptured = TURNED_OFF
 
 
 @dataclass(frozen=True)
@@ -59,15 +66,12 @@ class ScriptOutcome:
     exit_code: int | None = None
     captured_stdout: str = ""
     captured_stderr: str = ""
-    observations: Observations = field(default_factory=Observations)
-
-    @property
-    def launched(self) -> Launched | None:
-        return self.observations.launched
+    launched: Launched | None = None
+    captured: RunCaptures | None = None
 
     @property
     def variables(self) -> ObservedVariables | None:
-        return self.observations.variables
+        return self.captured.observed_variables() if self.captured is not None else None
 
 
 class Layer(Protocol):
@@ -143,25 +147,34 @@ class VariablesSeen:
     def observe(self, observations: Observations) -> Observations:
         inside = read_snapshot(self.record)
         outside = read_snapshot(self.before_activation.record) if self.before_activation is not None else None
-        return replace(
-            observations,
-            variables=observed(
-                inside.snapshot if inside is not None else None,
-                outside.snapshot if outside is not None else None,
-                self.recorded,
-            ),
-            reached_script=inside is not None,
-        )
+        if inside is None:
+            return replace(observations, variables=_failed(_UNWRITTEN))
+        if inside.snapshot is None:
+            return replace(observations, variables=_failed("env -0 is not available where the script ran"))
+        try:
+            seen = observed(inside.snapshot, outside.snapshot if outside is not None else None, self.recorded)
+        except ValueError as exc:
+            return replace(observations, variables=_failed(f"the snapshot could not be read: {exc}"))
+        return replace(observations, variables=seen if seen is not None else _failed(_UNWRITTEN))
 
 
-def recorded_variables(ree: Ree) -> tuple[VariableName, ...]:
-    return ree.subject.definition.recorded_variables or ()
+_UNWRITTEN = (
+    "the snapshot was not written: the workspace may not be writable where the script ran, the script may have "
+    'removed it, or the activation or the launch did not hand over with exec "$@"'
+)
+
+
+def _failed(detail: str) -> NotCaptured:
+    return NotCaptured(reason="failed", detail=detail)
 
 
 def layers_of(run: ScriptRun) -> tuple[Layer, ...]:
     workspace = run.workspace.resolve()
-    before_activation = VariableSnapshot(new_record(workspace)) if run.activation is not None else None
-    layers: list[Layer] = [VariablesSeen(new_record(workspace), before_activation, run.recorded_variables)]
+    layers: list[Layer] = []
+    before_activation = None
+    if run.capture.captures("variables"):
+        before_activation = VariableSnapshot(new_record(workspace)) if run.activation is not None else None
+        layers.append(VariablesSeen(new_record(workspace), before_activation, run.capture.recorded_variables))
     if run.activation is not None:
         layers.append(Activation(run.activation, alone=run.script is None))
     if before_activation is not None:
@@ -191,31 +204,56 @@ def run_script(run: ScriptRun, *, log: LogSink, is_canceled: CancelCheck = lambd
             command = layer.wrap(command)
             if (line := layer.described()) is not None:
                 log("system", "info", f"  {line}")
+        before = _state_before(workspace, run.capture)
         result = run_streaming_process(command, log=log, cwd=workspace, is_canceled=is_canceled)
-        observations = Observations()
-        for layer in layers:
-            observations = layer.observe(observations)
+        observations = _observed(layers, log)
         _log_where(observations.launched, log)
+        captured = RunCaptures(variables=observations.variables, workspace_writes=_writes_after(before, workspace))
+        _tell_captured(captured, log)
         status: ActionStatus = (
             "canceled" if result.canceled or is_canceled() else "succeeded" if result.returncode == 0 else "failed"
         )
-        if status == "succeeded" and not observations.reached_script:
-            status = "failed"
-            log("system", "error", _never_reached(run))
         record_command_status(span, status)
-        return ScriptOutcome(status, result.returncode, result.stdout, result.stderr, observations)
+        return ScriptOutcome(status, result.returncode, result.stdout, result.stderr, observations.launched, captured)
 
 
-def _never_reached(run: ScriptRun) -> str:
-    handing = [
-        *([f"the activation {run.activation}"] if run.activation is not None else []),
-        *([f"the launch {run.launch.script}"] if run.launch is not None else []),
-    ]
-    through = " or ".join(handing) or "its shell"
-    return (
-        f"{run.script or 'the activation alone'} never ran: {through} exited 0 without handing over to it "
-        '(an activation or a launch ends with exec "$@")'
-    )
+def _state_before(workspace: Path, capture: CapturePolicy) -> WorkspaceState | NotCaptured:
+    if not capture.captures("workspace_writes"):
+        return TURNED_OFF
+    try:
+        return workspace_state(workspace, ree_records=REE_RECORDS)
+    except Exception as exc:  # noqa: BLE001
+        return _failed(f"the workspace could not be read before the run: {exc}")
+
+
+def _writes_after(before: WorkspaceState | NotCaptured, workspace: Path) -> WorkspaceWrites | NotCaptured:
+    if isinstance(before, NotCaptured):
+        return before
+    try:
+        return workspace_writes(before, workspace_state(workspace, ree_records=REE_RECORDS), workspace)
+    except Exception as exc:  # noqa: BLE001
+        return _failed(f"the workspace could not be read after the run: {exc}")
+
+
+def _observed(layers: tuple[Layer, ...], log: LogSink) -> Observations:
+    observations = Observations()
+    for layer in layers:
+        try:
+            observations = layer.observe(observations)
+        except Exception as exc:  # noqa: BLE001
+            log("system", "warn", f"what the run recorded could not be read: {exc}")
+            if isinstance(layer, VariablesSeen):
+                observations = replace(observations, variables=_failed(f"the snapshot could not be read: {exc}"))
+    return observations
+
+
+def _tell_captured(captured: RunCaptures, log: LogSink) -> None:
+    if isinstance(captured.workspace_writes, WorkspaceWrites):
+        log("system", "info", described_writes(captured.workspace_writes))
+    for capture in _NAMED:
+        outcome = getattr(captured, capture)
+        if isinstance(outcome, NotCaptured) and outcome.reason == "failed":
+            log("system", "warn", f"{_NAMED[capture]} not captured: {outcome.detail}")
 
 
 def _missing(workspace: Path, run: ScriptRun) -> str | None:

@@ -820,6 +820,26 @@
           "type": "text"
         },
         {
+          "name": "--turn-off-capture",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "Something the author's runs would capture that they do not; repeated, and together they replace the REE's. Their receipts say it was turned off.",
+          "choices": [
+            "variables",
+            "workspace_writes"
+          ]
+        },
+        {
+          "name": "--capture-everything",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "Turn every capture back on.",
+          "flag": true,
+          "default": null
+        },
+        {
           "name": "--experiment",
           "kind": "option",
           "required": false,
@@ -996,6 +1016,17 @@
           "type": "text"
         },
         {
+          "name": "--turn-off-capture",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "Something every run of this review would capture that it does not: variables, or workspace_writes; repeated. Its receipts say it was turned off.",
+          "choices": [
+            "variables",
+            "workspace_writes"
+          ]
+        },
+        {
           "name": "--launch.mode",
           "kind": "option",
           "required": false,
@@ -1090,6 +1121,17 @@
           "multiple": true,
           "help": "A variable the author declared whose value this review records too, to compare it; repeated. Without it the review records the names of its variables only.",
           "type": "text"
+        },
+        {
+          "name": "--turn-off-capture",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "Something every run of this review would capture that it does not: variables, or workspace_writes; repeated. Its receipts say it was turned off.",
+          "choices": [
+            "variables",
+            "workspace_writes"
+          ]
         },
         {
           "name": "--launch.mode",
@@ -2210,10 +2252,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -2560,10 +2602,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -2982,10 +3024,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -6634,6 +6676,37 @@
       "title": "NoOutputs",
       "type": "object"
     },
+    "NotCaptured": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "turned_off",
+            "failed"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "NotCaptured",
+      "type": "object"
+    },
     "ObserveHardwareOutputs": {
       "additionalProperties": false,
       "properties": {
@@ -8265,6 +8338,25 @@
           ],
           "default": null,
           "title": "Recorded Variables"
+        },
+        "turned_off_captures": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "variables",
+                  "workspace_writes"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turned Off Captures"
         }
       },
       "required": [
@@ -9090,10 +9182,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -9256,10 +9348,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -9416,6 +9508,18 @@
             "type": "string"
           },
           "title": "Recorded Variables",
+          "type": "array"
+        },
+        "turned_off_captures": {
+          "default": [],
+          "items": {
+            "enum": [
+              "variables",
+              "workspace_writes"
+            ],
+            "type": "string"
+          },
+          "title": "Turned Off Captures",
           "type": "array"
         },
         "steps": {
@@ -9731,10 +9835,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -9864,6 +9968,39 @@
         "name"
       ],
       "title": "ReviewSubject",
+      "type": "object"
+    },
+    "RunCaptures": {
+      "additionalProperties": false,
+      "properties": {
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedVariables"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Variables"
+        },
+        "workspace_writes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceWrites"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Workspace Writes"
+        }
+      },
+      "required": [
+        "variables",
+        "workspace_writes"
+      ],
+      "title": "RunCaptures",
       "type": "object"
     },
     "RunExperimentReceipt": {
@@ -10014,10 +10151,10 @@
           ],
           "default": null
         },
-        "variables": {
+        "captured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ObservedVariables"
+              "$ref": "#/$defs/RunCaptures"
             },
             {
               "type": "null"
@@ -11736,6 +11873,126 @@
         "size"
       ],
       "title": "WorkspaceFile",
+      "type": "object"
+    },
+    "WorkspaceWrite": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string",
+          "x-relative-to": [
+            "workspace"
+          ]
+        },
+        "change": {
+          "enum": [
+            "created",
+            "modified",
+            "deleted"
+          ],
+          "title": "Change",
+          "type": "string"
+        },
+        "entry": {
+          "enum": [
+            "file",
+            "symlink"
+          ],
+          "title": "Entry",
+          "type": "string"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Digest",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "workspace"
+            ],
+            "named_by": "captured.workspace_writes.listed[*].path"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "change",
+        "entry"
+      ],
+      "title": "WorkspaceWrite",
+      "type": "object"
+    },
+    "WorkspaceWrites": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "minimum": 0,
+          "title": "Created",
+          "type": "integer"
+        },
+        "modified": {
+          "minimum": 0,
+          "title": "Modified",
+          "type": "integer"
+        },
+        "deleted": {
+          "minimum": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "written_bytes": {
+          "minimum": 0,
+          "title": "Written Bytes",
+          "type": "integer"
+        },
+        "listed": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WorkspaceWrite"
+          },
+          "title": "Listed",
+          "type": "array"
+        },
+        "unreadable": {
+          "default": [],
+          "items": {
+            "type": "string",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "title": "Unreadable",
+          "type": "array"
+        }
+      },
+      "required": [
+        "created",
+        "modified",
+        "deleted",
+        "written_bytes"
+      ],
+      "title": "WorkspaceWrites",
       "type": "object"
     }
   }

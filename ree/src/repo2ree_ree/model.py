@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from repo2ree_ree.capture import Capture
 from repo2ree_ree.digest import digest_json
 from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.hbom import HBOM
@@ -184,11 +185,17 @@ class ReeDefinition(_DomainModel):
     hardware_requirements: HardwareRequirements | None = None
     experiments: tuple[ExperimentDefinition, ...] = ()
     recorded_variables: tuple[VariableName, ...] | None = None
+    turned_off_captures: tuple[Capture, ...] | None = None
 
     @field_validator("recorded_variables", mode="after")
     @classmethod
     def _recorded_once_each_in_order(cls, names: tuple[VariableName, ...] | None) -> tuple[VariableName, ...] | None:
         return tuple(sorted(set(names))) or None if names is not None else None
+
+    @field_validator("turned_off_captures", mode="after")
+    @classmethod
+    def _turned_off_once_each_in_order(cls, captures: tuple[Capture, ...] | None) -> tuple[Capture, ...] | None:
+        return tuple(sorted(set(captures))) or None if captures is not None else None
 
     @model_validator(mode="after")
     def _unique_experiments(self) -> ReeDefinition:

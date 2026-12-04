@@ -119,6 +119,7 @@ from repo2ree_protocol.queries import (
 )
 from repo2ree_protocol.result import ActionResult, FailureCategory
 from repo2ree_protocol.verbs import REVIEW, SUMMARIES, VERBS
+from repo2ree_ree.capture import CAPTURES
 from repo2ree_ree.deposit import Archive, DoiReservation
 from repo2ree_ree.deposit import Deposit as DepositReport
 from repo2ree_ree.layout import REE_MANIFEST, SIGNATURES
@@ -640,6 +641,21 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
         ),
     ),
     click.Option(
+        ["--turn-off-capture", "turned_off_captures"],
+        multiple=True,
+        type=click.Choice(CAPTURES),
+        help=(
+            "Something the author's runs would capture that they do not; repeated, and together they replace the "
+            "REE's. Their receipts say it was turned off."
+        ),
+    ),
+    click.Option(
+        ["--capture-everything"],
+        is_flag=True,
+        default=None,
+        help="Turn every capture back on.",
+    ),
+    click.Option(
         ["--experiment"], help="Declare, or redeclare, the experiment NAME; a new one starts from default scripts."
     ),
     click.Option(["--output", "outputs"], multiple=True, help="A path the --experiment produces; repeated."),
@@ -657,6 +673,8 @@ _DEFINE_FIELDS = (
     "artifact_path",
     "launch",
     "recorded_variables",
+    "turned_off_captures",
+    "capture_everything",
     "experiment",
     "outputs",
     "remove_experiment",
@@ -680,6 +698,8 @@ def _variable(given: str) -> str:
 def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | None:
     if all(params[name] in (None, ()) for name in _DEFINE_FIELDS):
         return None
+    if params["turned_off_captures"] and params["capture_everything"]:
+        raise click.UsageError("--capture-everything turns back on what --turn-off-capture turns off: give one")
     if params["outputs"] and not params["experiment"]:
         raise click.UsageError("--output names a path of the --experiment it follows")
     current = ReeDirectory(layout).read_ree().subject.definition
@@ -704,6 +724,10 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
         patch["launch"] = {} if params["launch"] else None
     if params["recorded_variables"]:
         patch["recorded_variables"] = [_variable(name) for name in params["recorded_variables"]]
+    if params["turned_off_captures"]:
+        patch["turned_off_captures"] = list(params["turned_off_captures"])
+    if params["capture_everything"]:
+        patch["turned_off_captures"] = None
     if params["experiment"] or params["remove_experiment"]:
         removed = {params["experiment"], *params["remove_experiment"]}
         experiments = [

@@ -15,7 +15,9 @@ from repo2ree_core.operations.steps.review import (
     refuse_signed_review,
     require_ree_baseline,
     tell_recorded_variables,
+    tell_turned_off,
     undeclared_values,
+    values_without_variables,
 )
 from repo2ree_core.persistence.files import write_atomic
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
@@ -59,9 +61,14 @@ def handle_review_acquire_source(
         return ree
     if (refused := refuse_signed_review(review_layout, args.review_id, log)) is not None:
         return refused
-    if (stray := undeclared_values(ree, args.record_value_of)) is not None:
-        log("system", "error", stray)
-        return ActionResult.failed("validation", stray)
+    turned_off = tuple(sorted(set(args.turn_off_capture)))
+    for refusal in (
+        undeclared_values(ree, args.record_value_of),
+        values_without_variables(args.record_value_of, turned_off),
+    ):
+        if refusal is not None:
+            log("system", "error", refusal)
+            return ActionResult.failed("validation", refusal)
 
     step = begin_review_step(
         review_layout,
@@ -71,6 +78,7 @@ def handle_review_acquire_source(
             at=timer.started_at,
             launch=args.launch,
             recorded_variables=tuple(sorted(set(args.record_value_of))),
+            turned_off_captures=turned_off,
         ),
         "acquire_source",
         review_id=args.review_id,
@@ -83,7 +91,8 @@ def handle_review_acquire_source(
     if is_canceled():
         return stop("canceled", "canceled before source acquisition")
 
-    tell_recorded_variables(ree, tuple(sorted(set(args.record_value_of))), log=log)
+    tell_turned_off(turned_off, log=log)
+    tell_recorded_variables(ree, tuple(sorted(set(args.record_value_of))), log=log, turned_off=turned_off)
     available = _available_bases(ree, layout)
     basis = resolve_basis(args.basis, available=available)
     if basis is None:

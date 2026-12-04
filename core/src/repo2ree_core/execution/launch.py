@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,7 +13,9 @@ from repo2ree_ree.receipt import Launched
 
 OPTIONS_VARIABLE = "REE_LAUNCH_OPTIONS"
 RECORD_PREFIX = ".workspace-launched-"
-_RECORDER = 'printf "%s\\n%s\\n%s\\n" "$(uname -n)" "${SLURM_JOB_ID:-}" "${SLURM_STEP_ID:-}" > "$0"; exec "$@"'
+_RECORDER = (
+    '{ printf "%s\\n%s\\n%s\\n" "$(uname -n)" "${SLURM_JOB_ID:-}" "${SLURM_STEP_ID:-}" > "$0"; } 2>/dev/null; exec "$@"'
+)
 
 
 @dataclass(frozen=True)
@@ -39,11 +42,15 @@ def launched_command(workspace: Path, launch: Launch, command: list[str]) -> tup
 def read_launched(record: Path) -> Launched | None:
     try:
         lines = record.read_text(encoding="utf-8").splitlines()
-    except OSError:
+    except (OSError, ValueError):
         return None
     finally:
-        record.unlink(missing_ok=True)
+        with suppress(OSError):
+            record.unlink(missing_ok=True)
     node, job, step = (*lines, "", "", "")[:3]
     if not node:
         return None
-    return Launched(node=node, slurm_job_id=job or None, slurm_step_id=step or None)
+    try:
+        return Launched(node=node, slurm_job_id=job or None, slurm_step_id=step or None)
+    except ValueError:
+        return None

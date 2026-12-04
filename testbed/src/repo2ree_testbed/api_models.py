@@ -181,10 +181,32 @@ class ObservedVariables(_Response):
         return next((variable for variable in self.variables if variable.name == name), None)
 
 
+class WorkspaceWrite(_Response):
+    path: str
+    change: Literal["created", "modified", "deleted"]
+
+
+class WorkspaceWrites(_Response):
+    created: int
+    modified: int
+    deleted: int
+    listed: list[WorkspaceWrite] = Field(default_factory=list)
+
+
+class NotCaptured(_Response):
+    reason: Literal["turned_off", "failed"]
+    detail: str | None = None
+
+
+class RunCaptures(_Response):
+    variables: NotCaptured | ObservedVariables
+    workspace_writes: NotCaptured | WorkspaceWrites
+
+
 class RunExperimentReceipt(_Response):
     launched: Launched | None = None
     working_environment: WorkingEnvironment | None = None
-    variables: ObservedVariables | None = None
+    captured: RunCaptures | None = None
 
 
 class Receipts(_Response):

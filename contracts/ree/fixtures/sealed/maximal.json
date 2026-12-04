@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:dffb0ba725f3719c49c9e94e85116ce2ba8638b297fa09382f0b9e4d62d10ba1",
+    "ree_digest": "sha256:f9be1ecd97dc1a51875bcf6596e4f43e50d0662b8f7d6b169552ad97d7c85b3d",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -187,6 +187,9 @@
         "OMP_NUM_THREADS",
         "PATH",
         "VIRTUAL_ENV"
+      ],
+      "turned_off_captures": [
+        "workspace_writes"
       ]
     },
     "receipts": {
@@ -217,32 +220,70 @@
             "os": "Debian GNU/Linux 12"
           }
         },
-        "variables": {
-          "variables": [
-            {
-              "name": "HOME",
-              "set_by": "inherited",
-              "value": "/home/author"
-            },
-            {
-              "name": "OMP_NUM_THREADS",
-              "set_by": "inherited",
-              "value": "8"
-            },
-            {
-              "name": "PATH",
-              "set_by": "activation",
-              "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
-            },
-            {
-              "name": "VIRTUAL_ENV",
-              "set_by": "activation",
-              "value": "/tmp/ree-venv"
-            }
-          ],
-          "unset_by_activation": [
-            "PYTHONHOME"
-          ]
+        "captured": {
+          "variables": {
+            "variables": [
+              {
+                "name": "HOME",
+                "set_by": "inherited",
+                "value": "/home/author"
+              },
+              {
+                "name": "OMP_NUM_THREADS",
+                "set_by": "inherited",
+                "value": "8"
+              },
+              {
+                "name": "PATH",
+                "set_by": "activation",
+                "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
+              },
+              {
+                "name": "VIRTUAL_ENV",
+                "set_by": "activation",
+                "value": "/tmp/ree-venv"
+              }
+            ],
+            "unset_by_activation": [
+              "PYTHONHOME"
+            ]
+          },
+          "workspace_writes": {
+            "created": 2,
+            "modified": 1,
+            "deleted": 1,
+            "written_bytes": 4096,
+            "listed": [
+              {
+                "path": "data/cache/train.tmp",
+                "change": "deleted",
+                "entry": "file"
+              },
+              {
+                "path": "results/latest",
+                "change": "created",
+                "entry": "symlink",
+                "size": 9
+              },
+              {
+                "path": "results/metrics.json",
+                "change": "modified",
+                "entry": "file",
+                "size": 87,
+                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              {
+                "path": "results/model.bin",
+                "change": "created",
+                "entry": "file",
+                "size": 4000,
+                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "unreadable": [
+              "results/locked"
+            ]
+          }
         }
       },
       "evaluate_reproducibility": {
@@ -292,25 +333,47 @@
             "os": "Debian GNU/Linux 12"
           }
         },
-        "variables": {
-          "variables": [
-            {
-              "name": "HOME",
-              "set_by": "inherited",
-              "value": "/home/author"
-            },
-            {
-              "name": "OMP_NUM_THREADS",
-              "set_by": "inherited",
-              "value": "8"
-            },
-            {
-              "name": "PATH",
-              "set_by": "inherited",
-              "value": "/usr/bin:/bin"
-            }
-          ],
-          "unset_by_activation": []
+        "captured": {
+          "variables": {
+            "reason": "failed",
+            "detail": "env -0 is not available where the script ran"
+          },
+          "workspace_writes": {
+            "created": 2,
+            "modified": 1,
+            "deleted": 1,
+            "written_bytes": 4096,
+            "listed": [
+              {
+                "path": "data/cache/train.tmp",
+                "change": "deleted",
+                "entry": "file"
+              },
+              {
+                "path": "results/latest",
+                "change": "created",
+                "entry": "symlink",
+                "size": 9
+              },
+              {
+                "path": "results/metrics.json",
+                "change": "modified",
+                "entry": "file",
+                "size": 87,
+                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              {
+                "path": "results/model.bin",
+                "change": "created",
+                "entry": "file",
+                "size": 4000,
+                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "unreadable": [
+              "results/locked"
+            ]
+          }
         }
       },
       "experiments": {
@@ -345,32 +408,70 @@
               "os": "Debian GNU/Linux 12"
             }
           },
-          "variables": {
-            "variables": [
-              {
-                "name": "HOME",
-                "set_by": "inherited",
-                "value": "/home/author"
-              },
-              {
-                "name": "OMP_NUM_THREADS",
-                "set_by": "inherited",
-                "value": "8"
-              },
-              {
-                "name": "PATH",
-                "set_by": "activation",
-                "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
-              },
-              {
-                "name": "VIRTUAL_ENV",
-                "set_by": "activation",
-                "value": "/tmp/ree-venv"
-              }
-            ],
-            "unset_by_activation": [
-              "PYTHONHOME"
-            ]
+          "captured": {
+            "variables": {
+              "variables": [
+                {
+                  "name": "HOME",
+                  "set_by": "inherited",
+                  "value": "/home/author"
+                },
+                {
+                  "name": "OMP_NUM_THREADS",
+                  "set_by": "inherited",
+                  "value": "8"
+                },
+                {
+                  "name": "PATH",
+                  "set_by": "activation",
+                  "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
+                },
+                {
+                  "name": "VIRTUAL_ENV",
+                  "set_by": "activation",
+                  "value": "/tmp/ree-venv"
+                }
+              ],
+              "unset_by_activation": [
+                "PYTHONHOME"
+              ]
+            },
+            "workspace_writes": {
+              "created": 2,
+              "modified": 1,
+              "deleted": 1,
+              "written_bytes": 4096,
+              "listed": [
+                {
+                  "path": "data/cache/train.tmp",
+                  "change": "deleted",
+                  "entry": "file"
+                },
+                {
+                  "path": "results/latest",
+                  "change": "created",
+                  "entry": "symlink",
+                  "size": 9
+                },
+                {
+                  "path": "results/metrics.json",
+                  "change": "modified",
+                  "entry": "file",
+                  "size": 87,
+                  "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                },
+                {
+                  "path": "results/model.bin",
+                  "change": "created",
+                  "entry": "file",
+                  "size": 4000,
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ],
+              "unreadable": [
+                "results/locked"
+              ]
+            }
           }
         }
       },
@@ -667,25 +768,30 @@
             "os": "Debian GNU/Linux 12"
           }
         },
-        "variables": {
-          "variables": [
-            {
-              "name": "HOME",
-              "set_by": "inherited",
-              "value": "/home/author"
-            },
-            {
-              "name": "OMP_NUM_THREADS",
-              "set_by": "inherited",
-              "value": "8"
-            },
-            {
-              "name": "PATH",
-              "set_by": "inherited",
-              "value": "/usr/bin:/bin"
-            }
-          ],
-          "unset_by_activation": []
+        "captured": {
+          "variables": {
+            "variables": [
+              {
+                "name": "HOME",
+                "set_by": "inherited",
+                "value": "/home/author"
+              },
+              {
+                "name": "OMP_NUM_THREADS",
+                "set_by": "inherited",
+                "value": "8"
+              },
+              {
+                "name": "PATH",
+                "set_by": "inherited",
+                "value": "/usr/bin:/bin"
+              }
+            ],
+            "unset_by_activation": []
+          },
+          "workspace_writes": {
+            "reason": "turned_off"
+          }
         }
       }
     },

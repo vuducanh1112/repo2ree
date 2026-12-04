@@ -18,6 +18,7 @@ from repo2ree_protocol.command import ReviewActivateExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewActivateExperimentEnvironmentOutputs
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.capture import observed_variables
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import WorkspacePath
 from repo2ree_ree.review import (
@@ -91,7 +92,7 @@ def handle_review_activate_experiment_environment(
         experiment_environment_digest=certified.experiment_environment_digest,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
-        variables=outcome.variables,
+        captured=outcome.captured,
     )
     activation_outcome = ActivationOutcome(
         source_basis=certified.bases.source,
@@ -99,7 +100,7 @@ def handle_review_activate_experiment_environment(
         verdict=verdict,
         experiment_environment_digest=certified.experiment_environment_digest,
         exit_code=outcome.run_outputs.exit_code,
-        variables=compared_variables(_author_variables(opened.ree_layout), outcome.variables),
+        variables=compared_variables(_author_variables(opened.ree_layout), observed_variables(outcome.captured)),
     )
     write_review_activate_experiment_environment_evidence(opened.review_layout, receipt, activation_outcome)
     _log_outcome(activation_outcome, log=log)
@@ -143,4 +144,4 @@ def _log_outcome(outcome: ActivationOutcome, *, log: LogSink) -> None:
 
 def _author_variables(ree_layout: ReeLayout) -> ObservedVariables | None:
     author = ReeDirectory(ree_layout).read_ree().subject.receipts.activate_experiment_environment
-    return author.variables if author is not None else None
+    return observed_variables(author.captured) if author is not None else None

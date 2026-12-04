@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -10,7 +11,7 @@ from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.variables import ObservedVariable, ObservedVariables, VariableComparison, VariableDifference
 
 RECORD_PREFIX = ".workspace-variables-"
-RECORDER = 'env -0 > "$0" 2>/dev/null || : > "$0"; exec "$@"'
+RECORDER = '{ env -0 > "$0" || printf "" > "$0"; } 2>/dev/null; exec "$@"'
 SET_BY_THE_RECORDING_SHELL = frozenset({"PWD", "OLDPWD", "SHLVL", "_"})
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
@@ -36,7 +37,8 @@ def read_snapshot(record: Path) -> Reached | None:
     except OSError:
         return None
     finally:
-        record.unlink(missing_ok=True)
+        with suppress(OSError):
+            record.unlink(missing_ok=True)
     if not raw:
         return Reached(None)
     snapshot: dict[str, bytes] = {}

@@ -45,6 +45,7 @@ DEFINITION_FIELDS = (
     "name",
     "recorded_variables",
     "source",
+    "turned_off_captures",
 )
 
 

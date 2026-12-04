@@ -10,6 +10,7 @@ from repo2ree_core.digests import digest_file, digest_tree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.evidence.review.records import AttemptBases, attempt_bases, step_state, with_step
 from repo2ree_core.evidence.review.store import read_review_record, write_review_record
+from repo2ree_core.execution.capture import CapturePolicy
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
@@ -24,6 +25,7 @@ from repo2ree_core.time_utils import OperationTimer, OperationTiming, format_dur
 from repo2ree_core.workspace.attempt import environment_in_workspace, fresh, overlay_onto
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.capture import Capture
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import Ree, ReeDefinition
 from repo2ree_ree.primitives import VariableName
@@ -395,7 +397,7 @@ def open_review_run(
         launch = review_launch(started.record, ree, workspace)
     except ReePreconditionError as exc:
         return started.stop("failed", f"cannot launch the author's scripts: {exc}")
-    runnable = replace(runnable, launch=launch, recorded_variables=review_recorded_variables(started.record, ree))
+    runnable = replace(runnable, launch=launch, capture=review_capture(started.record, ree))
 
     outcome = run_runnable(
         workspace=workspace.resolve(),
@@ -426,9 +428,24 @@ def tell_variables(comparison: VariableComparison | None, *, log: LogSink) -> No
     log("system", "info", f"variables: {described(comparison)}")
 
 
-def review_recorded_variables(record: ReviewRecord, ree: Ree) -> tuple[VariableName, ...]:
+def review_capture(record: ReviewRecord, ree: Ree) -> CapturePolicy:
     declared = set(ree.subject.definition.recorded_variables or ())
-    return tuple(name for name in record.recorded_variables if name in declared)
+    return CapturePolicy(
+        recorded_variables=tuple(name for name in record.recorded_variables if name in declared),
+        turned_off=frozenset(record.turned_off_captures),
+    )
+
+
+def values_without_variables(asked: tuple[VariableName, ...], turned_off: tuple[Capture, ...]) -> str | None:
+    if asked and "variables" in turned_off:
+        return "--record-value-of records a variable's value, and this review turns off capturing variables"
+    return None
+
+
+def tell_turned_off(turned_off: tuple[Capture, ...], *, log: LogSink) -> None:
+    if turned_off:
+        named = ", ".join(capture.replace("_", " ") for capture in turned_off)
+        log("system", "info", f"this review does not capture {named}: its receipts say they were turned off")
 
 
 def undeclared_values(ree: Ree, asked: tuple[VariableName, ...]) -> str | None:
@@ -440,7 +457,11 @@ def undeclared_values(ree: Ree, asked: tuple[VariableName, ...]) -> str | None:
     return f"the author declared no {', '.join(stray)}: a review records values only of those declared ({offered})"
 
 
-def tell_recorded_variables(ree: Ree, recorded: tuple[VariableName, ...], *, log: LogSink) -> None:
+def tell_recorded_variables(
+    ree: Ree, recorded: tuple[VariableName, ...], *, log: LogSink, turned_off: tuple[Capture, ...] = ()
+) -> None:
+    if "variables" in turned_off:
+        return
     declared = ree.subject.definition.recorded_variables or ()
     if not declared:
         log("system", "info", "variables: this review records the names of the variables its scripts see, no values")
