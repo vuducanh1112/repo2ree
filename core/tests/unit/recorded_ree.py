@@ -29,5 +29,5 @@ def as_attempt(layout: ReeLayout, operation: str) -> str:
             result=result,
             phases=["pending", "executing", "completed", "captured"],
         )
-        commit, _changed = history.commit_operation(operation=operation, record=record.model_dump(mode="json"))
+        commit, _changed = history.commit_operation(operation=operation, record=record)
     return commit

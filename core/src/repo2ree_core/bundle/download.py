@@ -57,10 +57,7 @@ def materialized_ree_download(layout: ReeLayout) -> Iterator[Path]:
                     if ree.seal:
                         found = None
                         for commit, record in history.completed_operations():
-                            if (
-                                record["command"]["operation"] not in SEALED_BY
-                                or record["operation_status"] != "succeeded"
-                            ):
+                            if record.command["operation"] not in SEALED_BY or record.operation_status != "succeeded":
                                 continue
                             document = json.loads(history.git("show", f"{commit}:ree.json").stdout)
                             if document.get("seal", {}).get("ree_digest") == str(ree.seal.ree_digest):

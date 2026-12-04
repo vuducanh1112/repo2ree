@@ -12,7 +12,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import BinaryIO
+
+from pydantic import ValidationError
 
 from repo2ree_core.persistence.capture_policy import capture_plan
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -20,14 +22,19 @@ from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.persistence.lfs import LfsPointer, store_payload
 from repo2ree_core.persistence.ree_manifest import parse_ree_manifest
 from repo2ree_core.processes import run_tool
-from repo2ree_protocol.history import SELECTION_VERSION
+from repo2ree_protocol.history import (
+    CompletedOperation,
+    HistoryCommit,
+    OperationCommit,
+    SnapshotCommit,
+    history_commit_message,
+    read_history_commit,
+)
 from repo2ree_protocol.tools import ToolRun, find_tool
 
 INITIAL_REF = "refs/repo2ree/initial"
 HISTORY_REF = "refs/heads/ree-history"
 REFLOG_MARK = "repo2ree"
-ATTEMPT = "operation.completed"
-SNAPSHOT = "snapshot"
 REPOSITORY_CONFIG = (
     ("core.logAllRefUpdates", "always"),
     ("gc.reflogExpire", "never"),
@@ -68,25 +75,11 @@ def _internal_temporary(layout: ReeLayout, path: Path) -> bool:
     )
 
 
-def _metadata(commit: str, body: str) -> dict[str, Any] | None:
-    _subject, separator, metadata = body.partition("\n\n")
-    if not separator or not metadata.lstrip().startswith("{"):
-        return None
+def _read(commit: str, body: str) -> HistoryCommit | None:
     try:
-        document = json.loads(metadata)
-    except ValueError as exc:
+        return read_history_commit(body)
+    except (ValidationError, ValueError) as exc:
         raise HistoryCaptureError(f"Unreadable history metadata at {commit}") from exc
-    return document if isinstance(document, dict) else None
-
-
-def _operation_record(commit: str, body: str) -> dict[str, Any] | None:
-    document = _metadata(commit, body)
-    if document is None or document.get("kind") != ATTEMPT:
-        return None
-    record = document.get("record")
-    if document.get("schema_version") != 2 or not isinstance(record, dict):
-        raise HistoryCaptureError(f"Unsupported operation history at {commit}")
-    return record
 
 
 def _file_mode(info: os.stat_result) -> str:
@@ -229,15 +222,18 @@ class GitHistory:
 
     def unrecorded(self, commit: str) -> str | None:
         body = self.git("log", "-1", "--format=%B", commit).stdout.decode()
-        metadata = _metadata(commit, body)
-        if metadata is None or metadata.get("kind") not in {ATTEMPT, SNAPSHOT}:
+        try:
+            metadata = _read(commit, body)
+        except HistoryCaptureError:
+            metadata = None
+        if metadata is None:
             return "it says nothing of an attempt of ree's"
         parents = self.git("rev-parse", f"{commit}^@").stdout.decode().split()
-        if parents != ([metadata["parent"]] if metadata.get("parent") else []):
+        if parents != ([metadata.parent] if metadata.parent else []):
             return "it names another parent than its own, as a commit copied by git does"
-        if metadata.get("tree") != self.git("rev-parse", f"{commit}^{{tree}}").stdout.decode().strip():
+        if metadata.tree != self.git("rev-parse", f"{commit}^{{tree}}").stdout.decode().strip():
             return "it names another tree than its own, as a commit amended by git does"
-        if metadata.get("kind") == ATTEMPT and (_operation_record(commit, body) or {}).get("before_snapshot_id") != (
+        if isinstance(metadata, OperationCommit) and metadata.record.before_snapshot_id != (
             parents[0] if parents else None
         ):
             return "its attempt began on another commit than its parent"
@@ -345,56 +341,38 @@ class GitHistory:
             return pointer is not None and _pointer_of(path) == pointer
         return self.git("hash-object", "--no-filters", str(path)).stdout.decode().strip() == oid
 
-    def _commit(
-        self,
-        tree: str,
-        parent: str | None,
-        *,
-        operation: str,
-        run_id: str | None = None,
-        outcome: str | None = None,
-        attempt_id: str | None = None,
-        record: dict[str, Any] | None = None,
-    ) -> str:
-        metadata: dict[str, Any] = {
-            "schema_version": 2,
-            "kind": SNAPSHOT,
-            "selection_version": SELECTION_VERSION,
-            "parent": parent,
-            "tree": tree,
-            "run_id": run_id,
-            "outcome": outcome,
-            "attempt_id": attempt_id,
-        }
-        if record is not None:
-            metadata.update(kind=ATTEMPT, record=record)
-        message = f"{operation}\n\n{json.dumps(metadata)}\n"
-        parents = ("-p", parent) if parent is not None else ()
-        commit = self.git("commit-tree", tree, *parents, data=message.encode()).stdout.decode().strip()
-        self.git("update-ref", "-m", f"{REFLOG_MARK} {operation}", HISTORY_REF, commit, parent or "")
+    def _commit(self, subject: str, commit: HistoryCommit) -> str:
+        parents = ("-p", commit.parent) if commit.parent is not None else ()
+        message = history_commit_message(subject, commit)
+        created = self.git("commit-tree", commit.tree, *parents, data=message.encode()).stdout.decode().strip()
+        self.git("update-ref", "-m", f"{REFLOG_MARK} {subject}", HISTORY_REF, created, commit.parent or "")
         with suppress(HistoryCaptureError, OSError):
-            self.git("read-tree", commit)
-        return commit
+            self.git("read-tree", created)
+        return created
 
-    def commit_operation(self, *, operation: str, record: dict[str, Any], unchanged: bool = False) -> tuple[str, bool]:
-        before = record["before_snapshot_id"]
+    def commit_operation(
+        self, *, operation: str, record: CompletedOperation, unchanged: bool = False
+    ) -> tuple[str, bool]:
+        before = record.before_snapshot_id
         if self.head_snapshot() != before:
             raise HistoryCaptureError("History head changed before operation publication")
         previous_tree = self.git("rev-parse", f"{before}^{{tree}}").stdout.decode().strip()
         tree = previous_tree if unchanged else self._tree()
         changed = tree != previous_tree
         commit = self._commit(
-            tree,
-            before,
-            operation=operation,
-            run_id=record["run_id"],
-            outcome=record["operation_status"],
-            attempt_id=record["attempt_id"],
-            record={**record, "changed": changed},
+            operation,
+            OperationCommit(
+                parent=before,
+                tree=tree,
+                run_id=record.run_id,
+                outcome=record.operation_status,
+                attempt_id=record.attempt_id,
+                record=record.model_copy(update={"changed": changed}),
+            ),
         )
         return commit, changed
 
-    def completed_operations(self) -> Iterator[tuple[str, dict[str, Any]]]:
+    def completed_operations(self) -> Iterator[tuple[str, CompletedOperation]]:
         head = self.head_snapshot()
         imported = (
             self.git("for-each-ref", "--format=%(refname)", "refs/repo2ree/imports/").stdout.decode().splitlines()
@@ -405,23 +383,15 @@ class GitHistory:
         entries = self.git("log", "--format=%H%x00%B%x00", *heads).stdout.decode().split("\0")
         for index in range(0, len(entries) - 1, 2):
             commit = entries[index].strip()
-            record = _operation_record(commit, entries[index + 1])
-            if record is not None:
-                yield commit, record
+            metadata = _read(commit, entries[index + 1])
+            if isinstance(metadata, OperationCommit):
+                yield commit, metadata.record
 
     def records_operation(self, commit: str) -> bool:
         body = self.git("log", "-1", "--format=%B", commit).stdout.decode()
-        return _operation_record(commit, body) is not None and self.unrecorded(commit) is None
+        return isinstance(_read(commit, body), OperationCommit) and self.unrecorded(commit) is None
 
-    def capture(
-        self,
-        *,
-        operation: str,
-        run_id: str | None = None,
-        outcome: str | None = None,
-        attempt_id: str | None = None,
-        reuse_unchanged: bool = False,
-    ) -> str:
+    def capture(self, *, operation: str, reuse_unchanged: bool = False) -> str:
         parent = self.git("rev-parse", "--verify", "--quiet", f"{HISTORY_REF}^{{commit}}", check=False)
         if parent.returncode not in {0, 1}:
             raise HistoryCaptureError("Cannot read the REE history head")
@@ -431,7 +401,7 @@ class GitHistory:
             previous_tree = self.git("rev-parse", f"{parent_id}^{{tree}}").stdout.decode().strip()
             if tree == previous_tree:
                 return parent_id
-        return self._commit(tree, parent_id, operation=operation, run_id=run_id, outcome=outcome, attempt_id=attempt_id)
+        return self._commit(operation, SnapshotCommit(parent=parent_id, tree=tree))
 
     def capture_initial(self, *, existing: bool) -> str:
         if snapshot := self.initial_snapshot():

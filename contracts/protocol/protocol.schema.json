@@ -155,6 +155,23 @@
         }
       ]
     },
+    "HistoryCommit": {
+      "discriminator": {
+        "mapping": {
+          "operation.completed": "#/$defs/OperationCommit",
+          "snapshot": "#/$defs/SnapshotCommit"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SnapshotCommit"
+        },
+        {
+          "$ref": "#/$defs/OperationCommit"
+        }
+      ]
+    },
     "WorkbenchHello": {
       "$ref": "#/$defs/WorkbenchHello"
     },
@@ -2091,6 +2108,230 @@
         "count"
       ],
       "title": "CommandCandidatesObservation",
+      "type": "object"
+    },
+    "CompletedOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "selection_version": {
+          "default": 2,
+          "title": "Selection Version",
+          "type": "integer"
+        },
+        "attempt_id": {
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/$defs/ExecutionContext"
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence"
+        },
+        "command": {
+          "additionalProperties": true,
+          "title": "Command",
+          "type": "object"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "author_seal_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Author Seal Digest"
+        },
+        "ree_head": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ree Head"
+        },
+        "capture_status": {
+          "const": "captured",
+          "default": "captured",
+          "title": "Capture Status",
+          "type": "string"
+        },
+        "operation_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "succeeded",
+                "failed",
+                "canceled"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "interrupted",
+              "type": "string"
+            }
+          ],
+          "title": "Operation Status"
+        },
+        "before_snapshot_id": {
+          "title": "Before Snapshot Id",
+          "type": "string"
+        },
+        "after_snapshot_id": {
+          "default": null,
+          "title": "After Snapshot Id",
+          "type": "null"
+        },
+        "operation_failure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Failure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "capture_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capture Error"
+        },
+        "result": {
+          "$ref": "#/$defs/ActionResult"
+        },
+        "changed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Changed"
+        },
+        "step_evidence_before": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Evidence Before"
+        },
+        "drift_found": {
+          "items": {
+            "$ref": "#/$defs/DriftedFile"
+          },
+          "title": "Drift Found",
+          "type": "array"
+        },
+        "drift_recorded": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Drift Recorded"
+        },
+        "drift_after": {
+          "items": {
+            "$ref": "#/$defs/DriftedFile"
+          },
+          "title": "Drift After",
+          "type": "array"
+        },
+        "step_evidence_after": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Evidence After"
+        },
+        "phases": {
+          "items": {
+            "enum": [
+              "pending",
+              "executing",
+              "completed",
+              "captured",
+              "capture_failed"
+            ],
+            "type": "string"
+          },
+          "title": "Phases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "run_id",
+        "context",
+        "command",
+        "scope",
+        "operation_status",
+        "before_snapshot_id",
+        "result"
+      ],
+      "title": "CompletedOperation",
       "type": "object"
     },
     "ContainerEnginesObservation": {
@@ -7472,6 +7713,74 @@
       "title": "ObservedVariables",
       "type": "object"
     },
+    "OperationCommit": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 2,
+          "default": 2,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "selection_version": {
+          "default": 2,
+          "title": "Selection Version",
+          "type": "integer"
+        },
+        "parent": {
+          "title": "Parent",
+          "type": "string"
+        },
+        "tree": {
+          "title": "Tree",
+          "type": "string"
+        },
+        "kind": {
+          "const": "operation.completed",
+          "default": "operation.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "succeeded",
+                "failed",
+                "canceled"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "interrupted",
+              "type": "string"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "attempt_id": {
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/CompletedOperation"
+        }
+      },
+      "required": [
+        "parent",
+        "tree",
+        "run_id",
+        "outcome",
+        "attempt_id",
+        "record"
+      ],
+      "title": "OperationCommit",
+      "type": "object"
+    },
     "OperationHistory": {
       "additionalProperties": false,
       "properties": {
@@ -11336,6 +11645,64 @@
         "status"
       ],
       "title": "SlurmProbe",
+      "type": "object"
+    },
+    "SnapshotCommit": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 2,
+          "default": 2,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "selection_version": {
+          "default": 2,
+          "title": "Selection Version",
+          "type": "integer"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent"
+        },
+        "tree": {
+          "title": "Tree",
+          "type": "string"
+        },
+        "kind": {
+          "const": "snapshot",
+          "default": "snapshot",
+          "title": "Kind",
+          "type": "string"
+        },
+        "run_id": {
+          "default": null,
+          "title": "Run Id",
+          "type": "null"
+        },
+        "outcome": {
+          "default": null,
+          "title": "Outcome",
+          "type": "null"
+        },
+        "attempt_id": {
+          "default": null,
+          "title": "Attempt Id",
+          "type": "null"
+        }
+      },
+      "required": [
+        "parent",
+        "tree"
+      ],
+      "title": "SnapshotCommit",
       "type": "object"
     },
     "SourceComparison": {

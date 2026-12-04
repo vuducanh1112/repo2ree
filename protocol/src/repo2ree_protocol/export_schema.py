@@ -7,6 +7,7 @@ from pydantic import create_model
 
 from repo2ree_protocol.command import Command
 from repo2ree_protocol.frames import Frame
+from repo2ree_protocol.history import HistoryCommit
 from repo2ree_protocol.outputs import OUTPUTS
 from repo2ree_protocol.queries import REPLIES, verb_of
 from repo2ree_protocol.result import ActionResult
@@ -16,6 +17,7 @@ MESSAGES: dict[str, Any] = {
     "Command": Command,
     "ActionResult": ActionResult,
     "Frame": Frame,
+    "HistoryCommit": HistoryCommit,
     "WorkbenchHello": WorkbenchHello,
     "WorkbenchWsRequest": WorkbenchWsRequest,
     "WorkbenchWsMessage": WorkbenchWsMessage,

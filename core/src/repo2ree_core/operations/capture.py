@@ -257,7 +257,7 @@ def _publish(
         operation=operation,
         record=CompletedOperation.model_validate(
             {**record.model_dump(), "capture_status": "captured", "phases": [*record.phases, "captured"]}
-        ).model_dump(mode="json", exclude={"after_snapshot_id"}),
+        ),
     )
 
 

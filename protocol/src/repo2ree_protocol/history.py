@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from repo2ree_protocol.execution import ExecutionContext
 from repo2ree_protocol.result import ActionResult, DriftedFile, Failure, OperationStatus
@@ -65,3 +65,53 @@ class CompletedOperation(OperationRecord):
         if self.result.status != reported or self.result.failure != self.operation_failure:
             raise ValueError("Operation outcome differs from its result")
         return self
+
+
+class _HistoryCommit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[2] = 2
+    selection_version: int = SELECTION_VERSION
+    parent: str | None
+    tree: str
+
+
+class SnapshotCommit(_HistoryCommit):
+    kind: Literal["snapshot"] = "snapshot"
+    run_id: None = None
+    outcome: None = None
+    attempt_id: None = None
+
+
+class OperationCommit(_HistoryCommit):
+    kind: Literal["operation.completed"] = "operation.completed"
+    parent: str
+    run_id: str
+    outcome: OperationStatus
+    attempt_id: str
+    record: CompletedOperation
+
+    @model_validator(mode="after")
+    def _names_its_record(self) -> OperationCommit:
+        record = self.record
+        if (self.run_id, self.attempt_id, self.outcome) != (record.run_id, record.attempt_id, record.operation_status):
+            raise ValueError("A commit names another attempt or outcome than its record")
+        if record.changed is None:
+            raise ValueError("A committed record says whether its attempt changed the REE")
+        return self
+
+
+HistoryCommit = Annotated[SnapshotCommit | OperationCommit, Field(discriminator="kind")]
+_HISTORY_COMMIT: TypeAdapter[HistoryCommit] = TypeAdapter(HistoryCommit)
+
+
+def history_commit_message(subject: str, commit: HistoryCommit) -> str:
+    exclude = {"record": {"after_snapshot_id"}} if isinstance(commit, OperationCommit) else None
+    return f"{subject}\n\n{commit.model_dump_json(exclude=exclude)}\n"
+
+
+def read_history_commit(message: str) -> HistoryCommit | None:
+    _subject, separator, body = message.partition("\n\n")
+    if not separator or not body.lstrip().startswith("{"):
+        return None
+    return _HISTORY_COMMIT.validate_json(body)

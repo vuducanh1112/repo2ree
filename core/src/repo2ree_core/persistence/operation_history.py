@@ -5,7 +5,7 @@ import json
 from repo2ree_core.persistence.files import write_json_atomic
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
-from repo2ree_protocol.history import CompletedOperation, OperationHistory, OperationRecord
+from repo2ree_protocol.history import OperationHistory, OperationRecord
 from repo2ree_protocol.tools import find_tool
 
 
@@ -32,8 +32,7 @@ def read_operation_history(layout: ReeLayout) -> OperationHistory:
             if executable is None:
                 raise HistoryCaptureError("Git is required to read REE history")
             published: set[str] = set()
-            for commit, document in GitHistory(scope, executable).completed_operations():
-                completed = CompletedOperation.model_validate(document)
+            for commit, completed in GitHistory(scope, executable).completed_operations():
                 record = OperationRecord.model_validate(completed.model_dump())
                 record.after_snapshot_id = commit
                 record.capture_status = "captured"
