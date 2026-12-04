@@ -107,21 +107,23 @@ function ExperimentRow({
 }
 
 function CriterionNote({ comparison }: { comparison: ReviewExperimentComparison }) {
-  const criterion = comparison.verifyScriptPath.trim();
+  const verification = comparison.verification;
+  if (!verification) {
+    return <span className={styles.criterion}>not verified yet</span>;
+  }
+  const criterion = verification.verifyScriptPath.trim();
   const note =
-    comparison.expectedVerifyExitCode == null
-      ? "no author baseline"
-      : comparison.expectedVerifyScriptDigest == null
-        ? "author criterion unbound"
-        : comparison.verifyScriptDigest !== comparison.expectedVerifyScriptDigest
-          ? "criterion changed"
-          : criterion;
+    verification.expectedVerifyScriptDigest == null
+      ? "the author verified no outputs"
+      : verification.verifyScriptDigest !== verification.expectedVerifyScriptDigest
+        ? "criterion changed"
+        : `${criterion} ${verification.verdict}`;
 
   return (
     <span
       className={styles.criterion}
       title={`criterion: ${criterion}${
-        comparison.verifyScriptDigest ? ` (${comparison.verifyScriptDigest})` : ""
+        verification.verifyScriptDigest ? ` (${verification.verifyScriptDigest})` : ""
       }`}
     >
       {note}

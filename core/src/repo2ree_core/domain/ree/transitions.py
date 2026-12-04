@@ -9,7 +9,7 @@ from repo2ree_ree.model import (
     canonical_subject_digest,
 )
 from repo2ree_ree.primitives import Digest, UtcInstant
-from repo2ree_ree.receipt import RunExperimentReceipt, RunReceipt
+from repo2ree_ree.receipt import RunExperimentReceipt, RunReceipt, VerifyExperimentReceipt
 
 
 class ReePreconditionError(ValueError):
@@ -26,10 +26,17 @@ def replace_definition(ree: Ree, definition: ReeDefinition) -> Ree:
 
     old_names = {experiment.name for experiment in ree.subject.definition.experiments}
     new_names = {experiment.name for experiment in definition.experiments}
-    retained_experiments = {
-        name: receipt for name, receipt in ree.subject.receipts.experiments.items() if name in old_names & new_names
-    }
-    receipts = ree.subject.receipts.model_copy(update={"experiments": retained_experiments})
+    retained = old_names & new_names
+    receipts = ree.subject.receipts.model_copy(
+        update={
+            "experiments": {
+                name: receipt for name, receipt in ree.subject.receipts.experiments.items() if name in retained
+            },
+            "verifications": {
+                name: receipt for name, receipt in ree.subject.receipts.verifications.items() if name in retained
+            },
+        }
+    )
     return ree.model_copy(
         update={"subject": ree.subject.model_copy(update={"definition": definition, "receipts": receipts})}
     )
@@ -47,6 +54,8 @@ def commit_receipt(ree: Ree, receipt: RunReceipt) -> Ree:
     updates: dict[str, object]
     if isinstance(receipt, RunExperimentReceipt):
         updates = {"experiments": {**ree.subject.receipts.experiments, receipt.experiment_name: receipt}}
+    elif isinstance(receipt, VerifyExperimentReceipt):
+        updates = {"verifications": {**ree.subject.receipts.verifications, receipt.experiment_name: receipt}}
     else:
         updates = {receipt.operation: receipt}
     receipts = ree.subject.receipts.model_copy(update=updates)

@@ -21,11 +21,13 @@
           "review_activate_experiment_environment": "#/$defs/ReviewActivateExperimentEnvironmentCommand",
           "review_build_experiment_environment": "#/$defs/ReviewBuildExperimentEnvironmentCommand",
           "review_run_experiment": "#/$defs/ReviewRunExperimentCommand",
+          "review_verify_experiment": "#/$defs/ReviewVerifyExperimentCommand",
           "run_experiment": "#/$defs/RunExperimentCommand",
           "seal_ree": "#/$defs/SealReeCommand",
           "sign_ree": "#/$defs/SignReeCommand",
           "sign_review": "#/$defs/SignReviewCommand",
           "suggest_scripts": "#/$defs/SuggestScriptsCommand",
+          "verify_experiment": "#/$defs/VerifyExperimentCommand",
           "write_script": "#/$defs/WriteScriptCommand"
         },
         "propertyName": "operation"
@@ -42,6 +44,9 @@
         },
         {
           "$ref": "#/$defs/ReviewRunExperimentCommand"
+        },
+        {
+          "$ref": "#/$defs/ReviewVerifyExperimentCommand"
         },
         {
           "$ref": "#/$defs/AcquireSourceCommand"
@@ -72,6 +77,9 @@
         },
         {
           "$ref": "#/$defs/RunExperimentCommand"
+        },
+        {
+          "$ref": "#/$defs/VerifyExperimentCommand"
         },
         {
           "$ref": "#/$defs/ObserveHardwareCommand"
@@ -174,6 +182,9 @@
     "review_run_experiment": {
       "$ref": "#/$defs/ReviewRunExperimentOutputs"
     },
+    "review_verify_experiment": {
+      "$ref": "#/$defs/ReviewVerifyExperimentOutputs"
+    },
     "acquire_source": {
       "$ref": "#/$defs/AcquireSourceOutputs"
     },
@@ -224,6 +235,9 @@
     },
     "run_experiment": {
       "$ref": "#/$defs/RunnableOperationOutputs"
+    },
+    "verify_experiment": {
+      "$ref": "#/$defs/VerifyExperimentOutputs"
     },
     "observe_hardware": {
       "$ref": "#/$defs/ObserveHardwareOutputs"
@@ -3282,11 +3296,15 @@
         },
         "run": {
           "$ref": "#/$defs/StepAudit"
+        },
+        "verify": {
+          "$ref": "#/$defs/StepAudit"
         }
       },
       "required": [
         "name",
-        "run"
+        "run",
+        "verify"
       ],
       "title": "ExperimentAudit",
       "type": "object"
@@ -3339,8 +3357,8 @@
       "additionalProperties": false,
       "properties": {
         "policy": {
-          "const": "verify-script",
-          "default": "verify-script",
+          "const": "outputs-then-verify-script",
+          "default": "outputs-then-verify-script",
           "title": "Policy",
           "type": "string"
         },
@@ -3364,6 +3382,7 @@
           "enum": [
             "identical",
             "reproduced",
+            "unverified",
             "different",
             "inconclusive"
           ],
@@ -3373,35 +3392,6 @@
         "experiment_name": {
           "title": "Experiment Name",
           "type": "string"
-        },
-        "verify_script_path": {
-          "default": "",
-          "title": "Verify Script Path",
-          "type": "string"
-        },
-        "expected_verify_script_digest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Expected Verify Script Digest"
-        },
-        "verify_script_digest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Verify Script Digest"
         },
         "expected_activate_experiment_environment_script_digest": {
           "anyOf": [
@@ -3450,30 +3440,6 @@
           ],
           "default": null,
           "title": "Launch Script Digest"
-        },
-        "expected_verify_exit_code": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Expected Verify Exit Code"
-        },
-        "observed_verify_exit_code": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Observed Verify Exit Code"
         },
         "run_exit_code": {
           "anyOf": [
@@ -3527,6 +3493,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/VariableComparison"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExperimentVerification"
             },
             {
               "type": "null"
@@ -4033,6 +4010,116 @@
         "templates"
       ],
       "title": "ExperimentScriptTemplates",
+      "type": "object"
+    },
+    "ExperimentVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "const": "verify-script",
+          "default": "verify-script",
+          "title": "Policy",
+          "type": "string"
+        },
+        "outputs_basis": {
+          "enum": [
+            "independent",
+            "bundled"
+          ],
+          "title": "Outputs Basis",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "holds",
+            "fails",
+            "inconclusive"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "verify_script_path": {
+          "title": "Verify Script Path",
+          "type": "string"
+        },
+        "expected_verify_script_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Verify Script Digest"
+        },
+        "verify_script_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verify Script Digest"
+        },
+        "expected_output_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Output Digest"
+        },
+        "verified_output_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified Output Digest"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableComparison"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "outputs_basis",
+        "verdict",
+        "verify_script_path"
+      ],
+      "title": "ExperimentVerification",
       "type": "object"
     },
     "Failure": {
@@ -7953,6 +8040,13 @@
           },
           "title": "Experiments",
           "type": "object"
+        },
+        "verifications": {
+          "additionalProperties": {
+            "$ref": "#/$defs/VerifyExperimentReceipt"
+          },
+          "title": "Verifications",
+          "type": "object"
         }
       },
       "title": "ReeReceipts",
@@ -9029,6 +9123,13 @@
           },
           "title": "Experiments",
           "type": "array"
+        },
+        "verifications": {
+          "items": {
+            "$ref": "#/$defs/ReviewVerifyExperimentReceipt"
+          },
+          "title": "Verifications",
+          "type": "array"
         }
       },
       "title": "ReviewReceipts",
@@ -9298,33 +9399,6 @@
           "title": "Run Script Digest",
           "type": "string"
         },
-        "verify_script_path": {
-          "anyOf": [
-            {
-              "type": "string",
-              "x-relative-to": [
-                "."
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Verify Script Path"
-        },
-        "verify_script_digest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Verify Script Digest"
-        },
         "run_exit_code": {
           "anyOf": [
             {
@@ -9336,18 +9410,6 @@
           ],
           "default": null,
           "title": "Run Exit Code"
-        },
-        "verify_exit_code": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Verify Exit Code"
         },
         "experiment_environment_path": {
           "anyOf": [
@@ -9460,7 +9522,8 @@
             "acquire_source",
             "build_experiment_environment",
             "activate_experiment_environment",
-            "experiments"
+            "experiments",
+            "verifications"
           ],
           "title": "Step",
           "type": "string"
@@ -9544,6 +9607,221 @@
         "name"
       ],
       "title": "ReviewSubject",
+      "type": "object"
+    },
+    "ReviewVerifyExperimentArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "review_id": {
+          "description": "The review, an attempt of its own beside the REE.",
+          "title": "Review Id",
+          "type": "string"
+        },
+        "experiment_name": {
+          "description": "The experiment whose outputs to check.",
+          "title": "Experiment Name",
+          "type": "string"
+        },
+        "outputs": {
+          "default": "independent",
+          "description": "independent checks the outputs this review's own run kept; bundled checks the author's, as the REE ships them, without running the experiment.",
+          "enum": [
+            "independent",
+            "bundled"
+          ],
+          "title": "Outputs",
+          "type": "string"
+        }
+      },
+      "required": [
+        "review_id",
+        "experiment_name"
+      ],
+      "title": "ReviewVerifyExperimentArgs",
+      "type": "object"
+    },
+    "ReviewVerifyExperimentCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "review_verify_experiment",
+          "default": "review_verify_experiment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/ReviewVerifyExperimentArgs"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "ReviewVerifyExperimentCommand",
+      "type": "object"
+    },
+    "ReviewVerifyExperimentOutputs": {
+      "additionalProperties": false,
+      "properties": {
+        "review_id": {
+          "title": "Review Id",
+          "type": "string"
+        },
+        "experiment_name": {
+          "title": "Experiment Name",
+          "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/$defs/ReviewVerifyExperimentReceipt"
+        },
+        "comparison": {
+          "$ref": "#/$defs/ExperimentComparison"
+        }
+      },
+      "required": [
+        "review_id",
+        "experiment_name",
+        "receipt",
+        "comparison"
+      ],
+      "title": "ReviewVerifyExperimentOutputs",
+      "type": "object"
+    },
+    "ReviewVerifyExperimentReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "format": "date-time",
+          "title": "Finished At",
+          "type": "string"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "operation": {
+          "const": "verify_experiment",
+          "default": "verify_experiment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "experiment_name": {
+          "minLength": 1,
+          "title": "Experiment Name",
+          "type": "string"
+        },
+        "outputs_basis": {
+          "enum": [
+            "independent",
+            "bundled"
+          ],
+          "title": "Outputs Basis",
+          "type": "string"
+        },
+        "verify_script_path": {
+          "title": "Verify Script Path",
+          "type": "string",
+          "x-relative-to": [
+            "."
+          ]
+        },
+        "verify_script_digest": {
+          "title": "Verify Script Digest",
+          "type": "string"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "verified_output_digest": {
+          "title": "Verified Output Digest",
+          "type": "string"
+        },
+        "launch_script_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Launch Script Digest"
+        },
+        "launched": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "captured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunCaptures"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "run_id",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "recorded_at",
+        "status",
+        "experiment_name",
+        "outputs_basis",
+        "verify_script_path",
+        "verify_script_digest",
+        "verified_output_digest"
+      ],
+      "title": "ReviewVerifyExperimentReceipt",
       "type": "object"
     },
     "ReviewsQuery": {
@@ -9726,26 +10004,10 @@
             ]
           }
         },
-        "verify_script_digest": {
-          "title": "Verify Script Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
-            ]
-          }
-        },
         "run_exit_code": {
           "const": 0,
           "default": 0,
           "title": "Run Exit Code",
-          "type": "integer"
-        },
-        "verify_exit_code": {
-          "const": 0,
-          "default": 0,
-          "title": "Verify Exit Code",
           "type": "integer"
         },
         "working_environment": {
@@ -9821,7 +10083,6 @@
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
         "run_script_digest",
-        "verify_script_digest",
         "launch_script_digest"
       ],
       "title": "RunExperimentReceipt",
@@ -9845,34 +10106,6 @@
           ],
           "default": null,
           "title": "Exit Code"
-        },
-        "verify_exit_code": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Verify Exit Code"
-        },
-        "verdict": {
-          "anyOf": [
-            {
-              "enum": [
-                "pass",
-                "fail"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Verdict"
         },
         "experiment_environment_path": {
           "default": "",
@@ -11398,6 +11631,237 @@
         "artifact_path"
       ],
       "title": "VenvExperimentEnvironmentContract",
+      "type": "object"
+    },
+    "VerifyExperimentArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_name": {
+          "description": "The experiment, as the definition names it.",
+          "title": "Experiment Name",
+          "type": "string"
+        },
+        "again": {
+          "default": false,
+          "description": "Check its outputs although the verification is current.",
+          "title": "Again",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "experiment_name"
+      ],
+      "title": "VerifyExperimentArgs",
+      "type": "object"
+    },
+    "VerifyExperimentCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "verify_experiment",
+          "default": "verify_experiment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/VerifyExperimentArgs"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "VerifyExperimentCommand",
+      "type": "object"
+    },
+    "VerifyExperimentOutputs": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_name": {
+          "title": "Experiment Name",
+          "type": "string"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerifyExperimentReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "experiment_name",
+        "verdict"
+      ],
+      "title": "VerifyExperimentOutputs",
+      "type": "object"
+    },
+    "VerifyExperimentReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "format": "date-time",
+          "title": "Finished At",
+          "type": "string"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "operation": {
+          "const": "verify_experiment",
+          "default": "verify_experiment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "experiment_name": {
+          "minLength": 1,
+          "title": "Experiment Name",
+          "type": "string"
+        },
+        "snapshot_digest": {
+          "title": "Snapshot Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "snapshot.tar.gz"
+            ]
+          }
+        },
+        "verify_script_digest": {
+          "title": "Verify Script Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+            ]
+          }
+        },
+        "verified_run_id": {
+          "title": "Verified Run Id",
+          "type": "string"
+        },
+        "verified_output_digest": {
+          "title": "Verified Output Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "paths",
+            "entries": [
+              "workspace"
+            ],
+            "named_by": "definition.experiments[*].output_paths"
+          }
+        },
+        "exit_code": {
+          "const": 0,
+          "default": 0,
+          "title": "Exit Code",
+          "type": "integer"
+        },
+        "working_environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkingEnvironmentObservation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "launch_script_digest": {
+          "title": "Launch Script Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "overlay/ree-scripts/launch.sh"
+            ]
+          }
+        },
+        "launched": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "captured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunCaptures"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "run_id",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "recorded_at",
+        "experiment_name",
+        "snapshot_digest",
+        "verify_script_digest",
+        "verified_run_id",
+        "verified_output_digest",
+        "launch_script_digest"
+      ],
+      "title": "VerifyExperimentReceipt",
       "type": "object"
     },
     "VersionConflictOutputs": {

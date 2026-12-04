@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:f9be1ecd97dc1a51875bcf6596e4f43e50d0662b8f7d6b169552ad97d7c85b3d",
+    "ree_digest": "sha256:fc29871279dda0809707e8362d1d06a2323314ec42ece6b33da8842d08071fc9",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -398,8 +398,6 @@
           "schema_version": 1,
           "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
           "started_at": "2026-10-01T08:17:00.000000Z",
-          "verify_exit_code": 0,
-          "verify_script_digest": "sha256:9d857334e6e25dcf53029f53c78c2ace419ade06f7eea07957e2002931ea6b38",
           "working_environment": {
             "container": true,
             "host": {
@@ -791,6 +789,102 @@
           },
           "workspace_writes": {
             "reason": "turned_off"
+          }
+        }
+      },
+      "verifications": {
+        "train model": {
+          "schema_version": 1,
+          "run_id": "run-experiment-verify",
+          "started_at": "2026-10-01T09:17:00.000000Z",
+          "finished_at": "2026-10-01T09:17:00.000000Z",
+          "duration_ms": 0,
+          "recorded_at": "2026-10-01T09:17:00.000000Z",
+          "operation": "verify_experiment",
+          "experiment_name": "train model",
+          "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
+          "verify_script_digest": "sha256:9d857334e6e25dcf53029f53c78c2ace419ade06f7eea07957e2002931ea6b38",
+          "verified_run_id": "run-experiment",
+          "verified_output_digest": "sha256:7b8c56be0a5f71be141f0cfaa9195e2ff8d1ef89e380560b579a82fd841429c1",
+          "exit_code": 0,
+          "working_environment": {
+            "container": true,
+            "host": {
+              "arch": "x86_64",
+              "kernel": "6.12.5",
+              "os": "Debian GNU/Linux 12"
+            }
+          },
+          "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
+          "launched": {
+            "node": "node-07",
+            "slurm_job_id": "4711",
+            "slurm_step_id": "0"
+          },
+          "captured": {
+            "variables": {
+              "variables": [
+                {
+                  "name": "HOME",
+                  "set_by": "inherited",
+                  "value": "/home/author"
+                },
+                {
+                  "name": "OMP_NUM_THREADS",
+                  "set_by": "inherited",
+                  "value": "8"
+                },
+                {
+                  "name": "PATH",
+                  "set_by": "activation",
+                  "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
+                },
+                {
+                  "name": "VIRTUAL_ENV",
+                  "set_by": "activation",
+                  "value": "/tmp/ree-venv"
+                }
+              ],
+              "unset_by_activation": [
+                "PYTHONHOME"
+              ]
+            },
+            "workspace_writes": {
+              "created": 2,
+              "modified": 1,
+              "deleted": 1,
+              "written_bytes": 4096,
+              "listed": [
+                {
+                  "path": "data/cache/train.tmp",
+                  "change": "deleted",
+                  "entry": "file"
+                },
+                {
+                  "path": "results/latest",
+                  "change": "created",
+                  "entry": "symlink",
+                  "size": 9
+                },
+                {
+                  "path": "results/metrics.json",
+                  "change": "modified",
+                  "entry": "file",
+                  "size": 87,
+                  "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                },
+                {
+                  "path": "results/model.bin",
+                  "change": "created",
+                  "entry": "file",
+                  "size": 4000,
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ],
+              "unreadable": [
+                "results/locked"
+              ]
+            }
           }
         }
       }

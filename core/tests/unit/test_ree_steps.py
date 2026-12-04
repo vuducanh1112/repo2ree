@@ -128,16 +128,19 @@ def _experiment() -> ExperimentDefinition:
     )
 
 
-def _experiment_audit(evidence: EvidenceStatus) -> ReeAudit:
+def _experiment_audit(evidence: EvidenceStatus, verified: EvidenceStatus = "current") -> ReeAudit:
     run = StepAudit(evidence=evidence, payload="not_applicable")
+    verify = StepAudit(evidence=verified, payload="not_applicable")
     built = _audit_with(acquire_source=True, build_experiment_environment=True, activate_experiment_environment=True)
-    return built.model_copy(update={"experiments": (ExperimentAudit(name="demo", run=run),)})
+    return built.model_copy(update={"experiments": (ExperimentAudit(name="demo", run=run, verify=verify),)})
 
 
-def test_experiments_are_complete_once_each_declared_one_ran() -> None:
+def test_experiments_are_complete_once_each_declared_one_ran_and_was_verified() -> None:
     ree = _with(ree_definition(experiments=(_experiment(),)))
 
     assert _statuses(ree, _experiment_audit("current"))["experiments"] == "complete"
+    assert _statuses(ree, _experiment_audit("current", "missing"))["experiments"] == "ready"
+    assert _statuses(ree, _experiment_audit("current", "stale"))["experiments"] == "ready"
     assert _statuses(ree, _experiment_audit("missing"))["experiments"] == "ready"
     assert _statuses(ree, _experiment_audit("stale"))["experiments"] == "ready"
     assert _statuses(bare_ree(), _experiment_audit("current"))["experiments"] == "ready"

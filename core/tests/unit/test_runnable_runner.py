@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from repo2ree_core.execution.experiment.run import run_runnable
+from repo2ree_core.execution.capture import CapturePolicy
+from repo2ree_core.execution.experiment.run import run_runnable, run_verification
 from repo2ree_core.execution.experiment.spec import RunnableSpec
+from repo2ree_core.execution.scripts import ScriptOutcome
+
+VERIFY = "ree-scripts/experiments/test-exp.verify.sh"
 
 
 def _log() -> tuple[list[tuple[str, str, str]], Any]:
@@ -24,20 +27,11 @@ def _experiment(
     body: str = "echo hello",
     *,
     workspace: Path,
-    verify_body: str | None = None,
     script_rel: str = "ree-scripts/experiments/test-exp.sh",
-    verify_rel: str = "ree-scripts/experiments/test-exp.verify.sh",
 ) -> RunnableSpec:
     _write_script(workspace, script_rel, body)
-    verify_script = ""
-    if verify_body is not None:
-        verify_script = _write_script(workspace, verify_rel, verify_body)
     activate = _write_script(workspace, "ree-scripts/activate_experiment_environment.sh", 'exec "$@"\n')
-    return RunnableSpec(
-        run_script=script_rel,
-        activate_script=activate,
-        verify_script=verify_script,
-    )
+    return RunnableSpec(run_script=script_rel, activate_script=activate)
 
 
 def _run(workspace: Path, runnable: RunnableSpec, *, run_id: str = "r1"):
@@ -53,12 +47,26 @@ def _run(workspace: Path, runnable: RunnableSpec, *, run_id: str = "r1"):
     return outcome, msgs
 
 
+def _verify(workspace: Path, body: str | None = None) -> ScriptOutcome:
+    if body is not None:
+        _write_script(workspace, VERIFY, body)
+    _msgs, log = _log()
+    return run_verification(
+        workspace=workspace,
+        verify_script=VERIFY,
+        launch=None,
+        capture=CapturePolicy(),
+        log=log,
+        is_canceled=lambda: False,
+    )
+
+
 def test_script_runs_and_succeeds(tmp_path):
     out_file = tmp_path / "out.txt"
     exp = _experiment(body=f"echo experiment_ran > {out_file}", workspace=tmp_path)
     outcome, _ = _run(tmp_path, exp)
     assert outcome.status == "succeeded"
-    assert outcome.run_outputs.verdict == "pass"
+    assert outcome.run_outputs.exit_code == 0
     assert out_file.read_text().strip() == "experiment_ran"
 
 
@@ -83,103 +91,52 @@ def test_nonzero_exit_fails(tmp_path):
     outcome, _ = _run(tmp_path, exp)
     assert outcome.status == "failed"
     assert outcome.run_outputs.exit_code == 2
-    assert outcome.run_outputs.verdict == "fail"
+
+
+def test_a_run_runs_no_verify_script(tmp_path):
+    exp = _experiment(body="echo hello", workspace=tmp_path)
+    _write_script(tmp_path, VERIFY, "touch verified.txt\n")
+    outcome, _ = _run(tmp_path, exp)
+    assert outcome.status == "succeeded"
+    assert not (tmp_path / "verified.txt").exists()
 
 
 def test_verify_script_runs_from_workspace_root(tmp_path, monkeypatch):
     monkeypatch.chdir("/")
-    exp = _experiment(
-        body="echo hello",
-        workspace=tmp_path,
-        verify_body="pwd > verify-cwd.txt",
-    )
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "succeeded"
-    assert outcome.run_outputs.verdict == "pass"
-    assert outcome.run_outputs.verify_exit_code == 0
+    outcome = _verify(tmp_path, "pwd > verify-cwd.txt")
+    assert (outcome.status, outcome.exit_code) == ("succeeded", 0)
     assert (tmp_path / "verify-cwd.txt").read_text().strip() == str(tmp_path.resolve())
 
 
-def test_verify_script_reads_materialized_stdout(tmp_path):
-    exp = _experiment(
-        body="echo the-claimed-result | tee run.log",
-        workspace=tmp_path,
-        verify_body="grep -q the-claimed-result run.log",
-    )
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "succeeded"
-    assert outcome.run_outputs.verdict == "pass"
-    assert outcome.run_outputs.verify_exit_code == 0
-
-
-def test_verify_script_failure_fails_the_run(tmp_path):
-    exp = _experiment(
-        body="echo hello | tee run.log",
-        workspace=tmp_path,
-        verify_body="grep -q NOTHERE run.log",
-    )
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "failed"
-    assert outcome.run_outputs.verdict == "fail"
-    assert outcome.run_outputs.verify_exit_code == 1
-
-
 def test_verify_script_reads_file_outputs_from_workspace(tmp_path):
-    exp = _experiment(
-        body="mkdir -p results && echo expected > results/out.txt",
-        workspace=tmp_path,
-        verify_body="grep -q expected results/out.txt",
-    )
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "succeeded"
-    assert outcome.run_outputs.verdict == "pass"
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "out.txt").write_text("expected\n")
+    assert _verify(tmp_path, "grep -q expected results/out.txt").status == "succeeded"
+
+
+def test_verify_script_failure_fails_the_verification(tmp_path):
+    (tmp_path / "run.log").write_text("hello\n")
+    outcome = _verify(tmp_path, "grep -q NOTHERE run.log")
+    assert (outcome.status, outcome.exit_code) == ("failed", 1)
 
 
 def test_no_injected_environment_for_verify_script(tmp_path):
-    exp = _experiment(
-        body="echo hello",
-        workspace=tmp_path,
-        verify_body='[ -n "${R2R_RUN_STDOUT:-}" ]',
-    )
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "failed"
-    assert outcome.run_outputs.verdict == "fail"
+    assert _verify(tmp_path, '[ -n "${R2R_RUN_STDOUT:-}" ]').status == "failed"
 
 
 def test_missing_verify_script_fails(tmp_path):
-    exp = _experiment(body="echo hello", workspace=tmp_path)
-    exp = replace(exp, verify_script="ree-scripts/experiments/nope.verify.sh")
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "failed"
-    assert outcome.run_outputs.verdict == "fail"
+    assert _verify(tmp_path).status == "failed"
 
 
-def test_verify_runs_even_when_run_fails(tmp_path):
-    marker = tmp_path / "verify-ran.txt"
-    exp = _experiment(
-        body="exit 3",
-        workspace=tmp_path,
-        verify_body=f"touch {marker}",
-    )
-    outcome, _ = _run(tmp_path, exp)
-    assert outcome.status == "failed"
-    assert outcome.run_outputs.verdict == "fail"
-    assert outcome.run_outputs.verify_exit_code == 0
-    assert marker.exists()
-
-
-def test_the_run_script_runs_inside_the_activation_and_the_verify_script_outside_it(tmp_path: Path) -> None:
-    exp = _experiment(
-        'echo "$ACTIVATED" > run.txt',
-        workspace=tmp_path,
-        verify_body='grep -qx inside run.txt && [ -z "${ACTIVATED:-}" ]',
-    )
+def test_the_verify_script_runs_outside_the_activation(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.delenv("ACTIVATED", raising=False)
+    exp = _experiment('echo "$ACTIVATED" > run.txt', workspace=tmp_path)
     _write_script(tmp_path, exp.activate_script, 'ACTIVATED=inside\nexport ACTIVATED\nexec "$@"\n')
 
-    outcome, _ = _run(tmp_path, exp)
+    run, _ = _run(tmp_path, exp)
+    verified = _verify(tmp_path, 'grep -qx inside run.txt && [ -z "${ACTIVATED:-}" ]')
 
-    assert outcome.status == "succeeded"
-    assert outcome.run_outputs.verdict == "pass"
+    assert (run.status, verified.status) == ("succeeded", "succeeded")
 
 
 def test_a_missing_activate_script_fails_the_run_before_it_starts(tmp_path: Path) -> None:

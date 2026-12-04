@@ -119,7 +119,12 @@ def test_an_observation_applies_without_a_declaration_and_only_new_requirements_
 def test_a_receipt_starts_applicable_only_when_what_it_is_about_is_declared_from_the_start() -> None:
     assert allowed("receipt", "activate_experiment_environment", CREATED, "missing") == {"initialize_ree"}
     assert allowed("receipt", "build_experiment_environment", CREATED, "not_applicable") == {"initialize_ree"}
-    assert allowed("receipt", "run_experiment", CREATED, "missing") == {"patch_ree_definition"}
+    assert allowed("receipt", "run_experiment", CREATED, "missing") == {"patch_ree_definition", "load_ree_bundle"}
+
+
+def test_a_loaded_bundle_restores_each_experiment_s_receipts_as_it_holds_them() -> None:
+    for standing in ("missing", "current", "stale", "not_applicable"):
+        assert "load_ree_bundle" in allowed("receipt", "verify_experiment", CREATED, standing), standing
 
 
 def test_what_a_receipt_rests_on_and_is_made_from_is_read_off_its_basis() -> None:
@@ -198,7 +203,13 @@ def mutated(change: Any) -> dict[str, Any]:
             lambda a: a["receipts"]["generate_sbom"]["basis"].append(
                 {"recorded": "x", "now": "receipts.experiments.one.run_script_digest"}
             ),
-            "other, unkeyed receipts",
+            "only a keyed receipt may be, and only from the same item",
+        ),
+        (
+            lambda a: a["receipts"]["verify_experiment"]["basis"].append(
+                {"recorded": "x", "now": "receipts.experiments.one.run_script_digest"}
+            ),
+            "only a keyed receipt may be, and only from the same item",
         ),
         (lambda a: a["fields"]["definition.experiments[*]"].update(initial="unset"), "needs an initial state"),
         (lambda a: a.update(writes_nothing=["write_script"]), "write nothing take edges"),

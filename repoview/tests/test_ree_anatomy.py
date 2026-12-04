@@ -56,6 +56,7 @@ def test_a_declaration_and_the_receipts_that_ran_it_meet_at_the_file_they_are_di
         "receipt:build_experiment_environment",
         "receipt:activate_experiment_environment",
         "receipt:experiments",
+        "receipt:verifications",
     }
     assert Link("bundle:seal", "ree_digest", "bundle", "ree.json") in links
     assert Link("bundle:contents", "entries[*].digest", "bundle", ".") in links

@@ -33,6 +33,7 @@ const OPERATION_LABELS: Record<ReceiptOperation, string> = {
   cross_check_sbom: "SBOM cross-check",
   activate_experiment_environment: "Activation tested",
   run_experiment: "Experiment run",
+  verify_experiment: "Experiment verified",
 };
 
 const ENVELOPE_KEYS: ReadonlySet<string> = new Set([

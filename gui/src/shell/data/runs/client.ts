@@ -20,6 +20,10 @@ export interface ReeRunsClient {
     id: ReeId | string,
     experimentName: string,
   ): Promise<{ reeId: string; run: ReeRun }>;
+  startExperimentVerification(
+    id: ReeId | string,
+    experimentName: string,
+  ): Promise<{ reeId: string; run: ReeRun }>;
   listReeRuns(id: ReeId | string): Promise<ReeRunSummary[]>;
   getReeRun(id: ReeId | string, runId: string): Promise<ReeRun>;
   getReeRunLogs(id: ReeId | string, runId: string, cursor?: string): Promise<ReeRunLogChunk>;
@@ -110,6 +114,11 @@ export function createReeRunsClient(runtime: ReeRuntimeValue): ReeRunsClient {
     async startExperimentRun(id, experimentName) {
       const reeId = requireReeId(runtime, id);
       const run = await runtime.runsApi.runExperiment(reeId, experimentName, {});
+      return { reeId, run: mapRun(run) };
+    },
+    async startExperimentVerification(id, experimentName) {
+      const reeId = requireReeId(runtime, id);
+      const run = await runtime.runsApi.verifyExperiment(reeId, experimentName);
       return { reeId, run: mapRun(run) };
     },
     async listReeRuns(id) {

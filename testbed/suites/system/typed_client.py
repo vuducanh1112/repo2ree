@@ -84,6 +84,9 @@ class Client(Protocol):
     ) -> Run: ...
     def review_activate_experiment_environment(self, ree_id: str, review_id: str, *, watch: RunWatch = ...) -> Run: ...
     def review_run_experiment(self, ree_id: str, review_id: str, experiment: str, *, watch: RunWatch = ...) -> Run: ...
+    def review_verify_experiment(
+        self, ree_id: str, review_id: str, experiment: str, *, outputs: str = ..., watch: RunWatch = ...
+    ) -> Run: ...
     def reproduced(self, new_ree: NewRee, fixture: Project) -> Reproduction: ...
 
 
@@ -243,7 +246,23 @@ class ApiClient:
     def review_run_experiment(
         self, ree_id: str, review_id: str, experiment: str, *, watch: RunWatch = INSTANT_RUN
     ) -> Run:
-        return self._stage(ree_id, f"reviews/{review_id}/run-experiment/{experiment}", watch=watch)
+        ran = self._stage(ree_id, f"reviews/{review_id}/run-experiment/{experiment}", watch=watch)
+        if ran.status != "succeeded":
+            return ran
+        verified = self.review_verify_experiment(ree_id, review_id, experiment, watch=watch)
+        return ran if verified.status == "succeeded" else verified
+
+    def review_verify_experiment(
+        self,
+        ree_id: str,
+        review_id: str,
+        experiment: str,
+        *,
+        outputs: str = "independent",
+        watch: RunWatch = INSTANT_RUN,
+    ) -> Run:
+        path = f"reviews/{review_id}/verify-experiment/{experiment}"
+        return Run.model_validate(self.api.stage(ree_id, path, {"outputs": outputs}, watch=watch))
 
     def reproduced(self, new_ree: NewRee, fixture: Project) -> Reproduction:
         author = new_ree("review-author")

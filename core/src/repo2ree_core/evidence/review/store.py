@@ -16,6 +16,7 @@ from repo2ree_ree.review import (
     ReviewRunExperimentReceipt,
     ReviewSet,
     ReviewStepKey,
+    ReviewVerifyExperimentReceipt,
     SourceComparison,
 )
 
@@ -63,6 +64,18 @@ def write_review_experiment_evidence(
     payload = json_document_bytes(receipt.model_dump(mode="json"))
     write_atomic(layout.run_receipt(receipt.run_id), payload)
     write_atomic(layout.experiment_receipt(slug), payload)
+    write_json_atomic(layout.experiment_comparison(slug), comparison.model_dump(mode="json"))
+
+
+def write_review_verification_evidence(
+    layout: ReviewLayout,
+    receipt: ReviewVerifyExperimentReceipt,
+    comparison: ExperimentComparison,
+) -> None:
+    slug = experiment_slug(receipt.experiment_name)
+    payload = json_document_bytes(receipt.model_dump(mode="json"))
+    write_atomic(layout.run_receipt(receipt.run_id), payload)
+    write_atomic(layout.verification_receipt(slug), payload)
     write_json_atomic(layout.experiment_comparison(slug), comparison.model_dump(mode="json"))
 
 

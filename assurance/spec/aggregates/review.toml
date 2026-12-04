@@ -72,11 +72,13 @@ set = ["review_activate_experiment_environment"]
 change = ["review_activate_experiment_environment"]
 clear = ["review_acquire_source"]
 
+# A reproduced run is compared byte for byte; its verification, of the review's outputs or of the author's, settles
+# whether outputs that differ still give a result the author's verify script accepts.
 [fields."experiment_comparisons"]
 group = "review_run_experiment"
 initial = "unset"
-set = ["review_run_experiment"]
-change = ["review_run_experiment"]
+set = ["review_run_experiment", "review_verify_experiment"]
+change = ["review_run_experiment", "review_verify_experiment"]
 clear = ["review_acquire_source"]
 
 # Where the steps stand, and the receipts they selected: every step writes them.
@@ -84,29 +86,29 @@ clear = ["review_acquire_source"]
 group = "steps"
 initial = "unset"
 set = ["review_acquire_source"]
-change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
+change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]
 
 [fields."steps"]
 group = "steps"
 initial = "unset"
 set = ["review_acquire_source"]
-change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
+change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]
 
 [fields."updated_at"]
 group = "steps"
 initial = "unset"
 set = ["review_acquire_source"]
-change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
+change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]
 
 [fields."failure"]
 group = "steps"
 initial = "unset"
-set = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
-change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
-clear = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
+set = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]
+change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]
+clear = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]
 
 [fields."receipts"]
 group = "steps"
 initial = "unset"
 set = ["review_acquire_source"]
-change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment"]
+change = ["review_acquire_source", "review_build_experiment_environment", "review_activate_experiment_environment", "review_run_experiment", "review_verify_experiment"]

@@ -11,7 +11,7 @@ ComparisonBasis = Literal["independent", "bundled"]
 ReviewBasis = Literal["auto", "independent", "bundled"]
 SourceVerdict = Literal["identical", "different", "inconclusive"]
 ExperimentEnvironmentVerdict = Literal["identical", "equivalent", "different", "inconclusive"]
-ExperimentVerdict = Literal["identical", "reproduced", "different", "inconclusive"]
+ExperimentVerdict = Literal["identical", "reproduced", "unverified", "different", "inconclusive"]
 ReceiptSourceType = Literal["", "git", "hg", "svn", "cvs", "bzr", "tarball", "zip"]
 AcquirableSourceType = Literal["git", "tarball", "zip"]
 Evidence = Literal["missing", "current", "stale", "not_applicable"]
@@ -76,12 +76,19 @@ class ExperimentEnvironmentComparison(_Response):
     version_mismatches: list[PackageDelta] = Field(default_factory=list)
 
 
+class ExperimentVerification(_Response):
+    outputs_basis: ComparisonBasis
+    verdict: Literal["holds", "fails", "inconclusive"]
+    exit_code: int | None = None
+
+
 class ExperimentComparison(_Response):
     experiment_name: str
     source_basis: ComparisonBasis
     experiment_environment_basis: ComparisonBasis
     verdict: ExperimentVerdict
-    observed_verify_exit_code: int | None = None
+    verification: ExperimentVerification | None = None
+    run_exit_code: int | None = None
     expected_output_digest: str | None = None
     observed_output_digest: str | None = None
 

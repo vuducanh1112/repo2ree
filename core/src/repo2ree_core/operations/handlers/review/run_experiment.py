@@ -1,9 +1,16 @@
 from __future__ import annotations
 
-from repo2ree_core.digests import digest_file_if_exists, digest_output_paths
+from repo2ree_core.digests import digest_file_if_exists
 from repo2ree_core.evidence.review.comparison import compare_experiment_results, compared_variables
-from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope, with_experiment
+from repo2ree_core.evidence.review.records import (
+    AttemptBases,
+    bundled_caveat,
+    experiment_comparison,
+    review_receipt_envelope,
+    with_experiment,
+)
 from repo2ree_core.evidence.review.store import write_review_experiment_evidence
+from repo2ree_core.execution.experiment.outputs import keep_outputs
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
@@ -22,8 +29,7 @@ from repo2ree_ree.capture import observed_variables
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import ReePath, WorkspacePath
-from repo2ree_ree.receipt import RunExperimentReceipt
-from repo2ree_ree.review import ExperimentComparison, ReviewRecord, ReviewRunExperimentReceipt
+from repo2ree_ree.review import ExperimentComparison, ExperimentVerification, ReviewRecord, ReviewRunExperimentReceipt
 from repo2ree_ree.variables import ObservedVariables
 
 
@@ -43,7 +49,6 @@ def _step(experiment_name: str) -> ReviewRunnableStep:
             RunnableSpec(
                 run_script=str(experiment.run_script_path),
                 activate_script=str(activation_script.activate_experiment_environment_script_path),
-                verify_script=str(experiment.verify_script_path),
                 output_paths=tuple(str(path) for path in experiment.output_paths),
             ),
             experiment.name,
@@ -85,22 +90,25 @@ def handle_review_run_experiment(
     experiment, certified, outcome = opened.runnable, opened.certified, opened.outcome
     review_layout = opened.review_layout
     run_script_digest = digest_file_if_exists(opened.workspace / experiment.run_script)
-    verify_script_digest = digest_file_if_exists(opened.workspace / experiment.verify_script)
     activate_script_digest = digest_file_if_exists(opened.workspace / experiment.activate_script)
+    observed_output_digest = None
+    if outcome.status == "succeeded" and experiment.output_paths:
+        observed_output_digest = keep_outputs(
+            review_layout.results_dir(opened.label), opened.workspace, experiment.output_paths, log
+        )
 
+    earlier = experiment_comparison(opened.step.record, opened.label)
     comparison = _certify(
         opened.ree_layout,
         experiment_name=opened.label,
-        runnable=experiment,
         bases=certified.bases,
         run_exit_code=outcome.run_outputs.exit_code,
-        observed_verify_exit_code=outcome.run_outputs.verify_exit_code,
-        observed_output_digest=digest_output_paths(opened.workspace, list(experiment.output_paths)),
+        observed_output_digest=observed_output_digest,
         experiment_environment_digest=certified.experiment_environment_digest,
-        verify_script_digest=verify_script_digest,
         activate_experiment_environment_script_digest=activate_script_digest,
         launch_script_digest=opened.launch_script_digest,
         variables=observed_variables(outcome.captured),
+        verification=_kept_verification(earlier),
     )
 
     timing = opened.timer.finish()
@@ -119,12 +127,9 @@ def handle_review_run_experiment(
         run_script_path=ReePath(experiment.run_script),
         run_script_digest=run_script_digest,
         run_exit_code=outcome.run_outputs.exit_code,
-        verify_script_path=ReePath(experiment.verify_script) if experiment.verify_script else None,
-        verify_script_digest=verify_script_digest,
-        verify_exit_code=outcome.run_outputs.verify_exit_code,
         experiment_environment_path=WorkspacePath(certified.experiment_environment_path),
         experiment_environment_digest=certified.experiment_environment_digest,
-        produced_output_digest=Digest(comparison.observed_output_digest) if comparison.observed_output_digest else None,
+        produced_output_digest=Digest(observed_output_digest) if observed_output_digest else None,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
         captured=outcome.captured,
@@ -150,88 +155,57 @@ def handle_review_run_experiment(
     return ActionResult(status="succeeded", exit_code=0, outputs=outputs.model_dump(mode="json"))
 
 
+def _kept_verification(earlier: ExperimentComparison | None) -> ExperimentVerification | None:
+    if earlier is None or earlier.verification is None or earlier.verification.outputs_basis != "bundled":
+        return None
+    return earlier.verification
+
+
 def _certify(
     ree_layout: ReeLayout,
     *,
     experiment_name: str,
-    runnable: RunnableSpec,
     bases: AttemptBases,
     run_exit_code: int | None,
-    observed_verify_exit_code: int | None,
     observed_output_digest: str | None,
     experiment_environment_digest: str | None,
-    verify_script_digest: str | None,
     activate_experiment_environment_script_digest: str | None,
     launch_script_digest: str | None,
     variables: ObservedVariables | None,
+    verification: ExperimentVerification | None,
 ) -> ExperimentComparison:
     author = ReeDirectory(ree_layout).read_ree().subject.receipts.experiments.get(experiment_name)
-    expected_verify_exit_code = None
-    expected_verify_script_digest = None
-    expected_output_digest = None
-    expected_activate_digest = None
-    expected_launch_digest = None
-    author_variables = None
-    if isinstance(author, RunExperimentReceipt):
-        expected_activate_digest = author.activate_experiment_environment_script_digest
-        expected_launch_digest = author.launch_script_digest
-        expected_verify_exit_code = _author_verify_exit_code(author)
-        expected_verify_script_digest = author.verify_script_digest
-        expected_output_digest = author.produced_output_digest
-        author_variables = observed_variables(author.captured)
-
     comparison = compare_experiment_results(
         experiment_name=experiment_name,
         source_basis=bases.source,
         experiment_environment_basis=bases.experiment_environment,
-        verify_script_path=runnable.verify_script,
-        expected_verify_script_digest=expected_verify_script_digest,
-        verify_script_digest=verify_script_digest,
-        expected_activate_experiment_environment_script_digest=expected_activate_digest,
+        expected_activate_experiment_environment_script_digest=(
+            author.activate_experiment_environment_script_digest if author is not None else None
+        ),
         activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
-        expected_verify_exit_code=expected_verify_exit_code,
-        observed_verify_exit_code=observed_verify_exit_code,
         run_exit_code=run_exit_code,
-        expected_output_digest=expected_output_digest,
+        expected_output_digest=author.produced_output_digest if author is not None else None,
         observed_output_digest=observed_output_digest,
         experiment_environment_digest=experiment_environment_digest,
-        expected_launch_script_digest=expected_launch_digest,
+        expected_launch_script_digest=author.launch_script_digest if author is not None else None,
         launch_script_digest=launch_script_digest,
+        verification=verification,
     )
+    author_variables = observed_variables(author.captured) if author is not None else None
     return comparison.model_copy(update={"variables": compared_variables(author_variables, variables)})
-
-
-def _author_verify_exit_code(author: RunExperimentReceipt) -> int | None:
-    return author.verify_exit_code
 
 
 def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:
     log(
         "system",
-        "info" if comparison.verdict in {"identical", "reproduced"} else "warn",
+        "info" if comparison.verdict in {"identical", "reproduced", "unverified"} else "warn",
         f"experiment {comparison.experiment_name!r} {comparison.verdict} ({_bases(comparison).phrase})",
     )
-    if comparison.expected_verify_exit_code is None:
+    if comparison.expected_activate_experiment_environment_script_digest is None:
         log(
             "system",
             "warn",
-            "the author never recorded a run of this experiment themselves, so there is no baseline claim to reproduce",
-        )
-    elif comparison.expected_verify_script_digest is None:
-        log(
-            "system",
-            "warn",
-            "the author's run does not bind its claim to a verify-script digest, so the original criterion "
-            "cannot be audited",
-        )
-    elif comparison.verify_script_digest is None:
-        log("system", "warn", "the reviewer could not identify the verify script that ran")
-    elif comparison.expected_verify_script_digest != comparison.verify_script_digest:
-        log(
-            "system",
-            "warn",
-            "the verify script changed since the author's run: "
-            f"expected {comparison.expected_verify_script_digest}, ran {comparison.verify_script_digest}",
+            "the author never recorded a run of this experiment themselves, so there is no baseline to reproduce",
         )
     elif (
         comparison.expected_activate_experiment_environment_script_digest
@@ -244,30 +218,14 @@ def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:
             f"expected {comparison.expected_activate_experiment_environment_script_digest}, "
             f"ran {comparison.activate_experiment_environment_script_digest}",
         )
-    elif comparison.expected_verify_exit_code != 0:
-        log(
-            "system",
-            "warn",
-            "the author's own verify script did not accept their baseline result, so there is no accepted claim "
-            "to reproduce",
-        )
-    else:
-        log(
-            "system",
-            "info",
-            f"criterion: {comparison.verify_script_path} "
-            f"(digest {comparison.verify_script_digest or 'unknown'}), "
-            f"author exit {comparison.expected_verify_exit_code}, "
-            f"reviewer exit {comparison.observed_verify_exit_code}",
-        )
     if comparison.verdict == "identical":
         log("system", "info", "the declared outputs are byte-identical to the author's")
-    if comparison.verdict == "reproduced" and comparison.expected_output_digest:
+    elif comparison.verdict == "unverified":
         log(
             "system",
             "info",
-            "the declared outputs differ byte for byte, which a passing verify script says is immaterial — "
-            "the author's own criterion accepted these results",
+            "the declared outputs differ byte for byte from the author's: `ree review verify-experiment` checks "
+            "whether the author's verify script still accepts them",
         )
     caveat = bundled_caveat(_bases(comparison), claim="the experiment still gives a result its verify script accepts")
     if caveat is not None:

@@ -28,7 +28,9 @@ def test_a_rebuild_after_an_upstream_release_is_different_and_the_sealed_experim
     assert rebuilt.experiment_environment_comparison.basis == "independent"
     [comparison] = rebuilt.experiment_comparisons
     assert comparison.verdict == F.verdict
-    assert comparison.observed_verify_exit_code not in (None, 0)
+    assert comparison.verification is not None
+    assert comparison.verification.verdict == "fails"
+    assert comparison.verification.exit_code not in (None, 0)
 
     sealed = reviewed(client, reviewer, F, "bundled")
     assert sealed.experiment_environment_comparison is not None

@@ -80,11 +80,14 @@ def reviewed_test(tmp_path: Path) -> Path:
                 "experiment_name": "hello",
                 "basis": "bundled",
                 "verdict": "different",
-                "verify_script_path": "ree-scripts/experiments/hello.verify.sh",
                 "expected_output_digest": "sha256:11",
                 "observed_output_digest": "sha256:22",
-                "expected_verify_exit_code": 0,
-                "observed_verify_exit_code": 1,
+                "verification": {
+                    "outputs_basis": "independent",
+                    "verdict": "fails",
+                    "verify_script_path": "ree-scripts/experiments/hello.verify.sh",
+                    "exit_code": 1,
+                },
             }
         ],
     )
@@ -126,7 +129,7 @@ def test_the_page_shows_each_verdict_its_basis_and_its_evidence(tmp_path: Path) 
     assert "0 matched, 0 missing, 1 extra, 0 versions differ" in body
     assert "<summary>Packages extra: 1</summary>" in body
     assert "<code>autocommand</code>" in body
-    assert "<code>ree-scripts/experiments/hello.verify.sh</code> exited 1, the author's 0" in body
+    assert "<code>ree-scripts/experiments/hello.verify.sh</code> exited 1 on the review's outputs: fails" in body
     assert '<span class="muted">expected</span> <code>sha256:11</code>' in body
     assert '<code>run_experiment</code> <span class="no">failed</span> verify exited 1' in body
     assert "no run of its API review test" in page_showcase_ree(showcase, None, None, None, None).body

@@ -93,6 +93,9 @@ SCRIPTS = {
 }
 
 
+OUTPUTS = "sha256:" + "d" * 64
+
+
 def authored(scripts: dict[str, str] | None = None) -> tuple[dict[str, Any], dict[str, CommittedFile]]:
     scripts = scripts or SCRIPTS
     files = committed(scripts)
@@ -161,7 +164,16 @@ def authored(scripts: dict[str, str] | None = None) -> tuple[dict[str, Any], dic
                     "experiment_environment_digest": environment,
                     "activate_experiment_environment_script_digest": script("activate_experiment_environment.sh"),
                     "run_script_digest": script("experiments/one.sh"),
+                    "launch_script_digest": script("launch.sh"),
+                    "produced_output_digest": OUTPUTS,
+                }
+            },
+            "verifications": {
+                "one": {
+                    "experiment_name": "one",
+                    "snapshot_digest": snapshot,
                     "verify_script_digest": script("experiments/one.verify.sh"),
+                    "verified_output_digest": OUTPUTS,
                     "launch_script_digest": script("launch.sh"),
                 }
             },
@@ -206,7 +218,19 @@ def test_every_receipt_is_current_while_its_basis_agrees() -> None:
         "cross_check_sbom": "missing",
         "activate_experiment_environment": "current",
         "run_experiment:one": "current",
+        "verify_experiment:one": "current",
     }
+
+
+def test_a_verification_rests_on_the_outputs_of_the_run_it_checked_not_on_the_run_script() -> None:
+    document, files = authored()
+    receipts = document["subject"]["receipts"]
+    receipts["experiments"]["one"]["run_script_digest"] = "sha256:" + "a" * 64
+    rerun = standings(ree(), snapshot(document, files))
+    assert (rerun["run_experiment:one"], rerun["verify_experiment:one"]) == ("stale", "current")
+
+    receipts["experiments"]["one"]["produced_output_digest"] = "sha256:" + "b" * 64
+    assert standings(ree(), snapshot(document, files))["verify_experiment:one"] == "stale"
 
 
 def test_rewriting_a_script_stales_what_rests_on_it_but_never_the_evaluation_of_the_source() -> None:
@@ -221,6 +245,7 @@ def test_rewriting_a_script_stales_what_rests_on_it_but_never_the_evaluation_of_
         "build_experiment_environment",
         "activate_experiment_environment",
         "run_experiment:one",
+        "verify_experiment:one",
     }
     assert found["acquire_source"] == found["evaluate_reproducibility"] == "current"
 

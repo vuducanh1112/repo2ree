@@ -18,10 +18,12 @@ from repo2ree_protocol.command import (
     ReviewBuildExperimentEnvironmentCommand,
     ReviewRunExperimentArgs,
     ReviewRunExperimentCommand,
+    ReviewVerifyExperimentArgs,
+    ReviewVerifyExperimentCommand,
 )
 from repo2ree_ree.capture import Capture
 from repo2ree_ree.primitives import VariableName
-from repo2ree_ree.review import ReviewLaunch
+from repo2ree_ree.review import EvidenceBasis, ReviewLaunch
 
 review_stages_router = APIRouter(tags=["reviews"])
 
@@ -152,6 +154,41 @@ def review_run_experiment_route(
                 request_payload={"review_id": review_id, "experiment_name": experiment_name},
                 canceled_message="Experiment review canceled",
                 fallback_outputs={"review_id": review_id, "subject_name": experiment_name},
+                idempotency_key=payload.idempotency_key,
+            )
+        )
+    )
+
+
+class ReviewVerifyExperimentPayload(CreateRunPayload):
+    outputs: EvidenceBasis = "independent"
+
+
+@review_stages_router.post(
+    "/api/v1/rees/{ree_id}/reviews/{review_id}/verify-experiment/{experiment_name}",
+    operation_id="reviewVerifyExperiment",
+    openapi_extra=runs("review_verify_experiment"),
+    response_model=RunSummary,
+    responses=ERROR_RESPONSES,
+)
+def review_verify_experiment_route(
+    ree_id: str,
+    review_id: str,
+    experiment_name: str,
+    payload: ReviewVerifyExperimentPayload,
+) -> RunSummary:
+    command = ReviewVerifyExperimentCommand(
+        args=ReviewVerifyExperimentArgs(review_id=review_id, experiment_name=experiment_name, outputs=payload.outputs)
+    )
+    return RunSummary.model_validate(
+        run_summary(
+            start_single_command_run(
+                ree_id,
+                action=None,
+                command=command,
+                request_payload={"review_id": review_id, "experiment_name": experiment_name},
+                canceled_message="Experiment verification review canceled",
+                fallback_outputs={"review_id": review_id, "experiment_name": experiment_name},
                 idempotency_key=payload.idempotency_key,
             )
         )

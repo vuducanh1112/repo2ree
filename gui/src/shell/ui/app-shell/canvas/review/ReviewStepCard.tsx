@@ -14,6 +14,7 @@ export const STATUS_LABEL: Record<ReviewStepStatus, string> = {
   identical: "Identical",
   equivalent: "Equivalent",
   reproduced: "Reproduced",
+  unverified: "Not verified yet",
   different: "Different",
   inconclusive: "Inconclusive",
   uninhabitable: "Did not activate",

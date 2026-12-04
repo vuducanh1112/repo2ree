@@ -11,5 +11,6 @@ def test_a_reviewer_redraws_the_figure_and_the_outputs_are_identical(client: Cli
     [comparison] = client.reproduced(new_ree, F).review.experiment_comparisons
 
     assert comparison.verdict == F.verdict
-    assert comparison.observed_verify_exit_code == 0
+    assert comparison.verification is not None
+    assert (comparison.verification.verdict, comparison.verification.exit_code) == ("holds", 0)
     assert comparison.expected_output_digest == comparison.observed_output_digest

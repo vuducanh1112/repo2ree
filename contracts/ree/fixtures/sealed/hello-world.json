@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:847bec5e3d02896afa4f51e7a6fcc5163ad73dd4f2a379b6463516245c7da11e",
+    "ree_digest": "sha256:243788743bf4d12ed6758eb7aed0e3bc1fff60693d421787e9d048210623d397",
     "sealed_at": "2026-11-18T12:13:29.017411Z"
   },
   "subject": {
@@ -311,8 +311,6 @@
           "schema_version": 1,
           "snapshot_digest": "sha256:ac107509546e6d8e051849ba56bc7a3724721b6c5ac2b657b82189bf858d65c1",
           "started_at": "2026-11-18T12:13:26.422306Z",
-          "verify_exit_code": 0,
-          "verify_script_digest": "sha256:fe95e38cfebb82d420df440287581b32959c5168b4191e298cfabf99da98efbe",
           "working_environment": {
             "container": true,
             "host": {
@@ -337,6 +335,35 @@
         "schema_version": 1,
         "started_at": "2026-11-18T12:12:55.887887Z",
         "tool_version": "1.51.0"
+      },
+      "verifications": {
+        "python-hello": {
+          "schema_version": 1,
+          "finished_at": "2026-11-18T12:13:27.230325Z",
+          "recorded_at": "2026-11-18T12:13:27.230325Z",
+          "snapshot_digest": "sha256:ac107509546e6d8e051849ba56bc7a3724721b6c5ac2b657b82189bf858d65c1",
+          "launch_script_digest": "sha256:075a3ccf75277e5270a9e861fcab80cadf911e02f07b872268b2a51fd6d047fa",
+          "run_id": "run_experiment-aef303e50d5f45e0bbe20a89be0b9610-verify",
+          "started_at": "2026-11-18T12:13:27.230325Z",
+          "duration_ms": 0,
+          "operation": "verify_experiment",
+          "experiment_name": "python-hello",
+          "verify_script_digest": "sha256:fe95e38cfebb82d420df440287581b32959c5168b4191e298cfabf99da98efbe",
+          "verified_run_id": "run_experiment-aef303e50d5f45e0bbe20a89be0b9610",
+          "verified_output_digest": "sha256:8413a8c8bd8aaf94d7404d59c4c62734fcd0cd5577e22efc5c19b43c4bc32e14",
+          "exit_code": 0,
+          "working_environment": {
+            "container": true,
+            "host": {
+              "arch": "x86_64",
+              "kernel": "6.12.113+deb13-amd64",
+              "os": "Debian GNU/Linux 13 (trixie)"
+            }
+          },
+          "launched": {
+            "node": "docker"
+          }
+        }
       }
     },
     "schema_version": 1

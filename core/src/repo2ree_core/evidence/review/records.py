@@ -22,6 +22,7 @@ from repo2ree_ree.review import (
     ReviewStepKey,
     ReviewStepState,
     ReviewSubject,
+    ReviewVerifyExperimentReceipt,
 )
 
 _STATUS_PRECEDENCE: tuple[ReviewStatus, ...] = ("running", "failed", "canceled", "completed")
@@ -124,6 +125,24 @@ def with_experiment(
     return record.model_copy(
         update={
             "receipts": record.receipts.model_copy(update={"experiments": receipts}),
+            "experiment_comparisons": comparisons,
+        }
+    )
+
+
+def with_verification(
+    record: ReviewRecord,
+    receipt: ReviewVerifyExperimentReceipt,
+    comparison: ExperimentComparison,
+) -> ReviewRecord:
+    name = comparison.experiment_name
+    receipts = [other for other in record.receipts.verifications if other.experiment_name != name] + [receipt]
+    comparisons = [other for other in record.experiment_comparisons if other.experiment_name != name] + [comparison]
+    receipts.sort(key=lambda entry: entry.experiment_name)
+    comparisons.sort(key=lambda entry: entry.experiment_name)
+    return record.model_copy(
+        update={
+            "receipts": record.receipts.model_copy(update={"verifications": receipts}),
             "experiment_comparisons": comparisons,
         }
     )

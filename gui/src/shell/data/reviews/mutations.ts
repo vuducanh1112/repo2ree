@@ -66,6 +66,18 @@ export function useStartExperimentReviewMutation() {
   });
 }
 
+export function useStartExperimentVerificationReviewMutation() {
+  const runtime = useReeRuntime();
+  const reeId = resolveReeId(runtime);
+  const invalidate = useReviewInvalidation(reeId);
+
+  return useMutation({
+    mutationFn: ({ reviewId, experimentName }: { reviewId: string; experimentName: string }) =>
+      runtime.reeApi.reviewVerifyExperiment(reeId, reviewId, experimentName),
+    onSuccess: invalidate,
+  });
+}
+
 function useReviewInvalidation(reeId: string) {
   const queryClient = useQueryClient();
   return async () => {

@@ -50,11 +50,14 @@ describe("mapReviewRecord", () => {
           experiment_environment_basis: "independent",
           verdict: "match",
           experiment_name: "hello",
-          verify_script_path: null,
-          expected_verify_script_digest: null,
-          verify_script_digest: null,
-          expected_verify_exit_code: 0,
-          observed_verify_exit_code: 0,
+          verification: {
+            outputs_basis: "independent",
+            verdict: "holds",
+            verify_script_path: "ree-scripts/experiments/hello.verify.sh",
+            expected_verify_script_digest: "v",
+            verify_script_digest: "v",
+            exit_code: 0,
+          },
           run_exit_code: 0,
           expected_output_digest: "a",
           observed_output_digest: "a",
@@ -79,7 +82,12 @@ describe("mapReviewRecord", () => {
     expect(mapped.activationOutcome?.exitCode).toBe(0);
     expect(mapped.experimentComparisons[0]).toMatchObject({
       experimentName: "hello",
-      verifyScriptPath: "",
+      verification: {
+        outputsBasis: "independent",
+        verdict: "holds",
+        verifyScriptPath: "ree-scripts/experiments/hello.verify.sh",
+        exitCode: 0,
+      },
     });
   });
 
@@ -162,11 +170,7 @@ describe("mapReviewRecord", () => {
       exitCode: undefined,
     });
     expect(mapped.experimentComparisons[0]).toMatchObject({
-      verifyScriptPath: "",
-      expectedVerifyScriptDigest: undefined,
-      verifyScriptDigest: undefined,
-      expectedVerifyExitCode: undefined,
-      observedVerifyExitCode: undefined,
+      verification: undefined,
       runExitCode: undefined,
       expectedOutputDigest: undefined,
       observedOutputDigest: undefined,

@@ -22,6 +22,7 @@ export const REVIEW_STEP_KEYS = [
   "build_experiment_environment",
   "activate_experiment_environment",
   "experiments",
+  "verifications",
 ] as const;
 export type ReviewStepKey = (typeof REVIEW_STEP_KEYS)[number];
 
@@ -43,6 +44,7 @@ export const REE_RUN_OPERATIONS = [
   "cross_check_sbom",
   "activate_experiment_environment",
   "run_experiment",
+  "verify_experiment",
   "seal_ree",
   "sign_ree",
   "sign_review",
@@ -50,6 +52,7 @@ export const REE_RUN_OPERATIONS = [
   "review_build_experiment_environment",
   "review_activate_experiment_environment",
   "review_run_experiment",
+  "review_verify_experiment",
 ] as const;
 export type ReeRunOperation = (typeof REE_RUN_OPERATIONS)[number];
 
@@ -78,6 +81,7 @@ export const REE_RECEIPT_KEYS = [
   "cross_check_sbom",
   "activate_experiment_environment",
   "experiments",
+  "verifications",
 ] as const;
 export type ReeReceiptKey = (typeof REE_RECEIPT_KEYS)[number];
 
@@ -92,6 +96,7 @@ export const RECEIPT_OPERATIONS = [
   "cross_check_sbom",
   "activate_experiment_environment",
   "run_experiment",
+  "verify_experiment",
 ] as const;
 export type ReceiptOperation = (typeof RECEIPT_OPERATIONS)[number];
 

@@ -33,6 +33,7 @@ AuthorApiActionName = Literal[
     "activate_experiment_environment",
     "check_working_environment",
     "run_experiment",
+    "verify_experiment",
     "seal_ree",
     "sign_ree",
     "sign_review",

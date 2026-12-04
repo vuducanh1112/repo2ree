@@ -32,6 +32,7 @@ from repo2ree_protocol.outputs import (
     SealOutputs,
     SignOutputs,
     SignReviewOutputs,
+    VerifyExperimentOutputs,
 )
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.deposit import Deposit, DoiReservation
@@ -98,7 +99,9 @@ def status(report: ReeStatusReport) -> str:
         if step.status == "blocked":
             line += f"  (needs {', '.join(step_name(key) for key in step.requires if key not in done)})"
         lines.append(line)
-    lines += [f"     experiment {item.name}: {_evidence_word(item.run)}" for item in report.audit.experiments]
+    for item in report.audit.experiments:
+        lines.append(f"     experiment {item.name}: {_evidence_word(item.run)}")
+        lines.append(f"       verified: {_evidence_word(item.verify)}")
     if report.drift:
         lines += ["", "changed outside ree, so the next command is refused:"]
         lines += [f"  {item.path}" for item in report.drift]
@@ -154,7 +157,11 @@ def document(doc: WorkbenchReeDocument) -> str:
         ("sbom", doc.audit.generate_sbom),
         ("sbom cross-check", doc.audit.cross_check_sbom),
         ("activation", doc.audit.activate_experiment_environment),
-        *((f"experiment {item.name}", item.run) for item in doc.audit.experiments),
+        *(
+            step
+            for item in doc.audit.experiments
+            for step in ((f"experiment {item.name}", item.run), (f"verification of {item.name}", item.verify))
+        ),
     )
     lines += [f"  {name}: {_evidence_word(step)}" for name, step in named]
     ran = (
@@ -162,6 +169,7 @@ def document(doc: WorkbenchReeDocument) -> str:
         ("experiment environment", receipts.build_experiment_environment),
         ("activation", receipts.activate_experiment_environment),
         *((f"experiment {name}", receipt) for name, receipt in receipts.experiments.items()),
+        *((f"verification of {name}", receipt) for name, receipt in receipts.verifications.items()),
     )
     told = [(name, receipt.captured) for name, receipt in ran if receipt is not None and receipt.captured is not None]
     if told:
@@ -224,6 +232,10 @@ def reviews(review_set: ReviewSet) -> str:
 _FROM: dict[EvidenceBasis, str] = {"independent": "from its origin", "bundled": "from the bundle"}
 _BUILT: dict[EvidenceBasis, str] = {"independent": "rebuilt", "bundled": "from the bundle"}
 _REPRODUCED: frozenset[ExperimentVerdict] = frozenset({"identical", "reproduced"})
+_CHECKED: dict[EvidenceBasis, str] = {
+    "independent": "of the review's own outputs",
+    "bundled": "of the author's outputs, as shipped",
+}
 
 
 def _bases(source: EvidenceBasis, environment: EvidenceBasis) -> str:
@@ -235,6 +247,7 @@ def _outcome(record: ReviewRecord) -> str | None:
     if source is None or environment is None or not record.experiment_comparisons:
         return None
     reproduced = sum(item.verdict in _REPRODUCED for item in record.experiment_comparisons)
+    unverified = sum(item.verdict == "unverified" for item in record.experiment_comparisons)
     total = len(record.experiment_comparisons)
     if source.basis == "independent" and environment.basis == "independent":
         independence = "independent of the bundle"
@@ -242,7 +255,8 @@ def _outcome(record: ReviewRecord) -> str | None:
         independence = "not independent: an integrity check of what the bundle ships"
     else:
         independence = f"partly independent: {_bases(source.basis, environment.basis)}"
-    return f"  outcome: {reproduced} of {total} experiments reproduced; {independence}"
+    waiting = f", {unverified} not verified yet" if unverified else ""
+    return f"  outcome: {reproduced} of {total} experiments reproduced{waiting}; {independence}"
 
 
 def review(record: ReviewRecord) -> str:
@@ -279,11 +293,17 @@ def review(record: ReviewRecord) -> str:
         )
         lines.append(f"    variables: {described(activation.variables)}")
     for item in record.experiment_comparisons:
-        lines.append(
-            f"  experiment {item.experiment_name}: {item.verdict} "
-            f"({_bases(item.source_basis, item.experiment_environment_basis)})"
+        ran = (
+            _bases(item.source_basis, item.experiment_environment_basis)
+            if item.run_exit_code is not None
+            else "not reproduced"
         )
-        lines.append(f"    variables: {described(item.variables)}")
+        lines.append(f"  experiment {item.experiment_name}: {item.verdict} ({ran})")
+        if item.run_exit_code is not None:
+            lines.append(f"    variables: {described(item.variables)}")
+        if (verification := item.verification) is not None:
+            lines.append(f"    verification: {verification.verdict} ({_CHECKED[verification.outputs_basis]})")
+            lines.append(f"      variables: {described(verification.variables)}")
     if record.failure:
         lines.append(f"  failure: {record.failure}")
     return "\n".join(lines)
@@ -458,11 +478,15 @@ def ran(outputs: RunnableOperationOutputs) -> str:
     parts = []
     if outputs.exit_code is not None:
         parts.append(f"exit {outputs.exit_code}")
-    if outputs.verify_exit_code is not None:
-        parts.append(f"verify exit {outputs.verify_exit_code}")
-    if outputs.verdict is not None:
-        parts.append(outputs.verdict)
     return f"{outputs.subject_name}: {', '.join(parts) or 'ran'}{_took(outputs.receipt)}"
+
+
+def verified(outputs: VerifyExperimentOutputs) -> str:
+    receipt = outputs.receipt
+    checked = (
+        f"\n  checked the outputs of run {receipt.verified_run_id}: {receipt.verified_output_digest}" if receipt else ""
+    )
+    return f"{outputs.experiment_name}: verify {outputs.verdict}{_took(receipt)}{checked}"
 
 
 def built(outputs: BuildExperimentEnvironmentOutputs) -> str:

@@ -33,7 +33,9 @@ def test_a_rebuild_resolves_the_newer_release_and_the_review_names_the_dependenc
     ], "the only package that moved is the one bounded from below"
     [comparison] = rebuilt.experiment_comparisons
     assert comparison.verdict == F.verdict
-    assert comparison.observed_verify_exit_code not in (None, 0)
+    assert comparison.verification is not None
+    assert comparison.verification.verdict == "fails"
+    assert comparison.verification.exit_code not in (None, 0)
 
     sealed = reviewed(client, reviewer, F, "bundled")
     assert sealed.experiment_environment_comparison is not None

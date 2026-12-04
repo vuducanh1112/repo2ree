@@ -43,6 +43,7 @@ REVIEW_RECORD = "review.json"
 RECEIPTS = "receipts"
 COMPARISONS = "comparisons"
 EXPERIMENTS = "experiments"
+VERIFICATIONS = "verifications"
 
 LAYOUT_FORMAT = "repo2ree-ree-layout/1"
 
@@ -175,6 +176,15 @@ _REVIEW = _directory(
             "git",
             "One receipt per reproduced experiment.",
             _file("{experiment_slug}.json", "produced", "git", "The receipt of one experiment.", key="experiment_slug"),
+        ),
+        _directory(
+            VERIFICATIONS,
+            "produced",
+            "git",
+            "One receipt per verified experiment: its outputs, the review's or the author's, checked.",
+            _file(
+                "{experiment_slug}.json", "produced", "git", "The receipt of one verification.", key="experiment_slug"
+            ),
         ),
     ),
     _directory(

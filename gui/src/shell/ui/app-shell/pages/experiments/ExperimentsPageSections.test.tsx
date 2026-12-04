@@ -124,22 +124,26 @@ describe("experiment detail states", () => {
   it.each([
     [runState({ status: "running" }), "Running experiment…"],
     [
+      runState({ outputs: { phase: "run", subjectName: "smoke", exitCode: 0 } }),
+      "Run script exited 0 — its outputs are kept, and their verification starts.",
+    ],
+    [
       runState({
-        outputs: { subjectName: "smoke", exitCode: 0, verifyExitCode: 0, verdict: "pass" },
+        outputs: { phase: "verify", subjectName: "smoke", exitCode: 0, verdict: "pass" },
       }),
-      "Verify script exited 0 — the declared validation passed.",
+      "Verify script exited 0 — it accepts the outputs the run kept.",
     ],
     [
       runState({
         status: "failed",
-        outputs: { subjectName: "smoke", exitCode: 0, verifyExitCode: 2, verdict: "fail" },
+        outputs: { phase: "verify", subjectName: "smoke", exitCode: 2, verdict: "fail" },
       }),
-      "Verify script failed (exit code 2) — declared validation failed.",
+      "Verify script failed (exit code 2) — it does not accept the outputs the run kept.",
     ],
     [
       runState({
         status: "failed",
-        outputs: { subjectName: "smoke", exitCode: null, verdict: "fail" },
+        outputs: { phase: "run", subjectName: "smoke", exitCode: null },
       }),
       "Run script failed (exit code ?).",
     ],

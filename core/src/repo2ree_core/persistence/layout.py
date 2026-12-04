@@ -198,6 +198,9 @@ class ReviewLayout(ReeLayout):
     def experiment_receipt(self, experiment_slug: str) -> Path:
         return _resolve_under(self.receipts, PurePosixPath(tree.EXPERIMENTS) / f"{experiment_slug}.json")
 
+    def verification_receipt(self, experiment_slug: str) -> Path:
+        return _resolve_under(self.receipts, PurePosixPath(tree.VERIFICATIONS) / f"{experiment_slug}.json")
+
     def experiment_comparison(self, experiment_slug: str) -> Path:
         return _resolve_under(self.comparisons, PurePosixPath(tree.EXPERIMENTS) / f"{experiment_slug}.json")
 

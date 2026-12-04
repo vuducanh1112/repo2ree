@@ -29,7 +29,11 @@ def _recorded(document: Document, path: str) -> bool:
 def _paired(document: Document, path: str) -> Iterator[tuple[str | None, JsonValue]]:
     if not _recorded(document, path):
         return
-    yield from values(document, path, whole=True)
+    holder, _, _field = path.rpartition(".")
+    holders = dict(values(document, holder, whole=True)) if holder else None
+    for item, recorded in values(document, path, whole=True):
+        if holders is None or isinstance(holders.get(item), dict):
+            yield item, recorded
 
 
 def references(pair: ReferencePair, review: Document, ree: Document | None) -> Iterator[Judged]:
@@ -80,23 +84,41 @@ def _activation(outcome: Document) -> str:
     return "passed" if outcome.get("exit_code") == 0 else "failed"
 
 
-def _verify(comparison: Document) -> str:
-    criterion = comparison.get("expected_verify_script_digest")
-    activation = comparison.get("expected_activate_experiment_environment_script_digest")
+def _verify(verification: Document) -> str:
+    criterion = verification.get("expected_verify_script_digest")
+    expected = verification.get("expected_output_digest")
     if (
-        comparison.get("expected_verify_exit_code") != 0
-        or criterion is None
-        or criterion != comparison.get("verify_script_digest")
-        or activation is None
-        or activation != comparison.get("activate_experiment_environment_script_digest")
+        criterion is None
+        or criterion != verification.get("verify_script_digest")
+        or expected is None
+        or (verification.get("outputs_basis") == "bundled" and expected != verification.get("verified_output_digest"))
     ):
         return "inconclusive"
-    if comparison.get("observed_verify_exit_code") != 0:
+    return "holds" if verification.get("exit_code") == 0 else "fails"
+
+
+def _reproduced(comparison: Document) -> str:
+    activation = comparison.get("expected_activate_experiment_environment_script_digest")
+    run_exit_code = comparison.get("run_exit_code")
+    if (
+        activation is None
+        or activation != comparison.get("activate_experiment_environment_script_digest")
+        or run_exit_code is None
+    ):
+        return "inconclusive"
+    if run_exit_code != 0:
         return "different"
     expected = comparison.get("expected_output_digest")
-    return (
-        "identical" if expected is not None and expected == comparison.get("observed_output_digest") else "reproduced"
-    )
+    same = expected is not None and expected == comparison.get("observed_output_digest")
+    verification = comparison.get("verification")
+    checked = _verify(verification) if isinstance(verification, dict) else None
+    if not isinstance(verification, dict) or verification.get("outputs_basis") != "independent":
+        return "identical" if same else "unverified"
+    if checked == "fails":
+        return "different"
+    if same:
+        return "identical"
+    return "reproduced" if checked == "holds" else "inconclusive"
 
 
 def _settled(subject: str, part: JsonValue, ladder: str) -> Judged:
@@ -132,17 +154,27 @@ def _ladder(policy: VerdictPolicy, review: Document) -> Iterator[Judged]:
         yield _settled("activation_outcome", activated, _activation(activated))
     elif policy == "verify-script":
         for item, comparison in values(review, "experiment_comparisons[*]", whole=True):
+            if isinstance(comparison, dict) and isinstance(verification := comparison.get("verification"), dict):
+                yield _settled(f"experiment_comparisons {item} verification", verification, _verify(verification))
+    elif policy == "outputs-then-verify-script":
+        for item, comparison in values(review, "experiment_comparisons[*]", whole=True):
             if isinstance(comparison, dict):
-                yield _settled(f"experiment_comparisons {item}", comparison, _verify(comparison))
-    elif policy == "after-activation" and (compared := review.get("experiment_comparisons")):
+                yield _settled(f"experiment_comparisons {item}", comparison, _reproduced(comparison))
+    elif policy == "after-activation" and (ran := _reproductions(review.get("experiment_comparisons"))):
         activation = review.get("activation_outcome")
         passed = isinstance(activation, dict) and activation.get("verdict") == "passed"
-        count = len(compared) if isinstance(compared, list) else 0
+        count = len(ran)
         yield Judged(
             "experiment_comparisons",
             passed,
             "" if passed else f"compares {count} experiments beside an activation that did not pass",
         )
+
+
+def _reproductions(compared: JsonValue) -> list[JsonValue]:
+    if not isinstance(compared, list):
+        return []
+    return [item for item in compared if isinstance(item, dict) and item.get("run_exit_code") is not None]
 
 
 def verdicts(rule: DocumentRule, review: Document) -> Iterator[Judged]:

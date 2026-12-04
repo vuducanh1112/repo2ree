@@ -7,11 +7,13 @@ import {
   runnableReviewSteps,
   selectReviewAttempt,
   unreproducedExperiments,
+  unverifiedExperiments,
 } from "@core/reviews/reviewStatuses";
 import {
   useStartActivationReviewMutation,
   useStartBuildExperimentEnvironmentReviewMutation,
   useStartExperimentReviewMutation,
+  useStartExperimentVerificationReviewMutation,
   useStartSourceReviewMutation,
 } from "@shell/data/reviews/mutations";
 import { useReviewsQuery } from "@shell/data/reviews/queries";
@@ -46,8 +48,11 @@ export function useReviewWorkflowModel({
   const reviewBuildExperimentEnvironment = useStartBuildExperimentEnvironmentReviewMutation();
   const reviewActivateExperimentEnvironment = useStartActivationReviewMutation();
   const reviewRunExperiment = useStartExperimentReviewMutation();
+  const reviewVerifyExperiment = useStartExperimentVerificationReviewMutation();
   const [sweep, setSweep] = useState<readonly string[] | undefined>();
   const [dispatched, setDispatched] = useState<string | undefined>();
+  const [verifying, setVerifying] = useState<readonly string[] | undefined>();
+  const [verified, setVerified] = useState<string | undefined>();
   const openedReviewId = reviewAcquireSource.data;
   const { attempt, pending } = selectReviewAttempt(reviews.data, openedReviewId);
 
@@ -59,9 +64,11 @@ export function useReviewWorkflowModel({
         ? "activate_experiment_environment"
         : reviewRunExperiment.isPending
           ? "experiments"
-          : pending
-            ? "acquire_source"
-            : undefined;
+          : reviewVerifyExperiment.isPending
+            ? "verifications"
+            : pending
+              ? "acquire_source"
+              : undefined;
   const statuses = reviewStepStatuses(attempt, { pendingStep });
   const enabledSteps = runnableReviewSteps(statuses);
   const complete = settledReviewStepCount(statuses);
@@ -74,6 +81,7 @@ export function useReviewWorkflowModel({
   const runExperiment = (experimentName: string) => {
     if (!attempt || !enabledSteps.has("experiments")) return;
     reviewRunExperiment.mutate({ reviewId: attempt.reviewId, experimentName });
+    setVerifying([experimentName]);
   };
 
   const remaining = unreproducedExperiments(attempt, experimentNames);
@@ -90,6 +98,8 @@ export function useReviewWorkflowModel({
     if (next === undefined) {
       setSweep(undefined);
       setDispatched(undefined);
+      const reproduced = unverifiedExperiments(attempt).filter((name) => sweep.includes(name));
+      if (reproduced.length > 0) setVerifying(reproduced);
       return;
     }
     if (attempt.status === "failed") {
@@ -102,6 +112,27 @@ export function useReviewWorkflowModel({
     reviewRunExperiment.mutate({ reviewId: attempt.reviewId, experimentName: next });
   }, [sweep, attempt, dispatched, reviewRunExperiment]);
 
+  useEffect(() => {
+    if (!verifying || !attempt) return;
+    if (sweep || reviewRunExperiment.isPending || attempt.status === "running") return;
+    const waiting = new Set(unverifiedExperiments(attempt));
+    const next = verifying.find((name) => waiting.has(name));
+    if (next === undefined || attempt.status === "failed") {
+      setVerifying(undefined);
+      setVerified(undefined);
+      return;
+    }
+    if (next === verified || reviewVerifyExperiment.isPending) return;
+    setVerified(next);
+    reviewVerifyExperiment.mutate({ reviewId: attempt.reviewId, experimentName: next });
+  }, [verifying, attempt, verified, sweep, reviewRunExperiment.isPending, reviewVerifyExperiment]);
+
+  const verifyAllExperiments = () => {
+    const waiting = unverifiedExperiments(attempt);
+    if (!attempt || !enabledSteps.has("verifications") || waiting.length === 0) return;
+    setVerifying(waiting);
+  };
+
   const invokeStep = (step: ReviewStepKey) => {
     if (!enabledSteps.has(step)) return;
     if (step === "acquire_source") reviewAcquireSource.mutate(basis);
@@ -110,6 +141,7 @@ export function useReviewWorkflowModel({
     if (step === "activate_experiment_environment" && attempt)
       reviewActivateExperimentEnvironment.mutate({ reviewId: attempt.reviewId });
     if (step === "experiments") runAllExperiments();
+    if (step === "verifications") verifyAllExperiments();
   };
 
   const error =
@@ -117,6 +149,7 @@ export function useReviewWorkflowModel({
     reviewBuildExperimentEnvironment.error ??
     reviewActivateExperimentEnvironment.error ??
     reviewRunExperiment.error ??
+    reviewVerifyExperiment.error ??
     reviews.error;
 
   return {
@@ -130,7 +163,7 @@ export function useReviewWorkflowModel({
     invokeStep,
     runExperiment,
     runAllExperiments,
-    sweeping: sweep != null,
+    sweeping: sweep != null || verifying != null,
     experimentNames,
     error,
   };

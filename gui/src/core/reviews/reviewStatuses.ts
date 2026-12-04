@@ -1,5 +1,5 @@
 import type { ReviewStepKey } from "@core/generated/vocabulary";
-import type { ReviewAttempt, ReviewStepState } from "./Review";
+import type { ReviewAttempt, ReviewStepState, VerificationVerdict } from "./Review";
 import { REVIEW_STEPS, type ReviewStepStatus, reviewStep } from "./reviewDag";
 
 export function reviewStepStatuses(
@@ -56,12 +56,25 @@ export function reproducedExperimentCount(attempt: ReviewAttempt | undefined): n
   ).length;
 }
 
+export function unverifiedExperiments(attempt: ReviewAttempt | undefined): string[] {
+  return (attempt?.experimentComparisons ?? [])
+    .filter(
+      (entry) =>
+        entry.runExitCode === 0 &&
+        entry.observedOutputDigest !== undefined &&
+        entry.verification?.outputsBasis !== "independent",
+    )
+    .map((entry) => entry.experimentName);
+}
+
 export function unreproducedExperiments(
   attempt: ReviewAttempt | undefined,
   experimentNames: readonly string[],
 ): string[] {
   const settled = new Set(
-    (attempt?.experimentComparisons ?? []).map((entry) => entry.experimentName),
+    (attempt?.experimentComparisons ?? [])
+      .filter((entry) => entry.runExitCode !== undefined)
+      .map((entry) => entry.experimentName),
   );
   return experimentNames.filter((name) => !settled.has(name));
 }
@@ -69,9 +82,27 @@ export function unreproducedExperiments(
 const EXPERIMENT_ROLLUP: readonly ReviewStepStatus[] = [
   "different",
   "inconclusive",
+  "unverified",
   "reproduced",
   "identical",
 ];
+
+const CHECKED: Record<VerificationVerdict, ReviewStepStatus> = {
+  fails: "different",
+  inconclusive: "inconclusive",
+  holds: "succeeded",
+};
+
+function verificationsRollup(attempt: ReviewAttempt): ReviewStepStatus | undefined {
+  const verdicts = new Set<ReviewStepStatus>(
+    attempt.experimentComparisons.flatMap((entry) =>
+      entry.verification ? [CHECKED[entry.verification.verdict]] : [],
+    ),
+  );
+  return (["different", "inconclusive", "succeeded"] as const).find((verdict) =>
+    verdicts.has(verdict),
+  );
+}
 
 function experimentsRollup(attempt: ReviewAttempt): ReviewStepStatus | undefined {
   const verdicts = new Set<ReviewStepStatus>(
@@ -86,6 +117,7 @@ const SETTLED: readonly ReviewStepStatus[] = [
   "equivalent",
   "different",
   "inconclusive",
+  "unverified",
 ];
 
 function stepStatus(
@@ -110,6 +142,7 @@ function verdict(attempt: ReviewAttempt, key: ReviewStepKey): ReviewStepStatus |
     return outcome.verdict === "passed" ? "succeeded" : "uninhabitable";
   }
   if (key === "experiments") return experimentsRollup(attempt);
+  if (key === "verifications") return verificationsRollup(attempt);
   return undefined;
 }
 

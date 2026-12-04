@@ -7,6 +7,7 @@ import {
   useStartActivationReviewMutation,
   useStartBuildExperimentEnvironmentReviewMutation,
   useStartExperimentReviewMutation,
+  useStartExperimentVerificationReviewMutation,
   useStartSourceReviewMutation,
 } from "./mutations";
 
@@ -28,6 +29,7 @@ describe("review mutations", () => {
     const reviewBuildExperimentEnvironment = vi.fn().mockResolvedValue(opened);
     const reviewActivateExperimentEnvironment = vi.fn().mockResolvedValue(opened);
     const reviewRunExperiment = vi.fn().mockResolvedValue(opened);
+    const reviewVerifyExperiment = vi.fn().mockResolvedValue(opened);
     const { Wrapper } = createShellWrapper({
       reeId: "ree-1",
       services: fakeApiServices({
@@ -36,6 +38,7 @@ describe("review mutations", () => {
           reviewBuildExperimentEnvironment,
           reviewActivateExperimentEnvironment,
           reviewRunExperiment,
+          reviewVerifyExperiment,
         },
       }),
     });
@@ -45,6 +48,7 @@ describe("review mutations", () => {
         build_experiment_environment: useStartBuildExperimentEnvironmentReviewMutation(),
         activation: useStartActivationReviewMutation(),
         experiment: useStartExperimentReviewMutation(),
+        verification: useStartExperimentVerificationReviewMutation(),
       }),
       { wrapper: Wrapper },
     );
@@ -71,6 +75,13 @@ describe("review mutations", () => {
     });
     expect(reviewActivateExperimentEnvironment).toHaveBeenCalledWith("ree-1", "review-1");
     expect(reviewRunExperiment).toHaveBeenCalledWith("ree-1", "review-1", "hello world");
+    await act(() =>
+      result.current.verification.mutateAsync({
+        reviewId: "review-1",
+        experimentName: "hello world",
+      }),
+    );
+    expect(reviewVerifyExperiment).toHaveBeenCalledWith("ree-1", "review-1", "hello world");
   });
 
   it("returns no attempt id when an older response does not expose one", async () => {

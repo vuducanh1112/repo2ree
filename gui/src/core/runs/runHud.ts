@@ -69,7 +69,12 @@ export const RUN_HUD_TABS = [
     key: "experiment",
     abbrev: "EXP",
     label: STEP_NAMES.experiments,
-    operations: ["run_experiment", "review_run_experiment"],
+    operations: [
+      "run_experiment",
+      "verify_experiment",
+      "review_run_experiment",
+      "review_verify_experiment",
+    ],
   },
 ] as const satisfies readonly RunHudTab[];
 

@@ -17,10 +17,12 @@ def test_re_running_a_receipt_stales_everything_made_from_it() -> None:
         "cross_check_sbom",
         "generate_sbom",
         "run_experiment",
+        "verify_experiment",
     )
-    assert downstream["activate_experiment_environment"] == ("run_experiment",)
+    assert downstream["activate_experiment_environment"] == ("run_experiment", "verify_experiment")
     assert downstream["generate_sbom"] == ("cross_check_sbom",)
-    assert downstream["run_experiment"] == ()
+    assert downstream["run_experiment"] == ("verify_experiment",)
+    assert downstream["verify_experiment"] == ()
 
 
 def test_the_graph_draws_every_dependency_the_specification_states() -> None:

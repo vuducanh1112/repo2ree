@@ -37,6 +37,7 @@ from repo2ree_ree.receipt import (
     ObserveHardwareReceipt,
     RunExperimentReceipt,
     RunScriptDigest,
+    VerifyExperimentReceipt,
     VerifyScriptDigest,
 )
 from repo2ree_ree.reserved_paths import (
@@ -218,11 +219,16 @@ class ReeReceipts(_DomainModel):
     cross_check_sbom: CrossCheckSbomReceipt | None = None
     activate_experiment_environment: ActivateExperimentEnvironmentReceipt | None = None
     experiments: dict[str, RunExperimentReceipt] = Field(default_factory=dict)
+    verifications: dict[str, VerifyExperimentReceipt] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _experiment_keys_match(self) -> ReeReceipts:
-        for name, receipt in self.experiments.items():
-            if name != receipt.experiment_name:
+        keyed: list[tuple[str, str]] = [
+            *((name, receipt.experiment_name) for name, receipt in self.experiments.items()),
+            *((name, receipt.experiment_name) for name, receipt in self.verifications.items()),
+        ]
+        for name, experiment_name in keyed:
+            if name != experiment_name:
                 raise ValueError("experiment receipt key must equal receipt experiment_name")
         return self
 

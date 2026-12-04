@@ -41,6 +41,7 @@ function harness() {
     activateExperimentEnvironment: vi.fn().mockResolvedValue(wireRun()),
     evaluateReproducibility: vi.fn().mockResolvedValue(wireRun()),
     runExperiment: vi.fn().mockResolvedValue(wireRun()),
+    verifyExperiment: vi.fn().mockResolvedValue(wireRun()),
     listRuns: vi.fn().mockResolvedValue({ runs: [wireRun()], next_cursor: null }),
     getRun: vi.fn().mockResolvedValue(wireRun()),
     listRunLogs: vi.fn().mockResolvedValue({
@@ -172,6 +173,10 @@ describe("createReeRunsClient", () => {
       }),
     );
     await expect(client.startExperimentRun("ree-1", "hello")).resolves.toMatchObject({
+      reeId: "ree-1",
+      run: { runId: "run-1" },
+    });
+    await expect(client.startExperimentVerification("ree-1", "hello")).resolves.toMatchObject({
       reeId: "ree-1",
       run: { runId: "run-1" },
     });

@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-import shutil
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 
-from repo2ree_core.digests import digest_file, digest_output_paths
+from repo2ree_core.digests import digest_file
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.execution.capture import author_capture
+from repo2ree_core.execution.experiment.outputs import keep_outputs
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
@@ -87,7 +87,7 @@ def handle_runnable_operation(
         log("system", "warn", f"{kind} canceled")
         return ActionResult(status="canceled", outputs=outputs.model_dump(mode="json", exclude_none=True))
     if outcome.status != "succeeded":
-        exit_code = outcome.run_outputs.verify_exit_code or outcome.run_outputs.exit_code or 1
+        exit_code = outcome.run_outputs.exit_code or 1
         log("system", "error", f"{kind} failed with exit code {exit_code}")
         return ActionResult.failed(
             "execution",
@@ -95,16 +95,20 @@ def handle_runnable_operation(
             exit_code=exit_code,
             outputs=outputs.model_dump(mode="json", exclude_none=True),
         )
-    expected_verify = isinstance(definition, ExperimentDefinition)
-    if outcome.run_outputs.exit_code != 0 or (outcome.run_outputs.verify_exit_code == 0) != expected_verify:
-        message = f"{kind} reported success without complete successful script outcomes"
+    if outcome.run_outputs.exit_code != 0:
+        message = f"{kind} reported success without a successful script outcome"
         log("system", "error", message)
         return ActionResult.failed("internal", message)
 
     produced_output_digest: Digest | None = None
     if isinstance(definition, ExperimentDefinition) and definition.output_paths:
         try:
-            produced_output_digest = _capture_experiment_outputs(layout, workspace, definition, log)
+            produced_output_digest = keep_outputs(
+                layout.results_dir(definition.name),
+                workspace,
+                [str(path) for path in definition.output_paths],
+                log,
+            )
         except Exception as exc:
             return failed_from_exception(exc, f"failed to capture experiment outputs: {exc}")
 
@@ -169,14 +173,11 @@ def _already_current(
     receipt: ActivateExperimentEnvironmentReceipt | RunExperimentReceipt,
     log: LogSink,
 ) -> ActionResult:
-    experiment = isinstance(definition, ExperimentDefinition)
     label = definition.name if isinstance(definition, ExperimentDefinition) else "activation"
     log("system", "info", f"{label} is current: nothing to do (--again runs it anyway)")
     outputs = RunnableOperationOutputs(
         subject_name=label,
         exit_code=0,
-        verify_exit_code=0 if experiment else None,
-        verdict="pass" if experiment else None,
         experiment_environment_path=str(getattr(receipt, "experiment_environment_path", None) or ""),
         receipt=receipt,
     )
@@ -221,12 +222,6 @@ def _check_experiment_scripts(definition: ExperimentDefinition, workspace: Path)
         definition.run_script_size,
         label="run script",
     )
-    _check_script(
-        workspace / str(definition.verify_script_path),
-        definition.verify_script_digest,
-        definition.verify_script_size,
-        label="verification script",
-    )
 
 
 def _check_activation_evidence(ree: Ree) -> None:
@@ -263,7 +258,6 @@ def _as_runnable(
         activate_script=activate_script,
         launch=launch,
         run_script=str(definition.run_script_path),
-        verify_script=str(definition.verify_script_path),
         output_paths=tuple(str(path) for path in definition.output_paths),
     )
 
@@ -324,38 +318,10 @@ def _successful_receipt(
         experiment_environment_digest=experiment_environment_digest,
         activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
         run_script_digest=definition.run_script_digest,
-        verify_script_digest=definition.verify_script_digest,
         run_exit_code=0,
-        verify_exit_code=0,
         produced_output_digest=produced_output_digest,
         working_environment=working_environment,
         launch_script_digest=launch_script_digest,
         launched=launched,
         captured=captured,
     )
-
-
-def _capture_experiment_outputs(
-    layout: ReeLayout,
-    workspace: Path,
-    definition: ExperimentDefinition,
-    log: LogSink,
-) -> Digest:
-    output_paths = [str(path) for path in definition.output_paths]
-    result_store = layout.results_dir(definition.name)
-    if result_store.exists():
-        shutil.rmtree(result_store)
-    for relative in output_paths:
-        source = workspace / relative
-        if source.is_dir():
-            shutil.copytree(source, result_store / relative, dirs_exist_ok=True)
-        elif source.is_file():
-            destination = result_store / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
-        else:
-            log("system", "warn", f"declared output not found, skipping capture: {relative}")
-    digest = digest_output_paths(workspace, output_paths)
-    if digest is None:
-        raise AssertionError("declared experiment outputs produced no digest")
-    return digest

@@ -3,6 +3,8 @@ from __future__ import annotations
 from repo2ree_protocol.command import (
     ReviewActivateExperimentEnvironmentArgs,
     ReviewActivateExperimentEnvironmentCommand,
+    RunExperimentArgs,
+    RunExperimentCommand,
     SuggestScriptsArgs,
     SuggestScriptsCommand,
     WriteScriptArgs,
@@ -30,6 +32,11 @@ def test_reads_keep_the_words_a_person_types() -> None:
 def test_an_argv_says_only_what_differs_from_the_defaults() -> None:
     cmd = WriteScriptCommand(args=WriteScriptArgs(path="ree-scripts/build_experiment_environment.sh", content="x"))
     assert to_argv(cmd) == (["write-script", "--", "ree-scripts/build_experiment_environment.sh"], b"x")
+
+
+def test_a_command_s_argv_runs_that_operation_alone() -> None:
+    run = RunExperimentCommand(args=RunExperimentArgs(experiment_name="fig"))
+    assert to_argv(run) == (["run-experiment", "--no-verify", "--", "fig"], None)
 
 
 def test_a_target_is_its_kind_and_experiment() -> None:

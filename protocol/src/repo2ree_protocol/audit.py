@@ -24,6 +24,7 @@ class StepAudit(_AuditModel):
 class ExperimentAudit(_AuditModel):
     name: str
     run: StepAudit
+    verify: StepAudit
 
 
 class ReeAudit(_AuditModel):
@@ -43,11 +44,11 @@ class ReeAudit(_AuditModel):
             for name, step in ((field, getattr(self, field)) for field in _STEP_FIELDS)
             if step.evidence == "stale"
         ]
-        named.extend(
-            (f"experiment '{experiment.name}'", experiment.run)
-            for experiment in self.experiments
-            if experiment.run.evidence == "stale"
-        )
+        for experiment in self.experiments:
+            if experiment.run.evidence == "stale":
+                named.append((f"experiment '{experiment.name}'", experiment.run))
+            if experiment.verify.evidence == "stale":
+                named.append((f"verification of '{experiment.name}'", experiment.verify))
         return tuple(named)
 
 

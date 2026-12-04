@@ -24,6 +24,8 @@ from repo2ree_protocol.command import (
     ObserveHardwareCommand,
     RunExperimentArgs,
     RunExperimentCommand,
+    VerifyExperimentArgs,
+    VerifyExperimentCommand,
 )
 from repo2ree_ree.reproducibility import ReproducibilityReport
 from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
@@ -272,6 +274,29 @@ def run_experiment_route(
                 request_payload={"experiment_name": experiment_name},
                 canceled_message="Experiment run canceled",
                 fallback_outputs={"subject_name": experiment_name},
+                idempotency_key=payload.idempotency_key,
+            )
+        )
+    )
+
+
+@stages_router.post(
+    "/api/v1/rees/{ree_id}/verify-experiment/{experiment_name}",
+    operation_id="verifyExperiment",
+    openapi_extra=runs("verify_experiment"),
+    response_model=RunSummary,
+    responses=ERROR_RESPONSES,
+)
+def verify_experiment_route(ree_id: str, experiment_name: str, payload: CreateRunPayload) -> RunSummary:
+    return RunSummary.model_validate(
+        run_summary(
+            start_single_command_run(
+                ree_id,
+                action="verify_experiment",
+                command=VerifyExperimentCommand(args=VerifyExperimentArgs(experiment_name=experiment_name)),
+                request_payload={"experiment_name": experiment_name},
+                canceled_message="Experiment verification canceled",
+                fallback_outputs={"experiment_name": experiment_name, "verdict": "fail"},
                 idempotency_key=payload.idempotency_key,
             )
         )

@@ -308,10 +308,13 @@ def verdict_rows(review: FinalReview) -> list[list[str]]:
         exit_code = "—" if activation.exit_code is None else str(activation.exit_code)
         rows.append(["activation", verdict(activation.verdict), basis(activation.basis), f"exit code {esc(exit_code)}"])
     for experiment in report.experiment_comparisons:
+        checked = experiment.verification
         check = (
-            f"<code>{esc(experiment.verify_script_path)}</code> exited "
-            f"{esc(experiment.observed_verify_exit_code)}, the author's "
-            f"{esc(experiment.expected_verify_exit_code)}<br>"
+            f"<code>{esc(checked.verify_script_path)}</code> exited {esc(checked.exit_code)} on "
+            f"{'the review' if checked.outputs_basis == 'independent' else 'the author'}'s outputs: "
+            f"{esc(checked.verdict)}<br>"
+            if checked is not None
+            else "not verified<br>"
         )
         rows.append(
             [

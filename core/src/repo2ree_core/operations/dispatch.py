@@ -28,6 +28,7 @@ from repo2ree_core.operations.handlers.author.sign_ree import handle_sign_ree
 from repo2ree_core.operations.handlers.author.suggest_scripts import (
     handle_suggest_scripts,
 )
+from repo2ree_core.operations.handlers.author.verify_experiment import handle_verify_experiment
 from repo2ree_core.operations.handlers.author.write_script import handle_write_script
 from repo2ree_core.operations.handlers.review.acquire_source import handle_review_acquire_source
 from repo2ree_core.operations.handlers.review.activate_experiment_environment import (
@@ -38,6 +39,7 @@ from repo2ree_core.operations.handlers.review.build_experiment_environment impor
 )
 from repo2ree_core.operations.handlers.review.run_experiment import handle_review_run_experiment
 from repo2ree_core.operations.handlers.review.sign_review import handle_sign_review
+from repo2ree_core.operations.handlers.review.verify_experiment import handle_review_verify_experiment
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.command import (
@@ -58,11 +60,13 @@ from repo2ree_protocol.command import (
     ReviewActivateExperimentEnvironmentCommand,
     ReviewBuildExperimentEnvironmentCommand,
     ReviewRunExperimentCommand,
+    ReviewVerifyExperimentCommand,
     RunExperimentCommand,
     SealReeCommand,
     SignReeCommand,
     SignReviewCommand,
     SuggestScriptsCommand,
+    VerifyExperimentCommand,
     WriteScriptCommand,
 )
 from repo2ree_protocol.execution import ExecutionContext
@@ -160,6 +164,8 @@ def _dispatch(
         )
     if isinstance(cmd, ReviewRunExperimentCommand):
         return handle_review_run_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
+    if isinstance(cmd, ReviewVerifyExperimentCommand):
+        return handle_review_verify_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, LoadReeBundleCommand):
         return handle_load_ree_bundle(cmd.args, layout=layout, log=log, is_canceled=cancel)
     if isinstance(cmd, SignReeCommand):
@@ -180,6 +186,8 @@ def _dispatch(
         return handle_evaluate_reproducibility(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, RunExperimentCommand):
         return handle_run_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
+    if isinstance(cmd, VerifyExperimentCommand):
+        return handle_verify_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, ObserveHardwareCommand):
         return handle_observe_hardware(layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, GenerateSbomCommand):

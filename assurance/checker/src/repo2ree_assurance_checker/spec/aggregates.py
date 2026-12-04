@@ -246,8 +246,14 @@ class AggregateSpec(SpecModel):
                 raise ValueError(f"{self.name}: keyed receipt {name} must be about a keyed field")
             if unknown := set(receipt.made_from) - set(self.receipts):
                 raise ValueError(f"{self.name}: receipt {name} is made from undeclared receipts {sorted(unknown)}")
-            if name in receipt.made_from or any(self.receipts[other].keyed for other in receipt.made_from):
-                raise ValueError(f"{self.name}: receipt {name} must be made from other, unkeyed receipts")
+            if name in receipt.made_from:
+                raise ValueError(f"{self.name}: receipt {name} must be made from other receipts")
+            for other in receipt.made_from:
+                if self.receipts[other].keyed and not self._same_item(name, other):
+                    raise ValueError(
+                        f"{self.name}: receipt {name} is made from the keyed receipt {other}: only a keyed receipt "
+                        "may be, and only from the same item"
+                    )
             if receipt.basis is not None and any(
                 ITEM in pair.recorded or KEYED in pair.recorded for pair in receipt.basis
             ):
@@ -318,6 +324,13 @@ class AggregateSpec(SpecModel):
             wildcard=path.endswith(WILDCARD),
         )
 
+    def _same_item(self, name: str, other: str) -> bool:
+        receipt, at = self.receipts[name], self.location(other)
+        naming = [
+            pair.now for pair in receipt.basis or () if pair.now == at or pair.now.startswith((f"{at}.", f"{at}["))
+        ]
+        return receipt.keyed and all(now.startswith(f"{at}{ITEM}") for now in naming)
+
     def location(self, name: str) -> str:
         return self.receipts[name].at or f"receipts.{name}"
 
@@ -329,7 +342,8 @@ class AggregateSpec(SpecModel):
         moves: EdgeOperations = defaultdict(set)
         if receipt.keyed:
             moves[(CREATED, "missing")] |= sets_about
-            moves[(CREATED, "current")].add(self.restored_by)
+            for standing in STANDINGS:
+                moves[(CREATED, standing)].add(self.restored_by)
         else:
             moves[(CREATED, self.initial_standing(name))].add(self.created_by)
         moves[("not_applicable", "missing")] |= sets_about

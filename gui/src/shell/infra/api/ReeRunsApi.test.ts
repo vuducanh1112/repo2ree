@@ -20,6 +20,7 @@ describe("ReeRunsApi", () => {
     await api.activateExperimentEnvironment("ree/1", {});
     await api.evaluateReproducibility("ree/1", { strict: true });
     await api.runExperiment("ree/1", "hello world", {});
+    await api.verifyExperiment("ree/1", "hello world");
 
     expect(request.mock.calls.map(([path, init]) => [path, init.method, init.body])).toEqual([
       [
@@ -33,6 +34,7 @@ describe("ReeRunsApi", () => {
       ["/api/v1/rees/ree%2F1/activate-experiment-environment", "POST", "{}"],
       ["/api/v1/rees/ree%2F1/evaluate-reproducibility", "POST", '{"strict":true}'],
       ["/api/v1/rees/ree%2F1/run-experiment/hello%20world", "POST", "{}"],
+      ["/api/v1/rees/ree%2F1/verify-experiment/hello%20world", "POST", "{}"],
     ]);
   });
 

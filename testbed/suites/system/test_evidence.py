@@ -42,12 +42,13 @@ def test_rewriting_or_deleting_a_script_makes_what_it_ran_stale(api: Api, new_re
     api.write(ree_id, EXPERIMENT_SCRIPT, recipe("experiment.sh") + "# touched\n")
     assert standing(api, ree_id)[f"run_experiment:{EXPERIMENT}"] == "stale"
     api.succeed(ree_id, f"run-experiment/{EXPERIMENT}")
+    api.succeed(ree_id, f"verify-experiment/{EXPERIMENT}")
     api.write(ree_id, EXPERIMENT_VERIFY, "#!/usr/bin/env sh\nset -eu\nexit 0\n")
     unchecked = standing(api, ree_id)
-    assert (unchecked["activate_experiment_environment"], unchecked[f"run_experiment:{EXPERIMENT}"]) == (
+    assert (unchecked[f"run_experiment:{EXPERIMENT}"], unchecked[f"verify_experiment:{EXPERIMENT}"]) == (
         "current",
         "stale",
-    )
+    ), "a new criterion leaves the run as it was and its verification behind"
 
 
 def test_removing_the_source_clears_the_evidence_made_from_it(api: Api, new_ree: Callable[..., str]) -> None:

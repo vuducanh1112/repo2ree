@@ -135,6 +135,7 @@ describe("ReeApi", () => {
     });
     await api.reviewActivateExperimentEnvironment(reeId, "review/1");
     await api.reviewRunExperiment(reeId, "review/1", "hello world");
+    await api.reviewVerifyExperiment(reeId, "review/1", "hello world");
 
     expect(client.request.mock.calls.map(([path]) => path)).toEqual([
       "/api/v1/rees/ree-1/reproducibility-report",
@@ -143,7 +144,9 @@ describe("ReeApi", () => {
       "/api/v1/rees/ree-1/reviews/review%2F1/build-experiment-environment",
       "/api/v1/rees/ree-1/reviews/review%2F1/activate-experiment-environment",
       "/api/v1/rees/ree-1/reviews/review%2F1/run-experiment/hello%20world",
+      "/api/v1/rees/ree-1/reviews/review%2F1/verify-experiment/hello%20world",
     ]);
+    expect(client.request.mock.calls.at(-1)?.[1].body).toBe('{"outputs":"independent"}');
   });
 
   it("downloads raw files and extracts archive filenames", async () => {

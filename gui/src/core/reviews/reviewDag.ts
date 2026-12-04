@@ -9,6 +9,7 @@ export type ReviewStepStatus =
   | "identical"
   | "equivalent"
   | "reproduced"
+  | "unverified"
   | "different"
   | "inconclusive"
   | "uninhabitable"
@@ -37,6 +38,7 @@ export const REVIEW_STEPS: readonly ReviewStepDefinition[] = [
     label: STEP_NAMES.experiments,
     dependencies: ["activate_experiment_environment"],
   },
+  { key: "verifications", label: "Verify experiments", dependencies: ["experiments"] },
 ];
 
 export function reviewStep(key: ReviewStepKey): ReviewStepDefinition {

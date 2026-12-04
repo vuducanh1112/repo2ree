@@ -9,7 +9,7 @@ import pytest
 from ree_definitions import LAUNCH, ree_definition, with_fixed_scripts
 
 from repo2ree_authoring.templates import reserved_script_template
-from repo2ree_core.digests import digest_tree
+from repo2ree_core.digests import digest_output_paths, digest_tree
 from repo2ree_core.evidence.review.records import new_review_record, step_state, with_step
 from repo2ree_core.evidence.review.store import load_reviews, read_review_record, write_review_record
 from repo2ree_core.operations.handlers.review import (
@@ -17,6 +17,7 @@ from repo2ree_core.operations.handlers.review import (
     activate_experiment_environment,
     build_experiment_environment,
     run_experiment,
+    verify_experiment,
 )
 from repo2ree_core.operations.steps.review import (
     review_capture,
@@ -35,8 +36,9 @@ from repo2ree_protocol.command import (
     ReviewActivateExperimentEnvironmentArgs,
     ReviewBuildExperimentEnvironmentArgs,
     ReviewRunExperimentArgs,
+    ReviewVerifyExperimentArgs,
 )
-from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.digest import Digest, digest_bytes
 from repo2ree_ree.instant import parse_utc_instant
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
@@ -59,7 +61,7 @@ from repo2ree_ree.primitives import (
     VariableName,
     WorkspacePath,
 )
-from repo2ree_ree.receipt import AcquireSourceReceipt, RunExperimentReceipt
+from repo2ree_ree.receipt import AcquireSourceReceipt, RunExperimentReceipt, VerifyExperimentReceipt
 from repo2ree_ree.reserved_paths import (
     RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
     RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
@@ -98,13 +100,22 @@ def _build_recipe(experiment_environment_path: ExperimentEnvironmentPath) -> Exp
 
 _EXPERIMENT_NAME = "demo"
 _EXPERIMENT = b"#!/bin/sh\nmkdir -p outputs && printf result > outputs/result.txt\n"
-_EXPERIMENT_VERIFY = b'#!/bin/sh\ntest "$(cat outputs/result.txt)" = result\n'
+_EXPERIMENT_VERIFY = b"#!/bin/sh\ngrep -q result outputs/result.txt\n"
+_AUTHOR_OUTPUT = b"the author's result"
+
+
+def _author_outputs(root: Path, content: bytes = _AUTHOR_OUTPUT) -> Digest:
+    (root / "outputs").mkdir(parents=True, exist_ok=True)
+    (root / "outputs/result.txt").write_bytes(content)
+    digest = digest_output_paths(root, ["outputs/result.txt"])
+    assert digest is not None
+    return digest
 
 
 _DIRECT = reserved_script_template(RESERVED_LAUNCH_SCRIPT).encode()
 
 
-def _author_ree(launch: bytes = _DIRECT) -> Ree:
+def _author_ree(launch: bytes = _DIRECT, outputs: Digest | None = None) -> Ree:
     experiment = ExperimentDefinition(
         name=_EXPERIMENT_NAME,
         run_script_path=OverlayPath(experiment_run_script_path(_EXPERIMENT_NAME)),
@@ -126,9 +137,27 @@ def _author_ree(launch: bytes = _DIRECT) -> Ree:
         experiment_environment_digest=digest_bytes(_EXPERIMENT_ENVIRONMENT),
         activate_experiment_environment_script_digest=digest_bytes(_ACTIVATE),
         run_script_digest=digest_bytes(_EXPERIMENT),
-        verify_script_digest=digest_bytes(_EXPERIMENT_VERIFY),
-        verify_exit_code=0,
         launch_script_digest=LAUNCH,
+        produced_output_digest=outputs,
+    )
+    verifications = (
+        {
+            _EXPERIMENT_NAME: VerifyExperimentReceipt(
+                run_id=RunId("author-verification"),
+                started_at=_NOW,
+                finished_at=_NOW,
+                duration_ms=0,
+                recorded_at=_NOW,
+                experiment_name=_EXPERIMENT_NAME,
+                snapshot_digest=digest_bytes(b"snapshot"),
+                verify_script_digest=digest_bytes(_EXPERIMENT_VERIFY),
+                verified_run_id=RunId("author-experiment"),
+                verified_output_digest=outputs,
+                launch_script_digest=LAUNCH,
+            )
+        }
+        if outputs is not None
+        else {}
     )
     return Ree(
         subject=ReeSubject(
@@ -141,7 +170,7 @@ def _author_ree(launch: bytes = _DIRECT) -> Ree:
                 experiments=(experiment,),
                 launch=LaunchDefinition(launch_script_digest=digest_bytes(launch), launch_script_size=len(launch)),
             ),
-            receipts=ReeReceipts(experiments={_EXPERIMENT_NAME: author_experiment}),
+            receipts=ReeReceipts(experiments={_EXPERIMENT_NAME: author_experiment}, verifications=verifications),
         )
     )
 
@@ -189,7 +218,7 @@ def _workbench(
     layout = ReeLayout(tmp_path / "ree")
     store = ReeDirectory(layout)
     store.ensure_dirs()
-    store.write_ree(_author_ree(launch))
+    store.write_ree(_author_ree(launch, _author_outputs(layout.results_dir(_EXPERIMENT_NAME))))
     review = layout.review(_REVIEW_ID)
     kept = review.kept_environment(_EXPERIMENT_ENVIRONMENT_PATH)
     kept.parent.mkdir(parents=True)
@@ -551,12 +580,13 @@ def test_experiment_uses_definition_and_author_receipt_baseline(
     )
 
     assert result.status == "succeeded"
-    assert result.outputs["comparison"]["verdict"] == "reproduced"
+    assert result.outputs["comparison"]["verdict"] == "unverified"
     assert result.outputs["receipt"]["status"] == "succeeded"
-    assert result.outputs["receipt"]["verify_script_digest"] == digest_bytes(_EXPERIMENT_VERIFY)
     record = read_review_record(layout.review(_REVIEW_ID))
     assert record is not None
     assert [receipt.experiment_name for receipt in record.receipts.experiments] == [_EXPERIMENT_NAME]
+    kept = layout.review(_REVIEW_ID).results_dir(_EXPERIMENT_NAME) / "outputs/result.txt"
+    assert kept.read_bytes() == b"result", "the review keeps the outputs of its own run"
 
 
 def test_a_bundled_source_in_a_rebuilt_environment_is_recorded_and_told_as_such(
@@ -657,7 +687,11 @@ def test_a_review_launches_the_authors_scripts_through_the_authors_launch_with_i
     assert outputs["receipt"]["launched"]["slurm_job_id"] == "4711"
     assert outputs["comparison"]["expected_launch_script_digest"] == LAUNCH
     assert outputs["comparison"]["launch_script_digest"] == digest_bytes(launch)
-    assert outputs["comparison"]["verdict"] == "reproduced"
+    assert outputs["comparison"]["verdict"] == "unverified"
+    verified = _verify(layout).outputs
+    assert verified["receipt"]["launched"]["slurm_job_id"] == "4711"
+    assert verified["receipt"]["launch_script_digest"] == digest_bytes(launch)
+    assert verified["comparison"]["verdict"] == "reproduced"
 
 
 def test_a_review_that_chose_native_runs_the_authors_scripts_directly(
@@ -669,7 +703,9 @@ def test_a_review_that_chose_native_runs_the_authors_scripts_directly(
     activation = _activate(layout).outputs["receipt"]
     assert (activation["launch_script_digest"], activation["launched"]) == (None, None)
     assert not options.exists()
-    assert _experiment(layout)["comparison"]["verdict"] == "reproduced"
+    assert _experiment(layout)["comparison"]["verdict"] == "unverified"
+    verified = _verify(layout).outputs["receipt"]
+    assert (verified["launch_script_digest"], verified["launched"]) == (None, None)
 
 
 def test_a_review_does_not_launch_through_a_copy_that_is_not_the_authors_launch(
@@ -682,6 +718,106 @@ def test_a_review_does_not_launch_through_a_copy_that_is_not_the_authors_launch(
     assert result.status == "failed"
     assert result.failure is not None
     assert "cannot launch the author's scripts" in result.failure.message
+
+
+def _verify(layout: ReeLayout, outputs: EvidenceBasis = "independent", run_id: str = "review-verification"):
+    return verify_experiment.handle_review_verify_experiment(
+        ReviewVerifyExperimentArgs(review_id=_REVIEW_ID, experiment_name=_EXPERIMENT_NAME, outputs=outputs),
+        run_id=run_id,
+        log=lambda *_: None,
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+
+
+def test_a_reproduction_whose_outputs_differ_is_reproduced_once_the_authors_check_accepts_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _workbench(tmp_path, monkeypatch)
+    assert _activate(layout).outputs["outcome"]["verdict"] == "passed"
+    assert _experiment(layout)["comparison"]["verdict"] == "unverified"
+
+    result = _verify(layout)
+
+    assert result.status == "succeeded", result.failure
+    comparison = result.outputs["comparison"]
+    verification = comparison["verification"]
+    assert comparison["verdict"] == "reproduced"
+    assert (verification["outputs_basis"], verification["verdict"], verification["exit_code"]) == (
+        "independent",
+        "holds",
+        0,
+    )
+    assert verification["verified_output_digest"] == comparison["observed_output_digest"]
+    record = read_review_record(layout.review(_REVIEW_ID))
+    assert record is not None
+    assert [receipt.experiment_name for receipt in record.receipts.verifications] == [_EXPERIMENT_NAME]
+    assert step_state(record, "verifications").status == "completed"  # type: ignore[union-attr]
+
+
+def test_outputs_the_authors_check_rejects_are_different(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    layout = _workbench(tmp_path, monkeypatch)
+    _activate(layout)
+    _experiment(layout)
+    (layout.review(_REVIEW_ID).results_dir(_EXPERIMENT_NAME) / "outputs/result.txt").write_bytes(b"nothing")
+
+    comparison = _verify(layout).outputs["comparison"]
+
+    assert (comparison["verification"]["verdict"], comparison["verdict"]) == ("fails", "different")
+
+
+def test_the_authors_shipped_outputs_are_checked_without_reproducing_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _workbench(tmp_path, monkeypatch)
+
+    comparison = _verify(layout, "bundled").outputs["comparison"]
+
+    assert comparison["verification"]["outputs_basis"] == "bundled"
+    assert comparison["verification"]["verdict"] == "holds"
+    assert comparison["run_exit_code"] is None
+    assert comparison["verdict"] == "inconclusive", "checking the author's outputs reproduces nothing"
+
+    _activate(layout)
+    rerun = _experiment(layout)["comparison"]
+    assert rerun["verification"]["outputs_basis"] == "bundled", "a reproduction keeps the check of the author's"
+    assert rerun["verdict"] == "unverified"
+    refused = _verify(layout, "bundled")
+    assert refused.failure is not None
+    assert "its own outputs are the ones to check" in refused.failure.message
+    assert _verify(layout).outputs["comparison"]["verdict"] == "reproduced"
+    again = _experiment(layout)["comparison"]
+    assert again["verification"] is None, "a new run's outputs are not the ones verified before"
+
+
+def test_a_review_that_only_checks_the_authors_outputs_takes_the_authors_scripts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _workbench(tmp_path, monkeypatch)
+    review = layout.review(_REVIEW_ID)
+    for relative in (experiment_verify_script_path(_EXPERIMENT_NAME), RESERVED_LAUNCH_SCRIPT):
+        target = layout.overlay / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((review.overlay / relative).read_bytes())
+    shutil.rmtree(review.overlay)
+    write_review_record(review, _acquired(review))
+
+    result = _verify(layout, "bundled")
+
+    assert result.status == "succeeded", result.failure
+    assert result.outputs["comparison"]["verification"]["verdict"] == "holds"
+
+
+def test_a_review_verifies_its_own_outputs_only_after_reproducing_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _workbench(tmp_path, monkeypatch)
+
+    result = _verify(layout)
+
+    assert result.status == "failed"
+    assert result.failure is not None
+    assert "has not reproduced 'demo'" in result.failure.message
 
 
 def _experiment_result(layout: ReeLayout):
@@ -703,7 +839,6 @@ def test_each_review_step_runs_in_a_workspace_of_its_own(tmp_path: Path, monkeyp
 
     assert result.status == "succeeded"
     assert result.outputs["receipt"]["run_exit_code"] == 0
-    assert result.outputs["receipt"]["verify_exit_code"] == 0
     assert [path.name for path in layout.review(_REVIEW_ID).runs.glob("*.workspace")] == ["review-experiment.workspace"]
 
 

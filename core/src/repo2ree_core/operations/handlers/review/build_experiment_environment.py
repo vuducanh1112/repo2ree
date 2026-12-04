@@ -24,6 +24,7 @@ from repo2ree_core.operations.steps.review import (
     require_review_record,
     review_capture,
     review_launch,
+    stage_author_overlay,
     tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -106,7 +107,7 @@ def handle_review_build_experiment_environment(
         return stop("failed", _basis_refusal(args.basis))
 
     try:
-        _stage_author_overlay(layout, review_layout)
+        stage_author_overlay(layout, review_layout)
     except OSError as exc:
         return stop("failed", f"could not stage the author overlay: {exc}")
     overlay_digest = digest_tree(review_layout.overlay)
@@ -248,16 +249,6 @@ def handle_review_build_experiment_environment(
         comparison=comparison,
     )
     return ActionResult(status="succeeded", exit_code=0, outputs=outputs.model_dump(mode="json"))
-
-
-def _stage_author_overlay(ree_layout: ReeLayout, review_layout: ReviewLayout) -> None:
-    if review_layout.overlay.exists():
-        shutil.rmtree(review_layout.overlay)
-    review_layout.root.mkdir(parents=True, exist_ok=True)
-    if ree_layout.overlay.is_dir():
-        shutil.copytree(ree_layout.overlay, review_layout.overlay)
-    else:
-        review_layout.overlay.mkdir()
 
 
 def _certify(

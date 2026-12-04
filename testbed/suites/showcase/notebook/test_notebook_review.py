@@ -13,5 +13,6 @@ def test_a_reviewer_reruns_the_notebook_and_the_result_is_reproduced(client: Cli
     assert "rate: 0.1735 per hour" in reproduction.logs
     [comparison] = reproduction.review.experiment_comparisons
     assert comparison.verdict == F.verdict
-    assert comparison.observed_verify_exit_code == 0
+    assert comparison.verification is not None
+    assert (comparison.verification.verdict, comparison.verification.exit_code) == ("holds", 0)
     assert comparison.expected_output_digest != comparison.observed_output_digest

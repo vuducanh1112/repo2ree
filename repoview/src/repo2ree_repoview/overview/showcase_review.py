@@ -18,7 +18,7 @@ Basis = Literal["independent", "bundled"]
 SourceVerdict = Literal["identical", "different", "inconclusive"]
 EnvironmentVerdict = Literal["identical", "equivalent", "different", "inconclusive"]
 ActivationVerdict = Literal["passed", "failed"]
-ExperimentVerdict = Literal["identical", "reproduced", "different", "inconclusive"]
+ExperimentVerdict = Literal["identical", "reproduced", "unverified", "different", "inconclusive"]
 Verdict = SourceVerdict | EnvironmentVerdict | ActivationVerdict | ExperimentVerdict
 
 
@@ -77,15 +77,20 @@ class ActivationOutcome(Document):
     exit_code: int | None = None
 
 
+class ExperimentVerification(Document):
+    outputs_basis: Basis
+    verdict: Literal["holds", "fails", "inconclusive"]
+    verify_script_path: str
+    exit_code: int | None = None
+
+
 class ExperimentComparison(Document):
     experiment_name: str
     basis: Basis
     verdict: ExperimentVerdict
-    verify_script_path: str = ""
     expected_output_digest: str | None = None
     observed_output_digest: str | None = None
-    expected_verify_exit_code: int | None = None
-    observed_verify_exit_code: int | None = None
+    verification: ExperimentVerification | None = None
 
 
 class ReviewReport(Document):

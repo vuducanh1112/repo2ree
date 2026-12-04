@@ -46,6 +46,8 @@ export const endpoints = {
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/evaluate-reproducibility`,
   runExperiment: (reeId: string, experimentName: string) =>
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/run-experiment/${encodeURIComponent(experimentName)}`,
+  verifyExperiment: (reeId: string, experimentName: string) =>
+    `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/verify-experiment/${encodeURIComponent(experimentName)}`,
   reproducibilityReport: (reeId: string) =>
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/reproducibility-report`,
   reeReviews: (reeId: string) => `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/reviews`,
@@ -57,6 +59,8 @@ export const endpoints = {
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/reviews/${encodeURIComponent(reviewId)}/activate-experiment-environment`,
   reviewRunExperiment: (reeId: string, reviewId: string, experimentName: string) =>
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/reviews/${encodeURIComponent(reviewId)}/run-experiment/${encodeURIComponent(experimentName)}`,
+  reviewVerifyExperiment: (reeId: string, reviewId: string, experimentName: string) =>
+    `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/reviews/${encodeURIComponent(reviewId)}/verify-experiment/${encodeURIComponent(experimentName)}`,
   reeRuns: (reeId: string) => `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/runs`,
   reeRun: (reeId: string, runId: string) =>
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/runs/${encodeURIComponent(runId)}`,

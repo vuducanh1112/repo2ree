@@ -67,6 +67,8 @@ from repo2ree_protocol.command import (
     ReviewActivateExperimentEnvironmentCommand,
     ReviewBuildExperimentEnvironmentCommand,
     ReviewRunExperimentCommand,
+    ReviewVerifyExperimentCommand,
+    RunExperimentCommand,
     ScriptTargetSelectorArg,
     SealReeCommand,
     SignReeArgs,
@@ -74,6 +76,7 @@ from repo2ree_protocol.command import (
     SignReviewCommand,
     SuggestScriptsCommand,
     TargetKind,
+    VerifyExperimentCommand,
     WriteScriptArgs,
     WriteScriptCommand,
     command_adapter,
@@ -98,10 +101,12 @@ from repo2ree_protocol.outputs import (
     ReviewActivateExperimentEnvironmentOutputs,
     ReviewBuildExperimentEnvironmentOutputs,
     ReviewRunExperimentOutputs,
+    ReviewVerifyExperimentOutputs,
     RunnableOperationOutputs,
     SealOutputs,
     SignOutputs,
     SignReviewOutputs,
+    VerifyExperimentOutputs,
     outputs_of,
 )
 from repo2ree_protocol.queries import (
@@ -411,8 +416,15 @@ def _run_verb(
     _run_and_finish(invocation, words, command.model_validate({"args": args}), layout)  # type: ignore[arg-type]
 
 
-def _run_and_finish(invocation: Invocation, words: tuple[str, ...], cmd: Command, layout: ReeLayout) -> NoReturn:
-    result = invocation.run(cmd, layout)
+def _run_and_finish(
+    invocation: Invocation,
+    words: tuple[str, ...],
+    cmd: Command,
+    layout: ReeLayout,
+    *,
+    identity: tuple[ExecutionContext, str] | None = None,
+) -> NoReturn:
+    result = invocation.run(cmd, layout, identity=identity)
     finish(
         invocation,
         " ".join(words),
@@ -427,6 +439,7 @@ type _ReviewStepOutputs = (
     | ReviewBuildExperimentEnvironmentOutputs
     | ReviewActivateExperimentEnvironmentOutputs
     | ReviewRunExperimentOutputs
+    | ReviewVerifyExperimentOutputs
 )
 
 
@@ -437,6 +450,7 @@ def _shown(outputs: BaseModel, layout: ReeLayout) -> str:
             | ReviewBuildExperimentEnvironmentOutputs()
             | ReviewActivateExperimentEnvironmentOutputs()
             | ReviewRunExperimentOutputs()
+            | ReviewVerifyExperimentOutputs()
         ):
             return _review_shown(outputs, layout)
         case AcquireSourceOutputs():
@@ -449,6 +463,8 @@ def _shown(outputs: BaseModel, layout: ReeLayout) -> str:
             return render.hardware(outputs)
         case RunnableOperationOutputs():
             return render.ran(outputs)
+        case VerifyExperimentOutputs():
+            return render.verified(outputs)
         case BuildExperimentEnvironmentOutputs():
             return render.built(outputs)
         case GenerateSbomOutputs():
@@ -842,6 +858,33 @@ def _newest_review(invocation: Invocation, words: str, layout: ReeLayout) -> str
     return reviews[0].review_id
 
 
+def _run_then_verify(
+    invocation: Invocation, words: tuple[str, ...], command: type[BaseModel], spelling: Spelling, params: Params
+) -> None:
+    layout = _layout_or_refuse(invocation, " ".join(words))
+    verify = params.pop("verify")
+    ran = RunExperimentCommand.model_validate({"args": spelling.build(params, None)})
+    if not verify:
+        _run_and_finish(invocation, words, ran, layout)
+    result = invocation.run(ran, layout)
+    if result.status != "succeeded":
+        finish(
+            invocation,
+            " ".join(words),
+            result,
+            render_with=lambda _outputs: _shown(outputs_of(str(ran.operation), result), layout),
+            ran=True,
+        )
+    verifying = VerifyExperimentCommand.model_validate(
+        {"args": {"experiment_name": ran.args.experiment_name, "again": ran.args.again}}
+    )
+    verify_words = (*VERBS[VerifyExperimentCommand], ran.args.experiment_name)
+    if not invocation.machine:
+        click.echo(_shown(outputs_of(str(ran.operation), result), layout), err=True)
+        click.echo(click.style(f"ree {' '.join(verify_words)}", bold=True), err=True)
+    _run_and_finish(invocation, verify_words, verifying, layout, identity=invocation.identity(2))
+
+
 def _review_step(
     invocation: Invocation, words: tuple[str, ...], command: type[BaseModel], spelling: Spelling, params: Params
 ) -> None:
@@ -868,6 +911,8 @@ _HANDLERS: dict[type[BaseModel], Handler] = {
     ReviewBuildExperimentEnvironmentCommand: _review_step,
     ReviewActivateExperimentEnvironmentCommand: _review_step,
     ReviewRunExperimentCommand: _review_step,
+    ReviewVerifyExperimentCommand: _review_step,
+    RunExperimentCommand: _run_then_verify,
 }
 _REVIEW_ID = ("review_id",)
 _OPTIONAL: dict[type[BaseModel], tuple[str, ...]] = {
@@ -879,6 +924,7 @@ _OPTIONAL: dict[type[BaseModel], tuple[str, ...]] = {
     ReviewBuildExperimentEnvironmentCommand: _REVIEW_ID,
     ReviewActivateExperimentEnvironmentCommand: _REVIEW_ID,
     ReviewRunExperimentCommand: _REVIEW_ID,
+    ReviewVerifyExperimentCommand: _REVIEW_ID,
 }
 _STAGED = ("upload_token", "archive_name")
 _HIDDEN: dict[type[BaseModel], tuple[str, ...]] = {
@@ -923,6 +969,13 @@ _EXTRA: dict[type[BaseModel], list[click.Parameter]] = {
     SignReeCommand: _SIGNING,
     SignReviewCommand: _SIGNING,
     PatchReeDefinitionCommand: _DEFINE_OPTIONS,
+    RunExperimentCommand: [
+        click.Option(
+            ["--verify/--no-verify", "verify"],
+            default=True,
+            help="Verify the outputs once the run keeps them, as `ree verify-experiment` does; on by default.",
+        )
+    ],
     SuggestScriptsCommand: [
         click.Option(["--write"], is_flag=True, help="Write the proposed script, for one --target."),
         click.Option(["--rule"], default=None, help="With --write, the rule whose proposal to write."),
@@ -954,6 +1007,29 @@ _MORE: dict[type[BaseModel], str] = {
 }
 
 
+def _operation(command: type[BaseModel]) -> str:
+    return str(command.model_fields["operation"].default)
+
+
+_THEN: dict[type[BaseModel], type[BaseModel]] = {
+    SuggestScriptsCommand: WriteScriptCommand,
+    RunExperimentCommand: VerifyExperimentCommand,
+}
+
+
+def _operations(command: type[BaseModel]) -> tuple[str, ...]:
+    then = _THEN.get(command)
+    return (_operation(command),) if then is None else (_operation(command), _operation(then))
+
+
+def _command_outputs(command: type[BaseModel], operation: str) -> Any:
+    if command is SuggestScriptsCommand:
+        return OUTPUTS[operation] | ScriptWritten
+    if (then := _THEN.get(command)) is not None:
+        return OUTPUTS[operation] | OUTPUTS[_operation(then)]
+    return OUTPUTS[operation]
+
+
 def _verb_command(command: type[BaseModel], words: tuple[str, ...]) -> click.Command:
     spelling = Spelling(_args_of(command), optional=_OPTIONAL.get(command, ()), hidden=_HIDDEN.get(command, ()))
     handler = _HANDLERS.get(command, _run_verb)
@@ -970,10 +1046,10 @@ def _verb_command(command: type[BaseModel], words: tuple[str, ...]) -> click.Com
         help=f"{summary}.\n\n{_MORE[command]}" if command in _MORE else summary,
         short_help=summary,
         words=words,
-        outputs=OUTPUTS[operation] | ScriptWritten if command is SuggestScriptsCommand else OUTPUTS[operation],
+        outputs=_command_outputs(command, operation),
         spelling=spelling,
         runs=True,
-        operations=(operation, "write_script") if command is SuggestScriptsCommand else (operation,),
+        operations=_operations(command),
     )
 
 
@@ -992,11 +1068,12 @@ for _command, _words in VERBS.items():
         "review_build_experiment_environment",
         "review_activate_experiment_environment",
         "review_run_experiment",
+        "review_verify_experiment",
     ),
     params=Spelling(ReviewAcquireSourceArgs, optional=_REVIEW_ID).params,
     help=(
-        "Review every step: the source, the experiment environment, the activation and each experiment.\n\nStops at "
-        "the first step that does not succeed. --basis applies to the source and the build."
+        "Review every step: the source, the experiment environment, the activation, and each experiment, run and "
+        "then verified.\n\nStops at the first step that does not succeed. --basis applies to the source and the build."
     ),
 )
 def review_all(**params: Any) -> None:
@@ -1022,11 +1099,22 @@ def review_all(**params: Any) -> None:
             ReviewActivateExperimentEnvironmentCommand.model_validate({"args": {"review_id": review_id}}),
         ),
         *(
-            (
-                [*VERBS[ReviewRunExperimentCommand], name],
-                ReviewRunExperimentCommand.model_validate({"args": {"review_id": review_id, "experiment_name": name}}),
-            )
+            step
             for name in experiments
+            for step in (
+                (
+                    [*VERBS[ReviewRunExperimentCommand], name],
+                    ReviewRunExperimentCommand.model_validate(
+                        {"args": {"review_id": review_id, "experiment_name": name}}
+                    ),
+                ),
+                (
+                    [*VERBS[ReviewVerifyExperimentCommand], name],
+                    ReviewVerifyExperimentCommand.model_validate(
+                        {"args": {"review_id": review_id, "experiment_name": name}}
+                    ),
+                ),
+            )
         ),
     ]
     steps: list[StepRun] = []

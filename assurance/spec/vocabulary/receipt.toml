@@ -39,6 +39,7 @@ generate_sbom = "The experiment environment's SBOM."
 cross_check_sbom = "Declared dependencies checked against the SBOM."
 activate_experiment_environment = "The activation, run alone: it enters the experiment environment and hands over."
 run_experiment = "One declared experiment, run."
+verify_experiment = "One declared experiment's kept outputs, checked by its verify script."
 
 [facts.cause]
 type = "str"

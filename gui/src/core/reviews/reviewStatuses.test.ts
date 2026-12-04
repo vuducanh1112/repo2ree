@@ -7,6 +7,7 @@ import {
   runnableReviewSteps,
   selectReviewAttempt,
   unreproducedExperiments,
+  unverifiedExperiments,
 } from "./reviewStatuses";
 
 function attempt(overrides: Partial<ReviewAttempt> = {}): ReviewAttempt {
@@ -241,9 +242,7 @@ describe("experiments", () => {
       experimentEnvironmentBasis: "independent" as const,
       verdict,
       experimentName: name,
-      verifyScriptPath: "ree-scripts/experiments/one.verify.sh",
-      expectedVerifyExitCode: 0,
-      observedVerifyExitCode: verdict === "different" ? 1 : 0,
+      runExitCode: 0,
     };
   }
 
@@ -325,6 +324,41 @@ describe("experiments", () => {
 
     expect(unreproducedExperiments(settled, ["a", "b", "c"])).toEqual(["b", "c"]);
     expect(unreproducedExperiments(settled, ["a"])).toEqual([]);
+  });
+
+  it("verifies each reproduced output once, and rolls the verifications up to the worst", () => {
+    const verified = (verdict: "holds" | "fails" | "inconclusive") => ({
+      outputsBasis: "independent" as const,
+      verdict,
+      verifyScriptPath: "ree-scripts/experiments/one.verify.sh",
+    });
+    const reproduced = {
+      ...inhabitable,
+      steps: [...inhabitable.steps, step("experiments"), step("verifications")],
+      experimentComparisons: [
+        {
+          ...comparison("a", "identical"),
+          observedOutputDigest: "sha256:a",
+          verification: verified("holds"),
+        },
+        { ...comparison("b", "reproduced"), observedOutputDigest: "sha256:b" },
+        {
+          ...comparison("c", "reproduced"),
+          observedOutputDigest: "sha256:c",
+          verification: verified("fails"),
+        },
+      ],
+    };
+
+    expect(unverifiedExperiments(reproduced)).toEqual(["b"]);
+    expect(unverifiedExperiments(undefined)).toEqual([]);
+    expect(reviewStepStatuses(reproduced).verifications).toBe("different");
+    expect(
+      reviewStepStatuses({
+        ...reproduced,
+        experimentComparisons: reproduced.experimentComparisons.slice(0, 1),
+      }).verifications,
+    ).toBe("succeeded");
   });
 });
 

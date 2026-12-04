@@ -39,6 +39,7 @@ from repo2ree_ree.review import (
     ReviewRecord,
     ReviewStatus,
     ReviewStepKey,
+    VerificationVerdict,
 )
 from repo2ree_ree.signature import review_signature_path
 from repo2ree_ree.variables import VariableComparison
@@ -46,7 +47,9 @@ from repo2ree_telemetry.spans import ReviewStepAttrs
 
 ReviewHalt = Callable[[ReviewStatus, str], ActionResult]
 
-ReviewVerdict = ComparisonVerdict | ExperimentEnvironmentVerdict | ActivationVerdict | ExperimentVerdict
+ReviewVerdict = (
+    ComparisonVerdict | ExperimentEnvironmentVerdict | ActivationVerdict | ExperimentVerdict | VerificationVerdict
+)
 
 
 class ReviewSettle(Protocol):
@@ -273,6 +276,24 @@ def _review_environment(review: ReviewLayout, record: ReviewRecord, workspace: P
     target = environment_in_workspace(workspace, declared)[-1]
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(kept, target)
+
+
+def stage_author_overlay(ree_layout: ReeLayout, review_layout: ReviewLayout) -> None:
+    if review_layout.overlay.exists():
+        shutil.rmtree(review_layout.overlay)
+    review_layout.root.mkdir(parents=True, exist_ok=True)
+    if ree_layout.overlay.is_dir():
+        shutil.copytree(ree_layout.overlay, review_layout.overlay)
+    else:
+        review_layout.overlay.mkdir()
+
+
+def lay_out_scripts(layout: ReeLayout, review: ReviewLayout, record: ReviewRecord, run_id: str) -> Path:
+    if record.receipts.build_experiment_environment is None:
+        stage_author_overlay(layout, review)
+    else:
+        _review_overlay(review, record)
+    return lay_out_review(review, record, run_id, after_build=False)
 
 
 def lay_out_review(review: ReviewLayout, record: ReviewRecord, run_id: str, *, after_build: bool) -> Path:

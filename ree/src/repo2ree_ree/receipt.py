@@ -50,15 +50,13 @@ OptionalEnvironmentDigest = Annotated[Digest | None, digest_of("file", *_ENVIRON
 OutputDigest = Annotated[
     Digest | None, digest_of("paths", "workspace", named_by="definition.experiments[*].output_paths")
 ]
+VerifiedOutputDigest = Annotated[
+    Digest, digest_of("paths", "workspace", named_by="definition.experiments[*].output_paths")
+]
 
 
 class _ReceiptModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-def _require_verification_pair(digest: Digest | None, exit_code: int | None) -> None:
-    if (digest is None) != (exit_code is None):
-        raise ValueError("verification script digest and exit code must be present together")
 
 
 class ReceiptEnvelope(_ReceiptModel):
@@ -218,19 +216,26 @@ class RunExperimentReceipt(ReceiptEnvelope):
     experiment_environment_digest: OptionalEnvironmentDigest = None
     activate_experiment_environment_script_digest: ActivateScriptDigest
     run_script_digest: RunScriptDigest
-    verify_script_digest: VerifyScriptDigest
     run_exit_code: Literal[0] = 0
-    verify_exit_code: Literal[0] = 0
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
     captured: RunCaptures | None = None
     produced_output_digest: OutputDigest = None
 
-    @model_validator(mode="after")
-    def _verification_pair(self) -> RunExperimentReceipt:
-        _require_verification_pair(self.verify_script_digest, self.verify_exit_code)
-        return self
+
+class VerifyExperimentReceipt(ReceiptEnvelope):
+    operation: Literal["verify_experiment"] = "verify_experiment"
+    experiment_name: str = Field(min_length=1)
+    snapshot_digest: SnapshotDigest
+    verify_script_digest: VerifyScriptDigest
+    verified_run_id: RunId
+    verified_output_digest: VerifiedOutputDigest
+    exit_code: Literal[0] = 0
+    working_environment: WorkingEnvironmentObservation | None = None
+    launch_script_digest: LaunchScriptDigest
+    launched: Launched | None = None
+    captured: RunCaptures | None = None
 
 
 RunReceipt = Annotated[
@@ -242,7 +247,8 @@ RunReceipt = Annotated[
     | GenerateSbomReceipt
     | CrossCheckSbomReceipt
     | ActivateExperimentEnvironmentReceipt
-    | RunExperimentReceipt,
+    | RunExperimentReceipt
+    | VerifyExperimentReceipt,
     Field(discriminator="operation"),
 ]
 

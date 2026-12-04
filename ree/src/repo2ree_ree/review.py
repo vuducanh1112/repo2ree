@@ -24,12 +24,13 @@ from repo2ree_ree.variables import VariableComparison
 
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
 ReviewStepKey = Literal[
-    "acquire_source", "build_experiment_environment", "activate_experiment_environment", "experiments"
+    "acquire_source", "build_experiment_environment", "activate_experiment_environment", "experiments", "verifications"
 ]
 ComparisonVerdict = Literal["identical", "different", "inconclusive"]
 ExperimentEnvironmentVerdict = Literal["identical", "equivalent", "different", "inconclusive"]
 ActivationVerdict = Literal["passed", "failed"]
-ExperimentVerdict = Literal["identical", "reproduced", "different", "inconclusive"]
+ExperimentVerdict = Literal["identical", "reproduced", "unverified", "different", "inconclusive"]
+VerificationVerdict = Literal["holds", "fails", "inconclusive"]
 
 EvidenceBasis = Literal["independent", "bundled"]
 ReviewLaunchMode = Literal["author", "native"]
@@ -105,13 +106,23 @@ class ReviewRunExperimentReceipt(ReviewReceiptEnvelope):
     activate_experiment_environment_script_digest: Digest
     run_script_path: ReePath
     run_script_digest: Digest
-    verify_script_path: ReePath | None = None
-    verify_script_digest: Digest | None = None
     run_exit_code: int | None = None
-    verify_exit_code: int | None = None
     experiment_environment_path: WorkspacePath | None = None
     experiment_environment_digest: Digest | None = None
     produced_output_digest: Digest | None = None
+    launch_script_digest: Digest | None = None
+    launched: Launched | None = None
+    captured: RunCaptures | None = None
+
+
+class ReviewVerifyExperimentReceipt(ReviewReceiptEnvelope):
+    operation: Literal["verify_experiment"] = "verify_experiment"
+    experiment_name: str = Field(min_length=1)
+    outputs_basis: EvidenceBasis
+    verify_script_path: ReePath
+    verify_script_digest: Digest
+    exit_code: int | None = None
+    verified_output_digest: Digest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
     captured: RunCaptures | None = None
@@ -169,26 +180,35 @@ class ActivationOutcome(_ReviewModel):
     variables: VariableComparison | None = None
 
 
-class ExperimentComparison(_ReviewModel):
+class ExperimentVerification(_ReviewModel):
     policy: Literal["verify-script"] = "verify-script"
+    outputs_basis: EvidenceBasis
+    verdict: VerificationVerdict
+    verify_script_path: str
+    expected_verify_script_digest: str | None = None
+    verify_script_digest: str | None = None
+    expected_output_digest: str | None = None
+    verified_output_digest: str | None = None
+    exit_code: int | None = None
+    variables: VariableComparison | None = None
+
+
+class ExperimentComparison(_ReviewModel):
+    policy: Literal["outputs-then-verify-script"] = "outputs-then-verify-script"
     source_basis: EvidenceBasis
     experiment_environment_basis: EvidenceBasis
     verdict: ExperimentVerdict
     experiment_name: str
-    verify_script_path: str = ""
-    expected_verify_script_digest: str | None = None
-    verify_script_digest: str | None = None
     expected_activate_experiment_environment_script_digest: str | None = None
     activate_experiment_environment_script_digest: str | None = None
     expected_launch_script_digest: str | None = None
     launch_script_digest: str | None = None
-    expected_verify_exit_code: int | None = None
-    observed_verify_exit_code: int | None = None
     run_exit_code: int | None = None
     expected_output_digest: str | None = None
     observed_output_digest: str | None = None
     experiment_environment_digest: str | None = None
     variables: VariableComparison | None = None
+    verification: ExperimentVerification | None = None
 
 
 class ReviewStepState(_ReviewModel):
@@ -204,6 +224,7 @@ class ReviewReceipts(_ReviewModel):
     build_experiment_environment: ReviewBuildExperimentEnvironmentReceipt | None = None
     activate_experiment_environment: ReviewActivateExperimentEnvironmentReceipt | None = None
     experiments: list[ReviewRunExperimentReceipt] = Field(default_factory=list)
+    verifications: list[ReviewVerifyExperimentReceipt] = Field(default_factory=list)
 
 
 class ReviewSubject(_ReviewModel):

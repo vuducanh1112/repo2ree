@@ -1003,6 +1003,48 @@
       "title": "ReviewRunExperiment",
       "type": "object"
     },
+    "ReviewVerifyExperiment": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "operation": {
+          "const": "review_verify_experiment",
+          "default": "review_verify_experiment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "review": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Review",
+          "type": "string"
+        },
+        "experiment": {
+          "minLength": 1,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "outputs": {
+          "default": "independent",
+          "enum": [
+            "independent",
+            "bundled"
+          ],
+          "title": "Outputs",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree",
+        "review",
+        "experiment"
+      ],
+      "title": "ReviewVerifyExperiment",
+      "type": "object"
+    },
     "RunExperiment": {
       "additionalProperties": false,
       "properties": {
@@ -1232,11 +1274,13 @@
           "review_activate_experiment_environment": "#/$defs/ReviewActivateExperimentEnvironment",
           "review_build_experiment_environment": "#/$defs/ReviewBuildExperimentEnvironment",
           "review_run_experiment": "#/$defs/ReviewRunExperiment",
+          "review_verify_experiment": "#/$defs/ReviewVerifyExperiment",
           "run_experiment": "#/$defs/RunExperiment",
           "seal_ree": "#/$defs/SealRee",
           "sign_ree": "#/$defs/SignRee",
           "sign_review": "#/$defs/SignReview",
           "suggest_scripts": "#/$defs/SuggestScripts",
+          "verify_experiment": "#/$defs/VerifyExperiment",
           "write_script": "#/$defs/WriteScript"
         },
         "propertyName": "operation"
@@ -1291,6 +1335,9 @@
           "$ref": "#/$defs/RunExperiment"
         },
         {
+          "$ref": "#/$defs/VerifyExperiment"
+        },
+        {
           "$ref": "#/$defs/SealRee"
         },
         {
@@ -1307,6 +1354,9 @@
         },
         {
           "$ref": "#/$defs/ReviewRunExperiment"
+        },
+        {
+          "$ref": "#/$defs/ReviewVerifyExperiment"
         },
         {
           "$ref": "#/$defs/SignReview"
@@ -1380,6 +1430,33 @@
         "project"
       ],
       "title": "Uploaded",
+      "type": "object"
+    },
+    "VerifyExperiment": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "operation": {
+          "const": "verify_experiment",
+          "default": "verify_experiment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "experiment": {
+          "minLength": 1,
+          "title": "Experiment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree",
+        "experiment"
+      ],
+      "title": "VerifyExperiment",
       "type": "object"
     },
     "WriteScript": {

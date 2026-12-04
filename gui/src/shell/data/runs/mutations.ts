@@ -47,6 +47,22 @@ export function useStartExperimentRunMutation(reeId?: string) {
   });
 }
 
+export function useStartExperimentVerificationMutation(reeId?: string) {
+  const runtime = useReeRuntime();
+  const executionRunsClient = useReeRunsClient();
+  const queryClient = useQueryClient();
+  const resolvedReeId = resolveReeId(runtime, reeId);
+
+  return useMutation({
+    mutationFn: ({ experimentName }: { experimentName: string }) =>
+      executionRunsClient.startExperimentVerification(resolvedReeId, experimentName),
+    onSuccess: ({ reeId: startedReeId, run }) => {
+      queryClient.setQueryData(queryKeys.stepRuns(startedReeId, run.runId), run);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reeRuns(startedReeId) });
+    },
+  });
+}
+
 export function useCancelReeRunMutation(reeId?: string) {
   const runtime = useReeRuntime();
   const executionRunsClient = useReeRunsClient();

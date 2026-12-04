@@ -191,6 +191,17 @@ export class ReeApi {
     );
   }
 
+  async reviewVerifyExperiment(
+    reeId: ReeId | string,
+    reviewId: string,
+    experimentName: string,
+  ): Promise<RunSummary> {
+    return this.client.request<RunSummary>(
+      endpoints.reviewVerifyExperiment(reeId, reviewId, experimentName),
+      { method: "POST", body: JSON.stringify({ outputs: "independent" }) },
+    );
+  }
+
   async reviewActivateExperimentEnvironment(
     reeId: ReeId | string,
     reviewId: string,

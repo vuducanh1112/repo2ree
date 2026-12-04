@@ -322,7 +322,11 @@ class CliClient:
         self.declare_experiment(ree_id, fixture, declared)
         self.infer(ree_id, "experiment_run", experiment=declared.name)
         self.infer(ree_id, "experiment_verify", experiment=declared.name)
-        return self._step(ree_id, "run-experiment", declared.name)
+        ran = self._step(ree_id, "run-experiment", "--no-verify", declared.name)
+        if ran.status != "succeeded":
+            return ran
+        verified = self._step(ree_id, "verify-experiment", declared.name)
+        return ran if verified.status == "succeeded" else verified
 
     def author(self, ree_id: str, fixture: Project) -> None:
         self.upload_source(ree_id, fixture)
@@ -403,7 +407,18 @@ class CliClient:
     def review_run_experiment(
         self, ree_id: str, review_id: str, experiment: str, *, watch: RunWatch = INSTANT_RUN
     ) -> Run:
-        return self._step(ree_id, "review", "run-experiment", "--review-id", review_id, experiment)
+        ran = self._step(ree_id, "review", "run-experiment", "--review-id", review_id, experiment)
+        if ran.status != "succeeded":
+            return ran
+        verified = self.review_verify_experiment(ree_id, review_id, experiment)
+        return ran if verified.status == "succeeded" else verified
+
+    def review_verify_experiment(
+        self, ree_id: str, review_id: str, experiment: str, *, outputs: str = "independent"
+    ) -> Run:
+        return self._step(
+            ree_id, "review", "verify-experiment", "--review-id", review_id, "--outputs", outputs, experiment
+        )
 
     def reproduced(self, new_ree: NewRee, fixture: Project) -> Reproduction:
         author = new_ree("review-author")

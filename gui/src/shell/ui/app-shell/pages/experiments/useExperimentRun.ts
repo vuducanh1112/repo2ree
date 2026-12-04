@@ -1,9 +1,13 @@
 import type { LogLine } from "@core/ree/ReeTypes";
-import type { ExperimentRunOutputs } from "@core/runs/ExperimentRun";
+import type { ExperimentRunOutputs, ExperimentRunPhase } from "@core/runs/ExperimentRun";
 import type { ReeRunFailure } from "@core/runs/ReeRun";
 import { isTerminalReeRunStatus, type ReeRunStatus } from "@core/runs/ReeRunStatus";
 import { queryKeys } from "@shell/data/queryKeys";
-import { useCancelReeRunMutation, useStartExperimentRunMutation } from "@shell/data/runs/mutations";
+import {
+  useCancelReeRunMutation,
+  useStartExperimentRunMutation,
+  useStartExperimentVerificationMutation,
+} from "@shell/data/runs/mutations";
 import { useReeRunLogsQuery, useReeRunQuery } from "@shell/data/runs/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,13 +24,14 @@ export type RunState = {
 };
 
 function mapExperimentOutputs(
+  phase: ExperimentRunPhase,
   outputs: Record<string, unknown> | undefined,
 ): ExperimentRunOutputs | null {
   if (!outputs) return null;
   return {
-    subjectName: String(outputs.subject_name ?? ""),
+    phase,
+    subjectName: String(outputs.subject_name ?? outputs.experiment_name ?? ""),
     exitCode: (outputs.exit_code as number | null) ?? null,
-    verifyExitCode: outputs.verify_exit_code as number | null | undefined,
     verdict: outputs.verdict as "pass" | "fail" | undefined,
     experimentEnvironmentPath: outputs.experiment_environment_path as string | undefined,
   };
@@ -50,6 +55,7 @@ interface RunTarget {
   runId: string;
   status: ReeRunStatus;
   startedAt: string;
+  phase: ExperimentRunPhase;
 }
 
 export function useExperimentRun({
@@ -59,6 +65,8 @@ export function useExperimentRun({
 }: UseExperimentRunOptions): ExperimentRunController {
   const queryClient = useQueryClient();
   const { mutateAsync: startExperimentRun } = useStartExperimentRunMutation(reeId);
+  const { mutateAsync: startExperimentVerification } =
+    useStartExperimentVerificationMutation(reeId);
   const { mutate: cancelReeRun } = useCancelReeRunMutation(reeId);
   const [target, setTarget] = useState<RunTarget | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -80,7 +88,22 @@ export function useExperimentRun({
     if (refreshedRunId.current === target.runId) return;
     refreshedRunId.current = target.runId;
     void queryClient.invalidateQueries({ queryKey: queryKeys.reeRuns(target.reeId) });
-  }, [queryClient, runQuery.data?.status, target]);
+    if (target.phase !== "run" || runQuery.data?.status !== "succeeded" || !experimentName) return;
+    void (async () => {
+      try {
+        const { reeId: verifiedReeId, run } = await startExperimentVerification({ experimentName });
+        setTarget({
+          reeId: verifiedReeId,
+          runId: run.runId,
+          status: run.status,
+          startedAt: run.startedAt || run.createdAt || new Date().toISOString(),
+          phase: "verify",
+        });
+      } catch {
+        setStartError("The run kept its outputs, but their verification failed to start");
+      }
+    })();
+  }, [queryClient, runQuery.data?.status, target, experimentName, startExperimentVerification]);
 
   const startRun = useCallback(() => {
     if (!experimentName) return;
@@ -96,6 +119,7 @@ export function useExperimentRun({
           runId: run.runId,
           status: run.status,
           startedAt: run.startedAt || run.createdAt || new Date().toISOString(),
+          phase: "run",
         });
       } catch {
         setStartError("Failed to start run");
@@ -138,7 +162,7 @@ export function useExperimentRun({
       reeId: target.reeId,
       runId: target.runId,
       status,
-      outputs: isTerminal ? mapExperimentOutputs(run?.outputs) : null,
+      outputs: isTerminal ? mapExperimentOutputs(target.phase, run?.outputs) : null,
       failure: run?.failure ?? null,
       error: null,
       startedAt: target.startedAt,

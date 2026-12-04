@@ -301,6 +301,21 @@ def test_acquiring_a_review_source_opens_a_review_of_its_own(root: Path, monkeyp
     assert opened.args.basis == "bundled"
 
 
+def test_run_experiment_verifies_what_it_ran_unless_told_not_to(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ran = _ran(monkeypatch)
+
+    chained = ree(root, "--json", "run-experiment", "fig")
+    alone = ree(root, "--json", "run-experiment", "--no-verify", "--again", "fig")
+
+    assert (chained.exit_code, alone.exit_code) == (0, 0), chained.output + alone.output
+    assert [(cmd.operation, cmd.args.experiment_name) for cmd in ran] == [
+        ("run_experiment", "fig"),
+        ("verify_experiment", "fig"),
+        ("run_experiment", "fig"),
+    ]
+    assert ran[2].args.again
+
+
 def test_review_all_runs_every_step_in_one_review(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert ree(root, "patch-ree-definition", "--experiment", "fig").exit_code == 0
     assert ree(root, "write-script", "experiment_run:fig", input="echo hi\n").exit_code == 0
@@ -314,10 +329,14 @@ def test_review_all_runs_every_step_in_one_review(root: Path, monkeypatch: pytes
         "review_build_experiment_environment",
         "review_activate_experiment_environment",
         "review_run_experiment",
+        "review_verify_experiment",
     ]
     assert len({cmd.args.review_id for cmd in ran}) == 1
     assert ran[1].args.basis == "independent"
-    assert [step["words"] for step in outputs(result)["steps"]][-1] == ["review", "run-experiment", "fig"]
+    assert [step["words"] for step in outputs(result)["steps"]][-2:] == [
+        ["review", "run-experiment", "fig"],
+        ["review", "verify-experiment", "fig"],
+    ]
 
 
 def test_review_all_stops_at_the_first_step_that_fails(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:

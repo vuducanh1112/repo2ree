@@ -533,6 +533,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rees/{ree_id}/verify-experiment/{experiment_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Experiment Route */
+        post: operations["verifyExperiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rees/{ree_id}/receipts/author": {
         parameters: {
             query?: never;
@@ -816,6 +833,23 @@ export interface paths {
         put?: never;
         /** Review Run Experiment Route */
         post: operations["reviewRunExperiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rees/{ree_id}/reviews/{review_id}/verify-experiment/{experiment_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Verify Experiment Route */
+        post: operations["reviewVerifyExperiment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2127,6 +2161,7 @@ export interface components {
             /** Name */
             name: string;
             run: components["schemas"]["StepAudit"];
+            verify: components["schemas"]["StepAudit"];
         };
         /** ExperimentBinding */
         ExperimentBinding: {
@@ -2148,10 +2183,10 @@ export interface components {
         ExperimentComparison: {
             /**
              * Policy
-             * @default verify-script
+             * @default outputs-then-verify-script
              * @constant
              */
-            policy: "verify-script";
+            policy: "outputs-then-verify-script";
             /**
              * Source Basis
              * @enum {string}
@@ -2166,18 +2201,9 @@ export interface components {
              * Verdict
              * @enum {string}
              */
-            verdict: "identical" | "reproduced" | "different" | "inconclusive";
+            verdict: "identical" | "reproduced" | "unverified" | "different" | "inconclusive";
             /** Experiment Name */
             experiment_name: string;
-            /**
-             * Verify Script Path
-             * @default
-             */
-            verify_script_path: string;
-            /** Expected Verify Script Digest */
-            expected_verify_script_digest?: string | null;
-            /** Verify Script Digest */
-            verify_script_digest?: string | null;
             /** Expected Activate Experiment Environment Script Digest */
             expected_activate_experiment_environment_script_digest?: string | null;
             /** Activate Experiment Environment Script Digest */
@@ -2186,10 +2212,6 @@ export interface components {
             expected_launch_script_digest?: string | null;
             /** Launch Script Digest */
             launch_script_digest?: string | null;
-            /** Expected Verify Exit Code */
-            expected_verify_exit_code?: number | null;
-            /** Observed Verify Exit Code */
-            observed_verify_exit_code?: number | null;
             /** Run Exit Code */
             run_exit_code?: number | null;
             /** Expected Output Digest */
@@ -2199,6 +2221,7 @@ export interface components {
             /** Experiment Environment Digest */
             experiment_environment_digest?: string | null;
             variables?: components["schemas"]["VariableComparison"] | null;
+            verification?: components["schemas"]["ExperimentVerification"] | null;
         };
         /** ExperimentDefinition */
         ExperimentDefinition: {
@@ -2391,6 +2414,38 @@ export interface components {
             path_pattern: string;
             /** Templates */
             templates: components["schemas"]["ScriptTemplateEntry"][];
+        };
+        /** ExperimentVerification */
+        ExperimentVerification: {
+            /**
+             * Policy
+             * @default verify-script
+             * @constant
+             */
+            policy: "verify-script";
+            /**
+             * Outputs Basis
+             * @enum {string}
+             */
+            outputs_basis: "independent" | "bundled";
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "holds" | "fails" | "inconclusive";
+            /** Verify Script Path */
+            verify_script_path: string;
+            /** Expected Verify Script Digest */
+            expected_verify_script_digest?: string | null;
+            /** Verify Script Digest */
+            verify_script_digest?: string | null;
+            /** Expected Output Digest */
+            expected_output_digest?: string | null;
+            /** Verified Output Digest */
+            verified_output_digest?: string | null;
+            /** Exit Code */
+            exit_code?: number | null;
+            variables?: components["schemas"]["VariableComparison"] | null;
         };
         /** Failure */
         Failure: {
@@ -3692,6 +3747,10 @@ export interface components {
             experiments?: {
                 [key: string]: components["schemas"]["RunExperimentReceipt"];
             };
+            /** Verifications */
+            verifications?: {
+                [key: string]: components["schemas"]["VerifyExperimentReceipt"];
+            };
         };
         /** ReeSeal */
         ReeSeal: {
@@ -4081,6 +4140,8 @@ export interface components {
             activate_experiment_environment?: components["schemas"]["ReviewActivateExperimentEnvironmentReceipt"] | null;
             /** Experiments */
             experiments?: components["schemas"]["ReviewRunExperimentReceipt"][];
+            /** Verifications */
+            verifications?: components["schemas"]["ReviewVerifyExperimentReceipt"][];
         };
         /** ReviewRecord */
         ReviewRecord: {
@@ -4156,14 +4217,8 @@ export interface components {
             run_script_path: string;
             /** Run Script Digest */
             run_script_digest: string;
-            /** Verify Script Path */
-            verify_script_path?: string | null;
-            /** Verify Script Digest */
-            verify_script_digest?: string | null;
             /** Run Exit Code */
             run_exit_code?: number | null;
-            /** Verify Exit Code */
-            verify_exit_code?: number | null;
             /** Experiment Environment Path */
             experiment_environment_path?: string | null;
             /** Experiment Environment Digest */
@@ -4186,7 +4241,7 @@ export interface components {
              * Step
              * @enum {string}
              */
-            step: "acquire_source" | "build_experiment_environment" | "activate_experiment_environment" | "experiments";
+            step: "acquire_source" | "build_experiment_environment" | "activate_experiment_environment" | "experiments" | "verifications";
             /**
              * Status
              * @enum {string}
@@ -4215,6 +4270,66 @@ export interface components {
              * @default []
              */
             experiments: string[];
+        };
+        /** ReviewVerifyExperimentPayload */
+        ReviewVerifyExperimentPayload: {
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /**
+             * Outputs
+             * @default independent
+             * @enum {string}
+             */
+            outputs: "independent" | "bundled";
+        };
+        /** ReviewVerifyExperimentReceipt */
+        ReviewVerifyExperimentReceipt: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Recorded At */
+            recorded_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+            /**
+             * Operation
+             * @default verify_experiment
+             * @constant
+             */
+            operation: "verify_experiment";
+            /** Experiment Name */
+            experiment_name: string;
+            /**
+             * Outputs Basis
+             * @enum {string}
+             */
+            outputs_basis: "independent" | "bundled";
+            /** Verify Script Path */
+            verify_script_path: string;
+            /** Verify Script Digest */
+            verify_script_digest: string;
+            /** Exit Code */
+            exit_code?: number | null;
+            /** Verified Output Digest */
+            verified_output_digest: string;
+            /** Launch Script Digest */
+            launch_script_digest?: string | null;
+            launched?: components["schemas"]["Launched"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** RunCaptures */
         RunCaptures: {
@@ -4262,20 +4377,12 @@ export interface components {
             activate_experiment_environment_script_digest: string;
             /** Run Script Digest */
             run_script_digest: string;
-            /** Verify Script Digest */
-            verify_script_digest: string;
             /**
              * Run Exit Code
              * @default 0
              * @constant
              */
             run_exit_code: 0;
-            /**
-             * Verify Exit Code
-             * @default 0
-             * @constant
-             */
-            verify_exit_code: 0;
             working_environment?: components["schemas"]["WorkingEnvironmentObservation"] | null;
             /** Launch Script Digest */
             launch_script_digest: string;
@@ -4344,7 +4451,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "observe_hardware" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment";
+            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "observe_hardware" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
             /**
              * Status
              * @enum {string}
@@ -4960,6 +5067,52 @@ export interface components {
              * @default python
              */
             interpreter: string;
+        };
+        /** VerifyExperimentReceipt */
+        VerifyExperimentReceipt: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Recorded At */
+            recorded_at: string;
+            /**
+             * Operation
+             * @default verify_experiment
+             * @constant
+             */
+            operation: "verify_experiment";
+            /** Experiment Name */
+            experiment_name: string;
+            /** Snapshot Digest */
+            snapshot_digest: string;
+            /** Verify Script Digest */
+            verify_script_digest: string;
+            /** Verified Run Id */
+            verified_run_id: string;
+            /** Verified Output Digest */
+            verified_output_digest: string;
+            /**
+             * Exit Code
+             * @default 0
+             * @constant
+             */
+            exit_code: 0;
+            working_environment?: components["schemas"]["WorkingEnvironmentObservation"] | null;
+            /** Launch Script Digest */
+            launch_script_digest: string;
+            launched?: components["schemas"]["Launched"] | null;
+            captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** WorkbenchList */
         WorkbenchList: {
@@ -8862,6 +9015,123 @@ export interface operations {
             };
         };
     };
+    verifyExperiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ree_id: string;
+                experiment_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRunPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"];
+                };
+            };
+            /** @description Invalid request or operation precondition */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REE, run, file, or artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Version or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Upload exceeds the configured size limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body is not application/json */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Workbench returned an invalid upstream response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Compute provider or workbench unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Upload staging capacity exhausted */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     listAuthorReceipts: {
         parameters: {
             query?: never;
@@ -10707,6 +10977,124 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateRunPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"];
+                };
+            };
+            /** @description Invalid request or operation precondition */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REE, run, file, or artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Version or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Upload exceeds the configured size limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body is not application/json */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Workbench returned an invalid upstream response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Compute provider or workbench unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Upload staging capacity exhausted */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reviewVerifyExperiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ree_id: string;
+                review_id: string;
+                experiment_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewVerifyExperimentPayload"];
             };
         };
         responses: {

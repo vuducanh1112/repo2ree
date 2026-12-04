@@ -48,11 +48,16 @@ function mapExperimentComparison(wire: ExperimentComparisonWire): ReviewExperime
     experimentEnvironmentBasis: wire.experiment_environment_basis,
     verdict: wire.verdict,
     experimentName: wire.experiment_name,
-    verifyScriptPath: wire.verify_script_path ?? "",
-    expectedVerifyScriptDigest: wire.expected_verify_script_digest ?? undefined,
-    verifyScriptDigest: wire.verify_script_digest ?? undefined,
-    expectedVerifyExitCode: wire.expected_verify_exit_code ?? undefined,
-    observedVerifyExitCode: wire.observed_verify_exit_code ?? undefined,
+    verification: wire.verification
+      ? {
+          outputsBasis: wire.verification.outputs_basis,
+          verdict: wire.verification.verdict,
+          verifyScriptPath: wire.verification.verify_script_path,
+          expectedVerifyScriptDigest: wire.verification.expected_verify_script_digest ?? undefined,
+          verifyScriptDigest: wire.verification.verify_script_digest ?? undefined,
+          exitCode: wire.verification.exit_code ?? undefined,
+        }
+      : undefined,
     runExitCode: wire.run_exit_code ?? undefined,
     expectedOutputDigest: wire.expected_output_digest ?? undefined,
     observedOutputDigest: wire.observed_output_digest ?? undefined,

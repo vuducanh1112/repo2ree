@@ -110,7 +110,6 @@ def _experiment_receipt(name: str = _EXPERIMENT_NAME) -> RunExperimentReceipt:
         activate_experiment_environment_script_digest=_DIGEST,
         run_script_digest=_DIGEST,
         launch_script_digest=LAUNCH,
-        verify_script_digest=PLACEHOLDER,
     )
 
 

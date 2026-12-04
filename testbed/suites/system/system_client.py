@@ -292,7 +292,11 @@ class Api:
         self.patch(ree_id, {"experiments": [{"name": fixture.experiment, "output_paths": list(fixture.outputs)}]})
         self.write(ree_id, fixture.experiment_script, run or fixture.recipe("experiment.sh"))
         self.write(ree_id, fixture.experiment_verify, verify or fixture.recipe("experiment.verify.sh"))
-        return self.stage(ree_id, f"run-experiment/{fixture.experiment}", watch=fixture.watch)
+        ran = self.stage(ree_id, f"run-experiment/{fixture.experiment}", watch=fixture.watch)
+        if ran["status"] != "succeeded":
+            return ran
+        verified = self.stage(ree_id, f"verify-experiment/{fixture.experiment}", watch=fixture.watch)
+        return ran if verified["status"] == "succeeded" else verified
 
     def author(self, ree_id: str, fixture: Project = INSTANT) -> None:
         self.acquire(ree_id, fixture)

@@ -23,6 +23,7 @@ function buildArgs(queryClient: QueryClient) {
       listReeRuns: vi.fn(),
       startReeRun: vi.fn(),
       startExperimentRun: vi.fn(),
+      startExperimentVerification: vi.fn(),
       getReeRun: vi.fn(),
       getReeRunLogs: vi.fn(),
       cancelReeRun: vi.fn(),

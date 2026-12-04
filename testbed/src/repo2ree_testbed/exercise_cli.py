@@ -50,6 +50,7 @@ from repo2ree_testbed.exercise import (
     ReviewActivateExperimentEnvironment,
     ReviewBuildExperimentEnvironment,
     ReviewRunExperiment,
+    ReviewVerifyExperiment,
     RunExperiment,
     SealRee,
     SignRee,
@@ -58,6 +59,7 @@ from repo2ree_testbed.exercise import (
     SuggestScripts,
     Text,
     Uploaded,
+    VerifyExperiment,
     WriteScript,
 )
 from repo2ree_testbed.exercise_bundle import corrupted
@@ -213,7 +215,9 @@ def command_of(step: Step, staged: Path | None = None) -> Command:
         ):
             return Command((step.operation.replace("_", "-"),))
         case RunExperiment(experiment=experiment):
-            return Command(("run-experiment", experiment))
+            return Command(("run-experiment", "--no-verify", experiment))
+        case VerifyExperiment(experiment=experiment):
+            return Command(("verify-experiment", experiment))
         case SealRee():
             return Command(
                 (
@@ -233,6 +237,8 @@ def command_of(step: Step, staged: Path | None = None) -> Command:
             return Command(("review", "activate-experiment-environment", "--review-id", review))
         case ReviewRunExperiment(review=review, experiment=experiment):
             return Command(("review", "run-experiment", "--review-id", review, experiment))
+        case ReviewVerifyExperiment(review=review, experiment=experiment, outputs=outputs):
+            return Command(("review", "verify-experiment", "--review-id", review, "--outputs", outputs, experiment))
         case SignReview(review=review):
             return Command(("sign-review", "--review-id", review, "--bundle", str(staged)))
     raise AssertionError(f"no command for {step.operation}")

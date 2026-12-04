@@ -312,13 +312,15 @@ function DetailField({
 }
 
 function runResultSummary(outputs: ExperimentRunOutputs): string {
+  if (outputs.phase === "run") {
+    return outputs.exitCode === 0
+      ? "Run script exited 0 — its outputs are kept, and their verification starts."
+      : `Run script failed (exit code ${outputs.exitCode ?? "?"}).`;
+  }
   if (outputs.verdict === "pass") {
-    return "Verify script exited 0 — the declared validation passed.";
+    return "Verify script exited 0 — it accepts the outputs the run kept.";
   }
-  if (outputs.verifyExitCode !== undefined && outputs.exitCode === 0) {
-    return `Verify script failed (exit code ${outputs.verifyExitCode ?? "?"}) — declared validation failed.`;
-  }
-  return `Run script failed (exit code ${outputs.exitCode ?? "?"}).`;
+  return `Verify script failed (exit code ${outputs.exitCode ?? "?"}) — it does not accept the outputs the run kept.`;
 }
 
 function ExperimentFailureNote({ failure }: { failure: ReeRunFailure }) {

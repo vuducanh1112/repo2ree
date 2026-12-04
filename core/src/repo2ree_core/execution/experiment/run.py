@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from repo2ree_core.execution.capture import CapturePolicy
 from repo2ree_core.execution.experiment.spec import RunnableSpec
-from repo2ree_core.execution.scripts import ScriptRun, run_script
+from repo2ree_core.execution.launch import Launch
+from repo2ree_core.execution.scripts import ScriptOutcome, ScriptRun, run_script
 from repo2ree_core.processes import CancelCheck
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
@@ -24,8 +25,6 @@ class RunnableRunOutputs(BaseModel):
 
     subject_name: str
     exit_code: int | None = None
-    verify_exit_code: int | None = None
-    verdict: Literal["pass", "fail"] | None = None
 
 
 @dataclass
@@ -46,15 +45,12 @@ def run_runnable(
     is_canceled: CancelCheck,
 ) -> ExperimentRunOutcome:
     workspace = workspace.resolve()
-
     outputs = RunnableRunOutputs(subject_name=label)
-
-    record_current_span_facts({"runnable.subject": label})
-
+    record_current_span_facts({"runnable.subject": label, "runnable.run_id": run_id})
     try:
         with tracer.start_as_current_span("runnable.run") as span:
             ScriptSpanAttrs(path=runnable.run_script or runnable.activate_script).apply(span)
-            run_outcome = run_script(
+            outcome = run_script(
                 ScriptRun(
                     workspace,
                     "experiment",
@@ -66,56 +62,39 @@ def run_runnable(
                 log=log,
                 is_canceled=is_canceled,
             )
-            record_exit_code(span, run_outcome.exit_code)
+            record_exit_code(span, outcome.exit_code)
     except Exception as exc:  # noqa: BLE001
         log("system", "error", f"Run failed: {exc}")
         return ExperimentRunOutcome(status="failed", run_outputs=outputs)
 
     log(
         "system",
-        "info" if run_outcome.status == "succeeded" else "error",
-        f"Run {run_outcome.status} (exit code {run_outcome.exit_code})",
+        "info" if outcome.status == "succeeded" else "error",
+        f"Run {outcome.status} (exit code {outcome.exit_code})",
+    )
+    outputs.exit_code = outcome.exit_code
+    return ExperimentRunOutcome(
+        status=outcome.status, run_outputs=outputs, launched=outcome.launched, captured=outcome.captured
     )
 
-    outputs.exit_code = run_outcome.exit_code
-    launched, captured = run_outcome.launched, run_outcome.captured
 
-    if run_outcome.status == "canceled":
-        return ExperimentRunOutcome(status="canceled", run_outputs=outputs, launched=launched, captured=captured)
-
-    if not runnable.verify_script:
-        outputs.verdict = "pass" if run_outcome.status == "succeeded" else "fail"
-        log("system", "info" if outputs.verdict == "pass" else "error", f"Verdict: {outputs.verdict.upper()}")
-        return ExperimentRunOutcome(
-            status=run_outcome.status, run_outputs=outputs, launched=launched, captured=captured
+def run_verification(
+    *,
+    workspace: Path,
+    verify_script: str,
+    launch: Launch | None,
+    capture: CapturePolicy,
+    log: LogSink,
+    is_canceled: CancelCheck,
+) -> ScriptOutcome:
+    with tracer.start_as_current_span("runnable.verify") as span:
+        ScriptSpanAttrs(path=verify_script).apply(span)
+        outcome = run_script(
+            ScriptRun(workspace.resolve(), "working", script=verify_script, launch=launch, capture=capture),
+            log=log,
+            is_canceled=is_canceled,
         )
-
-    try:
-        with tracer.start_as_current_span("runnable.verify") as span:
-            ScriptSpanAttrs(path=runnable.verify_script).apply(span)
-            verify_outcome = run_script(
-                ScriptRun(
-                    workspace,
-                    "working",
-                    script=runnable.verify_script,
-                    launch=runnable.launch,
-                    capture=runnable.capture,
-                ),
-                log=log,
-                is_canceled=is_canceled,
-            )
-            record_exit_code(span, verify_outcome.exit_code)
-    except Exception as exc:  # noqa: BLE001
-        log("system", "error", f"Verify failed: {exc}")
-        outputs.verdict = "fail"
-        return ExperimentRunOutcome(status="failed", run_outputs=outputs, launched=launched, captured=captured)
-
-    outputs.verify_exit_code = verify_outcome.exit_code
-    if verify_outcome.status == "canceled":
-        return ExperimentRunOutcome(status="canceled", run_outputs=outputs, launched=launched, captured=captured)
-
-    outputs.verdict = "pass" if (run_outcome.status == "succeeded" and verify_outcome.exit_code == 0) else "fail"
-    log("system", "info" if outputs.verdict == "pass" else "error", f"Verdict: {outputs.verdict.upper()}")
-
-    status: ActionStatus = "succeeded" if outputs.verdict == "pass" else "failed"
-    return ExperimentRunOutcome(status=status, run_outputs=outputs, launched=launched, captured=captured)
+        record_exit_code(span, outcome.exit_code)
+    verdict = "PASS" if outcome.status == "succeeded" else outcome.status.upper()
+    log("system", "info" if outcome.status == "succeeded" else "error", f"Verdict: {verdict}")
+    return outcome

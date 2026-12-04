@@ -44,6 +44,7 @@ from repo2ree_testbed.exercise import (
     ReviewBuildExperimentEnvironment,
     ReviewRunExperiment,
     ReviewSignature,
+    ReviewVerifyExperiment,
     RunExperiment,
     SealRee,
     SealSignature,
@@ -53,6 +54,7 @@ from repo2ree_testbed.exercise import (
     SuggestScripts,
     Text,
     Uploaded,
+    VerifyExperiment,
     WriteScript,
 )
 from repo2ree_testbed.showcases import INSTANT, RESULT, RecipeScript
@@ -109,6 +111,7 @@ REVIEW: Final[tuple[Stage, ...]] = (
     lambda ree: ReviewBuildExperimentEnvironment(ree=ree, review=REVIEWS[0]),
     lambda ree: ReviewActivateExperimentEnvironment(ree=ree, review=REVIEWS[0]),
     lambda ree: ReviewRunExperiment(ree=ree, review=REVIEWS[0], experiment=EXPERIMENT),
+    lambda ree: ReviewVerifyExperiment(ree=ree, review=REVIEWS[0], experiment=EXPERIMENT),
     lambda ree: SignReview(ree=ree, review=REVIEWS[0]),
 )
 AUTHORING: Final[tuple[Stage, ...]] = (
@@ -125,6 +128,7 @@ AUTHORING: Final[tuple[Stage, ...]] = (
     _recipe("experiment_run"),
     _recipe("experiment_verify"),
     lambda ree: RunExperiment(ree=ree, experiment=EXPERIMENT),
+    lambda ree: VerifyExperiment(ree=ree, experiment=EXPERIMENT),
     lambda ree: SealRee(ree=ree),
     lambda ree: SignRee(ree=ree),
 )
@@ -193,6 +197,7 @@ def _deviation(ree: Label, others: tuple[Label, ...]) -> st.SearchStrategy[Step]
         st.just(CrossCheckSbom(ree=ree)),
         st.just(ActivateExperimentEnvironment(ree=ree)),
         experiments.map(lambda experiment: RunExperiment(ree=ree, experiment=experiment)),
+        experiments.map(lambda experiment: VerifyExperiment(ree=ree, experiment=experiment)),
         st.builds(
             SealRee,
             ree=st.just(ree),
@@ -205,6 +210,13 @@ def _deviation(ree: Label, others: tuple[Label, ...]) -> st.SearchStrategy[Step]
         st.builds(ReviewBuildExperimentEnvironment, ree=st.just(ree), review=reviews, basis=bases),
         st.builds(ReviewActivateExperimentEnvironment, ree=st.just(ree), review=reviews),
         st.builds(ReviewRunExperiment, ree=st.just(ree), review=reviews, experiment=experiments),
+        st.builds(
+            ReviewVerifyExperiment,
+            ree=st.just(ree),
+            review=reviews,
+            experiment=experiments,
+            outputs=st.sampled_from(("independent", "bundled")),
+        ),
         st.builds(SignReview, ree=st.just(ree), review=reviews, signature=st.sampled_from(get_args(ReviewSignature))),
     ]
     if others:

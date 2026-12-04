@@ -23,11 +23,13 @@ from repo2ree_protocol.command import (
     ReviewActivateExperimentEnvironmentCommand,
     ReviewBuildExperimentEnvironmentCommand,
     ReviewRunExperimentCommand,
+    ReviewVerifyExperimentCommand,
     RunExperimentCommand,
     SealReeCommand,
     SignReeCommand,
     SignReviewCommand,
     SuggestScriptsCommand,
+    VerifyExperimentCommand,
     WriteScriptCommand,
 )
 
@@ -62,6 +64,7 @@ SUMMARIES: dict[type[BaseModel], str] = {
         "Run the activation alone: it enters the experiment environment and hands over"
     ),
     RunExperimentCommand: "Run a named experiment and verify its result",
+    VerifyExperimentCommand: "Check an experiment's kept outputs with its verify script",
     GenerateSbomCommand: "List the software in the experiment environment (SBOM)",
     CrossCheckSbomCommand: "Check the SBOM against the dependencies the source declares",
     EvaluateReproducibilityCommand: "Score how fully the source pins its dependencies",
@@ -71,11 +74,15 @@ SUMMARIES: dict[type[BaseModel], str] = {
     ReviewAcquireSourceCommand: "Open a review: acquire the source into an attempt of its own",
     ReviewBuildExperimentEnvironmentCommand: "Rebuild the experiment environment in the review, or certify the REE's",
     ReviewActivateExperimentEnvironmentCommand: "Test the activation in the review",
-    ReviewRunExperimentCommand: "Reproduce one experiment in the review and compare it with the author's",
+    ReviewRunExperimentCommand: "Reproduce one experiment in the review and compare its outputs with the author's",
+    ReviewVerifyExperimentCommand: "Check an experiment's outputs in the review: its own (default) or the author's",
     SignReviewCommand: "Sign a review with Sigstore, or add a bundle signed elsewhere (--bundle)",
 }
 
 
+ALONE: dict[type[BaseModel], tuple[str, ...]] = {RunExperimentCommand: ("--no-verify",)}
+
+
 def to_argv(cmd: Command) -> tuple[list[str], bytes | None]:
     words, stdin = encode_args(cmd.args)
-    return [*VERBS[type(cmd)], *words], stdin
+    return [*VERBS[type(cmd)], *ALONE.get(type(cmd), ()), *words], stdin

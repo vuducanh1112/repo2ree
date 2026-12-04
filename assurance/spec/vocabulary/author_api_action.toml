@@ -33,7 +33,7 @@ attempt_id = "str?"
 store_id = "str?"
 # For an action the author can watch: the API's handle for it (/rees/{ree_id}/runs/{run_id}).
 run_id = "str?"
-# For run_experiment: the experiment's name.
+# For run_experiment and verify_experiment: the experiment's name.
 experiment = "str?"
 # For write_script and read_file: the file's path in the REE.
 path = "str?"

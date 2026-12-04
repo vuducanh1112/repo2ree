@@ -17,6 +17,7 @@ from repo2ree_ree.receipt import (
     GenerateSbomReceipt,
     ObserveHardwareReceipt,
     RunExperimentReceipt,
+    VerifyExperimentReceipt,
 )
 from repo2ree_ree.review import (
     ActivationOutcome,
@@ -26,6 +27,7 @@ from repo2ree_ree.review import (
     ReviewActivateExperimentEnvironmentReceipt,
     ReviewBuildExperimentEnvironmentReceipt,
     ReviewRunExperimentReceipt,
+    ReviewVerifyExperimentReceipt,
     SourceComparison,
 )
 from repo2ree_ree.signature import SignatureClaim
@@ -65,6 +67,15 @@ class ReviewRunExperimentOutputs(BaseModel):
     review_id: str
     experiment_name: str
     receipt: ReviewRunExperimentReceipt
+    comparison: ExperimentComparison
+
+
+class ReviewVerifyExperimentOutputs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str
+    experiment_name: str
+    receipt: ReviewVerifyExperimentReceipt
     comparison: ExperimentComparison
 
 
@@ -157,10 +168,17 @@ class RunnableOperationOutputs(BaseModel):
 
     subject_name: str
     exit_code: int | None = None
-    verify_exit_code: int | None = None
-    verdict: Literal["pass", "fail"] | None = None
     experiment_environment_path: str = ""
     receipt: ActivateExperimentEnvironmentReceipt | RunExperimentReceipt | CheckWorkingEnvironmentReceipt | None = None
+
+
+class VerifyExperimentOutputs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    experiment_name: str
+    exit_code: int | None = None
+    verdict: Literal["pass", "fail"]
+    receipt: VerifyExperimentReceipt | None = None
 
 
 class ObserveHardwareOutputs(BaseModel):
@@ -221,6 +239,7 @@ OUTPUTS: dict[str, Any] = {
     "review_build_experiment_environment": ReviewBuildExperimentEnvironmentOutputs,
     "review_activate_experiment_environment": ReviewActivateExperimentEnvironmentOutputs,
     "review_run_experiment": ReviewRunExperimentOutputs,
+    "review_verify_experiment": ReviewVerifyExperimentOutputs,
     "acquire_source": AcquireSourceOutputs,
     "load_ree_bundle": LoadReeBundleOutputs,
     "write_script": NoOutputs | VersionConflictOutputs,
@@ -231,6 +250,7 @@ OUTPUTS: dict[str, Any] = {
     "cross_check_sbom": CrossCheckSbomOutputs,
     "evaluate_reproducibility": EvaluateOutputs,
     "run_experiment": RunnableOperationOutputs,
+    "verify_experiment": VerifyExperimentOutputs,
     "observe_hardware": ObserveHardwareOutputs,
     "activate_experiment_environment": RunnableOperationOutputs,
     "check_working_environment": RunnableOperationOutputs,

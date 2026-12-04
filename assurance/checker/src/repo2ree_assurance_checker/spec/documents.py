@@ -49,7 +49,9 @@ class AgreesPair(SpecModel):
     same: DocumentPath
 
 
-type VerdictPolicy = Literal["swhid", "sbom-closure", "activation", "verify-script", "after-activation"]
+type VerdictPolicy = Literal[
+    "swhid", "sbom-closure", "activation", "verify-script", "outputs-then-verify-script", "after-activation"
+]
 
 
 class DocumentRule(SpecModel):

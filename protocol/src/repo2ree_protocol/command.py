@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 from repo2ree_protocol.argv import POSITIONAL, STDIN, Positional
 from repo2ree_ree.capture import Capture
 from repo2ree_ree.primitives import VariableName
-from repo2ree_ree.review import ReviewLaunch
+from repo2ree_ree.review import EvidenceBasis, ReviewLaunch
 from repo2ree_ree.signature import SignatureClaim
 
 OperationName = Literal[
@@ -27,6 +27,7 @@ OperationName = Literal[
     "cross_check_sbom",
     "activate_experiment_environment",
     "run_experiment",
+    "verify_experiment",
     "seal_ree",
     "sign_ree",
     "sign_review",
@@ -34,6 +35,7 @@ OperationName = Literal[
     "review_build_experiment_environment",
     "review_activate_experiment_environment",
     "review_run_experiment",
+    "review_verify_experiment",
 ]
 
 ReviewBasis = Literal["auto", "independent", "bundled"]
@@ -115,6 +117,25 @@ class ReviewRunExperimentCommand(BaseModel):
 
     operation: Literal["review_run_experiment"] = "review_run_experiment"
     args: ReviewRunExperimentArgs
+
+
+class ReviewVerifyExperimentArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: Annotated[str, Field(description="The review, an attempt of its own beside the REE.")]
+    experiment_name: Annotated[str, POSITIONAL, Field(description="The experiment whose outputs to check.")]
+    outputs: EvidenceBasis = Field(
+        default="independent",
+        description="independent checks the outputs this review's own run kept; bundled checks the author's, as the "
+        "REE ships them, without running the experiment.",
+    )
+
+
+class ReviewVerifyExperimentCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal["review_verify_experiment"] = "review_verify_experiment"
+    args: ReviewVerifyExperimentArgs
 
 
 class AcquireSourceArgs(BaseModel):
@@ -284,6 +305,20 @@ class RunExperimentCommand(BaseModel):
     args: RunExperimentArgs
 
 
+class VerifyExperimentArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    experiment_name: Annotated[str, POSITIONAL, Field(description="The experiment, as the definition names it.")]
+    again: bool = Field(default=False, description="Check its outputs although the verification is current.")
+
+
+class VerifyExperimentCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal["verify_experiment"] = "verify_experiment"
+    args: VerifyExperimentArgs
+
+
 class ObserveHardwareArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -437,6 +472,7 @@ Command = Annotated[
     | ReviewBuildExperimentEnvironmentCommand
     | ReviewActivateExperimentEnvironmentCommand
     | ReviewRunExperimentCommand
+    | ReviewVerifyExperimentCommand
     | AcquireSourceCommand
     | LoadReeBundleCommand
     | WriteScriptCommand
@@ -447,6 +483,7 @@ Command = Annotated[
     | CrossCheckSbomCommand
     | EvaluateReproducibilityCommand
     | RunExperimentCommand
+    | VerifyExperimentCommand
     | ObserveHardwareCommand
     | ActivateExperimentEnvironmentCommand
     | CheckWorkingEnvironmentCommand

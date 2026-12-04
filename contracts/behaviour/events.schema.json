@@ -3,7 +3,7 @@
   "$id": "urn:repo2ree:contracts:behaviour:events",
   "title": "repo2ree behaviour journal record",
   "description": "One line of a behaviour journal. Generated from assurance/spec/vocabulary by `python -m scripts.contracts write behaviour-schema`; do not edit. Sequence, epochs, and the header are checked per journal by `python -m repo2ree_assurance_checker validate-journal`.",
-  "x-vocabulary": "sha256:8094de5f548062b17430c647507ec00f90ddad5265a61393b1b12c9fed528301",
+  "x-vocabulary": "sha256:2b20d31b97488a6c34a42c7f90f2490a9b338fb349a055da0d42aa234d0c9e59",
   "x-operations": {
     "operations": {
       "initialize_ree": "Start a new REE: its definition, its scripts, and the first commit of its history.",
@@ -21,7 +21,8 @@
       "generate_sbom": "List the software in the built experiment environment.",
       "cross_check_sbom": "Compare the dependencies the source declares with the SBOM.",
       "activate_experiment_environment": "Run the activate experiment environment script alone: it enters the experiment environment and hands over.",
-      "run_experiment": "Run one declared experiment and verify its outputs.",
+      "run_experiment": "Run one declared experiment, and keep the outputs it declares.",
+      "verify_experiment": "Check one experiment's kept outputs with its verify script, in a workspace of their own.",
       "seal_ree": "Freeze the REE and its evidence under one digest: nothing the seal covers changes after this.",
       "sign_ree": "Add one signed claim about a sealed REE: a Sigstore bundle over its digest, beside what the seal covers.",
       "sign_review": "Sign a review of a sealed REE: a Sigstore bundle naming the seal, with the review's record as its predicate; the review changes no more."
@@ -30,7 +31,8 @@
       "review_acquire_source": "Open a review: acquire the source the author pinned, from its origin or from the REE's own snapshot.",
       "review_build_experiment_environment": "Rebuild the experiment environment from the review's source, or certify the one the REE ships.",
       "review_activate_experiment_environment": "Run the author's activate experiment environment script alone, in the review's workspace.",
-      "review_run_experiment": "Reproduce one experiment in the review, and compare its outputs with the author's."
+      "review_run_experiment": "Reproduce one experiment in the review, and compare its outputs with the author's, byte for byte.",
+      "review_verify_experiment": "Check one experiment's outputs with the author's verify script in the review: the review's own, or the author's as the REE ships them."
     }
   },
   "type": "object",
@@ -372,13 +374,15 @@
                 "cross_check_sbom",
                 "activate_experiment_environment",
                 "run_experiment",
+                "verify_experiment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review",
                 "review_acquire_source",
                 "review_build_experiment_environment",
                 "review_activate_experiment_environment",
-                "review_run_experiment"
+                "review_run_experiment",
+                "review_verify_experiment"
               ]
             },
             "outcome": {
@@ -481,13 +485,15 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
                       "review_acquire_source",
                       "review_build_experiment_environment",
                       "review_activate_experiment_environment",
-                      "review_run_experiment"
+                      "review_run_experiment",
+                      "review_verify_experiment"
                     ]
                   },
                   "outcome": {
@@ -591,13 +597,15 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
                       "review_acquire_source",
                       "review_build_experiment_environment",
                       "review_activate_experiment_environment",
-                      "review_run_experiment"
+                      "review_run_experiment",
+                      "review_verify_experiment"
                     ]
                   },
                   "outcome": {
@@ -700,13 +708,15 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
                       "review_acquire_source",
                       "review_build_experiment_environment",
                       "review_activate_experiment_environment",
-                      "review_run_experiment"
+                      "review_run_experiment",
+                      "review_verify_experiment"
                     ]
                   },
                   "outcome": {
@@ -831,6 +841,7 @@
                 "cross_check_sbom",
                 "activate_experiment_environment",
                 "run_experiment",
+                "verify_experiment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review"
@@ -948,6 +959,7 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review"
@@ -1193,13 +1205,15 @@
                 "cross_check_sbom",
                 "activate_experiment_environment",
                 "run_experiment",
+                "verify_experiment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review",
                 "review_acquire_source",
                 "review_build_experiment_environment",
                 "review_activate_experiment_environment",
-                "review_run_experiment"
+                "review_run_experiment",
+                "review_verify_experiment"
               ]
             },
             "reason": {
@@ -1294,13 +1308,15 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
                       "review_acquire_source",
                       "review_build_experiment_environment",
                       "review_activate_experiment_environment",
-                      "review_run_experiment"
+                      "review_run_experiment",
+                      "review_verify_experiment"
                     ]
                   },
                   "reason": {
@@ -1397,13 +1413,15 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
                       "review_acquire_source",
                       "review_build_experiment_environment",
                       "review_activate_experiment_environment",
-                      "review_run_experiment"
+                      "review_run_experiment",
+                      "review_verify_experiment"
                     ]
                   },
                   "reason": {
@@ -1499,13 +1517,15 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
                       "review_acquire_source",
                       "review_build_experiment_environment",
                       "review_activate_experiment_environment",
-                      "review_run_experiment"
+                      "review_run_experiment",
+                      "review_verify_experiment"
                     ]
                   },
                   "reason": {
@@ -1609,7 +1629,8 @@
                 "generate_sbom",
                 "cross_check_sbom",
                 "activate_experiment_environment",
-                "run_experiment"
+                "run_experiment",
+                "verify_experiment"
               ]
             },
             "operation": {
@@ -1630,6 +1651,7 @@
                 "cross_check_sbom",
                 "activate_experiment_environment",
                 "run_experiment",
+                "verify_experiment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review",
@@ -1691,7 +1713,8 @@
                       "generate_sbom",
                       "cross_check_sbom",
                       "activate_experiment_environment",
-                      "run_experiment"
+                      "run_experiment",
+                      "verify_experiment"
                     ]
                   },
                   "operation": {
@@ -1712,6 +1735,7 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
+                      "verify_experiment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -3024,13 +3048,15 @@
                           "cross_check_sbom",
                           "activate_experiment_environment",
                           "run_experiment",
+                          "verify_experiment",
                           "seal_ree",
                           "sign_ree",
                           "sign_review",
                           "review_acquire_source",
                           "review_build_experiment_environment",
                           "review_activate_experiment_environment",
-                          "review_run_experiment"
+                          "review_run_experiment",
+                          "review_verify_experiment"
                         ]
                       },
                       "run_id": {

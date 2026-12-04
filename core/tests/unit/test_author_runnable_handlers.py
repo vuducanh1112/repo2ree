@@ -6,13 +6,20 @@ import pytest
 from ree_definitions import LAUNCH, SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts, write_snapshot
 
 from repo2ree_core.digests import digest_output_paths
+from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.transitions import commit_receipt, record_seal
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, RunnableRunOutputs
-from repo2ree_core.operations.handlers.author import activate_experiment_environment, run_experiment, runnable
+from repo2ree_core.operations.handlers.author import (
+    activate_experiment_environment,
+    run_experiment,
+    runnable,
+    verify_experiment,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError
-from repo2ree_protocol.command import ActivateExperimentEnvironmentArgs, RunExperimentArgs
+from repo2ree_protocol.command import ActivateExperimentEnvironmentArgs, RunExperimentArgs, VerifyExperimentArgs
+from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.digest import digest_bytes
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
@@ -48,6 +55,7 @@ _ACTIVATE_SCRIPT = b'#!/bin/sh\nexec "$@"\n'
 _EXPERIMENT_SCRIPT = b"#!/bin/sh\nprintf result > outputs/result.txt\n"
 _EXPERIMENT_VERIFY = b"#!/bin/sh\ntest -f outputs/result.txt\n"
 _EXPERIMENT_NAME = "demo"
+REJECTING = b"#!/bin/sh\nexit 4\n"
 
 
 def _source_receipt() -> AcquireSourceReceipt:
@@ -158,23 +166,18 @@ def _workbench(
     return layout, store
 
 
-def _outcome(status: str, *, verified: bool = True) -> ExperimentRunOutcome:
+def _outcome(status: str) -> ExperimentRunOutcome:
     if status == "succeeded":
-        outputs = RunnableRunOutputs(
-            subject_name="subject",
-            exit_code=0,
-            verify_exit_code=0 if verified else None,
-            verdict="pass",
-        )
+        outputs = RunnableRunOutputs(subject_name="subject", exit_code=0)
     elif status == "canceled":
         outputs = RunnableRunOutputs(subject_name="subject", exit_code=-15)
     else:
-        outputs = RunnableRunOutputs(subject_name="subject", exit_code=7, verdict="fail")
+        outputs = RunnableRunOutputs(subject_name="subject", exit_code=7)
     return ExperimentRunOutcome(status=status, run_outputs=outputs)  # type: ignore[arg-type]
 
 
 def _activate_alone(**kwargs: object) -> ExperimentRunOutcome:
-    return _outcome("succeeded", verified=False)
+    return _outcome("succeeded")
 
 
 def test_activation_runs_alone_and_commits_exact_input_receipt(
@@ -186,7 +189,7 @@ def test_activation_runs_alone_and_commits_exact_input_receipt(
 
     def execute(**kwargs: object) -> ExperimentRunOutcome:
         ran.append(kwargs["runnable"])
-        return _outcome("succeeded", verified=False)
+        return _outcome("succeeded")
 
     monkeypatch.setattr(runnable, "run_runnable", execute)
 
@@ -199,8 +202,8 @@ def test_activation_runs_alone_and_commits_exact_input_receipt(
 
     receipt = store.read_ree().subject.receipts.activate_experiment_environment
     assert result.status == "succeeded"
-    assert [(spec.activate_script, spec.run_script, spec.verify_script) for spec in ran] == [  # type: ignore[attr-defined]
-        (RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, "", "")
+    assert [(spec.activate_script, spec.run_script) for spec in ran] == [  # type: ignore[attr-defined]
+        (RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, "")
     ]
     assert receipt is not None
     assert receipt.run_id == "activation-1"
@@ -265,7 +268,6 @@ def test_experiment_success_captures_outputs_and_commits_named_receipt(
     assert receipt.experiment_environment_digest == digest_bytes(_EXPERIMENT_ENVIRONMENT)
     assert receipt.activate_experiment_environment_script_digest == digest_bytes(_ACTIVATE_SCRIPT)
     assert receipt.run_script_digest == digest_bytes(_EXPERIMENT_SCRIPT)
-    assert receipt.verify_script_digest == digest_bytes(_EXPERIMENT_VERIFY)
     assert receipt.working_environment is not None
     assert receipt.working_environment.host.arch
     assert (layout.results_dir(_EXPERIMENT_NAME) / "outputs/result.txt").read_bytes() == b"result"
@@ -475,7 +477,7 @@ def test_a_step_runs_on_what_the_ree_records_and_nothing_a_view_or_an_earlier_st
         workspace = kwargs["workspace"]
         assert isinstance(workspace, Path)
         seen.append({path.relative_to(workspace).as_posix() for path in workspace.rglob("*") if path.is_file()})
-        return _outcome("succeeded", verified=False)
+        return _outcome("succeeded")
 
     monkeypatch.setattr(runnable, "run_runnable", execute)
     result = activate_experiment_environment.handle_activate_experiment_environment(
@@ -516,7 +518,7 @@ def test_a_current_step_runs_nothing_unless_asked_again(
 
     def execute(**kwargs: object) -> ExperimentRunOutcome:
         ran.append(kwargs)
-        return _outcome("succeeded", verified=False)
+        return _outcome("succeeded")
 
     monkeypatch.setattr(runnable, "run_runnable", execute)
 
@@ -539,3 +541,144 @@ def test_a_current_step_runs_nothing_unless_asked_again(
     receipt = store.read_ree().subject.receipts.activate_experiment_environment
     assert receipt is not None
     assert receipt.run_id == "activation-2"
+
+
+def _ran(layout: ReeLayout, monkeypatch: pytest.MonkeyPatch, content: bytes = b"result") -> None:
+    def runs(**kwargs: object) -> ExperimentRunOutcome:
+        workspace = kwargs["workspace"]
+        assert isinstance(workspace, Path)
+        output = workspace / "outputs/result.txt"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(content)
+        return _outcome("succeeded")
+
+    monkeypatch.setattr(runnable, "run_runnable", runs)
+    ran = run_experiment.handle_run_experiment(
+        RunExperimentArgs(experiment_name=_EXPERIMENT_NAME, again=True),
+        run_id=f"experiment-{content.decode()}",
+        log=lambda *args: None,
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+    assert ran.status == "succeeded", ran.failure
+
+
+def _verified(layout: ReeLayout, run_id: str = "verification-1", *, again: bool = False) -> ActionResult:
+    return verify_experiment.handle_verify_experiment(
+        VerifyExperimentArgs(experiment_name=_EXPERIMENT_NAME, again=again),
+        run_id=run_id,
+        log=lambda *args: None,
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+
+
+def test_a_verification_checks_the_outputs_the_run_kept_in_a_workspace_of_their_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, store = _workbench(tmp_path, monkeypatch)
+    _ran(layout, monkeypatch)
+
+    result = _verified(layout)
+
+    ree = store.read_ree()
+    run, verification = (
+        ree.subject.receipts.experiments[_EXPERIMENT_NAME],
+        ree.subject.receipts.verifications.get(_EXPERIMENT_NAME),
+    )
+    assert result.status == "succeeded", result.failure
+    assert verification is not None
+    assert (verification.verified_run_id, verification.verified_output_digest) == (
+        run.run_id,
+        run.produced_output_digest,
+    )
+    assert verification.verify_script_digest == digest_bytes(_EXPERIMENT_VERIFY)
+    assert audit(ree).experiments[0].verify.evidence == "current"
+    assert _verified(layout, "verification-2").outputs["receipt"]["run_id"] == "verification-1"
+
+
+def test_a_rerun_with_the_same_outputs_keeps_the_verification_and_other_outputs_stale_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, store = _workbench(tmp_path, monkeypatch)
+    _ran(layout, monkeypatch)
+    assert _verified(layout).status == "succeeded"
+
+    _ran(layout, monkeypatch)
+    assert audit(store.read_ree()).experiments[0].verify.evidence == "current"
+
+    _ran(layout, monkeypatch, b"other")
+    verify = audit(store.read_ree()).experiments[0].verify
+    assert (verify.evidence, verify.reasons) == ("stale", ("the outputs it checked are no longer the run's",))
+
+
+def test_a_verify_script_that_rejects_the_outputs_leaves_the_run_and_records_no_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, store = _workbench(tmp_path, monkeypatch)
+    _ran(layout, monkeypatch)
+    store.overlay.write_bytes(experiment_verify_script_path(_EXPERIMENT_NAME), REJECTING)
+    definition = store.read_ree().subject.definition
+    rejecting = definition.experiments[0].model_copy(
+        update={"verify_script_digest": digest_bytes(REJECTING), "verify_script_size": len(REJECTING)}
+    )
+    ree = store.read_ree()
+    store.write_ree(
+        ree.model_copy(
+            update={
+                "subject": ree.subject.model_copy(
+                    update={"definition": definition.model_copy(update={"experiments": (rejecting,)})}
+                )
+            }
+        )
+    )
+
+    result = _verified(layout)
+
+    assert (result.status, result.exit_code) == ("failed", 4)
+    assert result.outputs["verdict"] == "fail"
+    receipts = store.read_ree().subject.receipts
+    assert _EXPERIMENT_NAME in receipts.experiments
+    assert receipts.verifications == {}
+
+
+def test_a_verification_refuses_outputs_changed_since_the_run_kept_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, store = _workbench(tmp_path, monkeypatch)
+    _ran(layout, monkeypatch)
+    (layout.results_dir(_EXPERIMENT_NAME) / "outputs/result.txt").write_bytes(b"tampered")
+
+    result = _verified(layout)
+
+    assert result.status == "failed"
+    assert result.failure is not None
+    assert "are not the ones it recorded" in result.failure.message
+    assert store.read_ree().subject.receipts.verifications == {}
+
+
+def test_a_verification_needs_declared_outputs_and_a_run_that_kept_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, store = _workbench(tmp_path, monkeypatch)
+    not_run = _verified(layout)
+    assert not_run.failure is not None
+    assert "has kept no outputs yet: run it first" in not_run.failure.message
+
+    ree = store.read_ree()
+    undeclared = ree.subject.definition.experiments[0].model_copy(update={"output_paths": ()})
+    store.write_ree(
+        ree.model_copy(
+            update={
+                "subject": ree.subject.model_copy(
+                    update={"definition": ree.subject.definition.model_copy(update={"experiments": (undeclared,)})}
+                )
+            }
+        )
+    )
+    no_outputs = _verified(layout)
+    assert no_outputs.failure is not None
+    assert "declares no outputs" in no_outputs.failure.message
+    assert audit(store.read_ree()).experiments[0].verify.reasons == (
+        "experiment declares no outputs for a verification to check",
+    )

@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from repo2ree_protocol.audit import EvidenceStatus, ExperimentAudit, PayloadStatus, ReeAudit, StepAudit
-from repo2ree_ree.model import Ree, ReeDefinition, ReeReceipts
+from repo2ree_ree.model import ExperimentDefinition, Ree, ReeDefinition, ReeReceipts
 from repo2ree_ree.primitives import Digest, RunId
 
 
@@ -240,8 +240,6 @@ def _audit_experiments(subject: _Subject) -> tuple[ExperimentAudit, ...]:
                 reasons.append("source snapshot changed")
             if receipt.run_script_digest != experiment.run_script_digest:
                 reasons.append("experiment run script changed")
-            if receipt.verify_script_digest != experiment.verify_script_digest:
-                reasons.append("experiment verification script changed")
             reasons.extend(_activation_reasons(subject, receipt.activate_experiment_environment_script_digest))
             if _launch_changed(subject, receipt.launch_script_digest):
                 reasons.append("launch script changed")
@@ -265,9 +263,32 @@ def _audit_experiments(subject: _Subject) -> tuple[ExperimentAudit, ...]:
                     reasons or (() if receipt else ("experiment has not been run",)),
                     payload=subject.experiment_payload(experiment.name, applicable=bool(experiment.output_paths)),
                 ),
+                verify=_audit_verification(subject, experiment),
             )
         )
     return tuple(audits)
+
+
+def _audit_verification(subject: _Subject, experiment: ExperimentDefinition) -> StepAudit:
+    receipt = subject.receipts.verifications.get(experiment.name)
+    if receipt is None:
+        missing = (
+            "experiment has not been verified"
+            if experiment.output_paths
+            else "experiment declares no outputs for a verification to check"
+        )
+        return _step(None, (missing,))
+    reasons: list[str] = []
+    if subject.receipts.acquire_source and receipt.snapshot_digest != subject.receipts.acquire_source.snapshot_digest:
+        reasons.append("source snapshot changed")
+    run = subject.receipts.experiments.get(experiment.name)
+    if run is None or receipt.verified_output_digest != run.produced_output_digest:
+        reasons.append("the outputs it checked are no longer the run's")
+    if receipt.verify_script_digest != experiment.verify_script_digest:
+        reasons.append("experiment verification script changed")
+    if _launch_changed(subject, receipt.launch_script_digest):
+        reasons.append("launch script changed")
+    return _step(receipt.run_id, reasons)
 
 
 def audit(ree: Ree) -> ReeAudit:

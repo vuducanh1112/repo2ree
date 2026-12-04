@@ -86,6 +86,13 @@ export class ReeRunsApi {
     });
   }
 
+  async verifyExperiment(reeId: string, experimentName: string): Promise<RunSummary> {
+    return this.client.request<RunSummary>(endpoints.verifyExperiment(reeId, experimentName), {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  }
+
   async listRuns(reeId: string): Promise<RunList> {
     return this.client.request<RunList>(endpoints.reeRuns(reeId), {
       method: "GET",

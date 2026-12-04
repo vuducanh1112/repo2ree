@@ -4835,6 +4835,160 @@
         ]
       }
     },
+    "/api/v1/rees/{ree_id}/verify-experiment/{experiment_name}": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Verify Experiment Route",
+        "operationId": "verifyExperiment",
+        "parameters": [
+          {
+            "name": "ree_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ree Id"
+            }
+          },
+          {
+            "name": "experiment_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or operation precondition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REE, run, file, or artifact not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Upload exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Request body is not application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Workbench returned an invalid upstream response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Compute provider or workbench unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Upload staging capacity exhausted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-operations": [
+          "verify_experiment"
+        ]
+      }
+    },
     "/api/v1/rees/{ree_id}/receipts/author": {
       "get": {
         "tags": [
@@ -7285,6 +7439,169 @@
         },
         "x-operations": [
           "review_run_experiment"
+        ]
+      }
+    },
+    "/api/v1/rees/{ree_id}/reviews/{review_id}/verify-experiment/{experiment_name}": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Review Verify Experiment Route",
+        "operationId": "reviewVerifyExperiment",
+        "parameters": [
+          {
+            "name": "ree_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ree Id"
+            }
+          },
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Review Id"
+            }
+          },
+          {
+            "name": "experiment_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewVerifyExperimentPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or operation precondition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REE, run, file, or artifact not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Upload exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Request body is not application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Workbench returned an invalid upstream response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Compute provider or workbench unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Upload staging capacity exhausted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-operations": [
+          "review_verify_experiment"
         ]
       }
     },
@@ -11751,13 +12068,17 @@
           },
           "run": {
             "$ref": "#/components/schemas/StepAudit"
+          },
+          "verify": {
+            "$ref": "#/components/schemas/StepAudit"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "name",
-          "run"
+          "run",
+          "verify"
         ],
         "title": "ExperimentAudit"
       },
@@ -11808,9 +12129,9 @@
         "properties": {
           "policy": {
             "type": "string",
-            "const": "verify-script",
+            "const": "outputs-then-verify-script",
             "title": "Policy",
-            "default": "verify-script"
+            "default": "outputs-then-verify-script"
           },
           "source_basis": {
             "type": "string",
@@ -11833,6 +12154,7 @@
             "enum": [
               "identical",
               "reproduced",
+              "unverified",
               "different",
               "inconclusive"
             ],
@@ -11841,33 +12163,6 @@
           "experiment_name": {
             "type": "string",
             "title": "Experiment Name"
-          },
-          "verify_script_path": {
-            "type": "string",
-            "title": "Verify Script Path",
-            "default": ""
-          },
-          "expected_verify_script_digest": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Verify Script Digest"
-          },
-          "verify_script_digest": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verify Script Digest"
           },
           "expected_activate_experiment_environment_script_digest": {
             "anyOf": [
@@ -11912,28 +12207,6 @@
               }
             ],
             "title": "Launch Script Digest"
-          },
-          "expected_verify_exit_code": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Verify Exit Code"
-          },
-          "observed_verify_exit_code": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Observed Verify Exit Code"
           },
           "run_exit_code": {
             "anyOf": [
@@ -11983,6 +12256,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/VariableComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExperimentVerification"
               },
               {
                 "type": "null"
@@ -12480,6 +12763,110 @@
           "templates"
         ],
         "title": "ExperimentScriptTemplates"
+      },
+      "ExperimentVerification": {
+        "properties": {
+          "policy": {
+            "type": "string",
+            "const": "verify-script",
+            "title": "Policy",
+            "default": "verify-script"
+          },
+          "outputs_basis": {
+            "type": "string",
+            "enum": [
+              "independent",
+              "bundled"
+            ],
+            "title": "Outputs Basis"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "holds",
+              "fails",
+              "inconclusive"
+            ],
+            "title": "Verdict"
+          },
+          "verify_script_path": {
+            "type": "string",
+            "title": "Verify Script Path"
+          },
+          "expected_verify_script_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Verify Script Digest"
+          },
+          "verify_script_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Script Digest"
+          },
+          "expected_output_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Output Digest"
+          },
+          "verified_output_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Output Digest"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariableComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outputs_basis",
+          "verdict",
+          "verify_script_path"
+        ],
+        "title": "ExperimentVerification"
       },
       "Failure": {
         "properties": {
@@ -16243,6 +16630,13 @@
             },
             "type": "object",
             "title": "Experiments"
+          },
+          "verifications": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/VerifyExperimentReceipt"
+            },
+            "type": "object",
+            "title": "Verifications"
           }
         },
         "additionalProperties": false,
@@ -17390,6 +17784,13 @@
             },
             "type": "array",
             "title": "Experiments"
+          },
+          "verifications": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewVerifyExperimentReceipt"
+            },
+            "type": "array",
+            "title": "Verifications"
           }
         },
         "additionalProperties": false,
@@ -17583,31 +17984,6 @@
             "type": "string",
             "title": "Run Script Digest"
           },
-          "verify_script_path": {
-            "anyOf": [
-              {
-                "type": "string",
-                "x-relative-to": [
-                  "."
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verify Script Path"
-          },
-          "verify_script_digest": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verify Script Digest"
-          },
           "run_exit_code": {
             "anyOf": [
               {
@@ -17618,17 +17994,6 @@
               }
             ],
             "title": "Run Exit Code"
-          },
-          "verify_exit_code": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verify Exit Code"
           },
           "experiment_environment_path": {
             "anyOf": [
@@ -17736,7 +18101,8 @@
               "acquire_source",
               "build_experiment_environment",
               "activate_experiment_environment",
-              "experiments"
+              "experiments",
+              "verifications"
             ],
             "title": "Step"
           },
@@ -17817,6 +18183,164 @@
           "name"
         ],
         "title": "ReviewSubject"
+      },
+      "ReviewVerifyExperimentPayload": {
+        "properties": {
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "outputs": {
+            "type": "string",
+            "enum": [
+              "independent",
+              "bundled"
+            ],
+            "title": "Outputs",
+            "default": "independent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReviewVerifyExperimentPayload"
+      },
+      "ReviewVerifyExperimentReceipt": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schema Version",
+            "default": 1
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": "string",
+            "title": "Finished At"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Duration Ms"
+          },
+          "recorded_at": {
+            "type": "string",
+            "title": "Recorded At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "operation": {
+            "type": "string",
+            "const": "verify_experiment",
+            "title": "Operation",
+            "default": "verify_experiment"
+          },
+          "experiment_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Experiment Name"
+          },
+          "outputs_basis": {
+            "type": "string",
+            "enum": [
+              "independent",
+              "bundled"
+            ],
+            "title": "Outputs Basis"
+          },
+          "verify_script_path": {
+            "type": "string",
+            "title": "Verify Script Path",
+            "x-relative-to": [
+              "."
+            ]
+          },
+          "verify_script_digest": {
+            "type": "string",
+            "title": "Verify Script Digest"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "verified_output_digest": {
+            "type": "string",
+            "title": "Verified Output Digest"
+          },
+          "launch_script_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Script Digest"
+          },
+          "launched": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "captured": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCaptures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "started_at",
+          "finished_at",
+          "duration_ms",
+          "recorded_at",
+          "status",
+          "experiment_name",
+          "outputs_basis",
+          "verify_script_path",
+          "verify_script_digest",
+          "verified_output_digest"
+        ],
+        "title": "ReviewVerifyExperimentReceipt"
       },
       "RunCaptures": {
         "properties": {
@@ -17958,26 +18482,10 @@
               ]
             }
           },
-          "verify_script_digest": {
-            "type": "string",
-            "title": "Verify Script Digest",
-            "x-digest-of": {
-              "covers": "file",
-              "entries": [
-                "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
-              ]
-            }
-          },
           "run_exit_code": {
             "type": "integer",
             "const": 0,
             "title": "Run Exit Code",
-            "default": 0
-          },
-          "verify_exit_code": {
-            "type": "integer",
-            "const": 0,
-            "title": "Verify Exit Code",
             "default": 0
           },
           "working_environment": {
@@ -18051,7 +18559,6 @@
           "snapshot_digest",
           "activate_experiment_environment_script_digest",
           "run_script_digest",
-          "verify_script_digest",
           "launch_script_digest"
         ],
         "title": "RunExperimentReceipt"
@@ -18242,13 +18749,15 @@
               "cross_check_sbom",
               "activate_experiment_environment",
               "run_experiment",
+              "verify_experiment",
               "seal_ree",
               "sign_ree",
               "sign_review",
               "review_acquire_source",
               "review_build_experiment_environment",
               "review_activate_experiment_environment",
-              "review_run_experiment"
+              "review_run_experiment",
+              "review_verify_experiment"
             ],
             "title": "Operation"
           },
@@ -19882,6 +20391,145 @@
           "artifact_path"
         ],
         "title": "VenvExperimentEnvironmentContract"
+      },
+      "VerifyExperimentReceipt": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schema Version",
+            "default": 1
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": "string",
+            "title": "Finished At"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Duration Ms"
+          },
+          "recorded_at": {
+            "type": "string",
+            "title": "Recorded At"
+          },
+          "operation": {
+            "type": "string",
+            "const": "verify_experiment",
+            "title": "Operation",
+            "default": "verify_experiment"
+          },
+          "experiment_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Experiment Name"
+          },
+          "snapshot_digest": {
+            "type": "string",
+            "title": "Snapshot Digest",
+            "x-digest-of": {
+              "covers": "file",
+              "entries": [
+                "snapshot.tar.gz"
+              ]
+            }
+          },
+          "verify_script_digest": {
+            "type": "string",
+            "title": "Verify Script Digest",
+            "x-digest-of": {
+              "covers": "file",
+              "entries": [
+                "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              ]
+            }
+          },
+          "verified_run_id": {
+            "type": "string",
+            "title": "Verified Run Id"
+          },
+          "verified_output_digest": {
+            "type": "string",
+            "title": "Verified Output Digest",
+            "x-digest-of": {
+              "covers": "paths",
+              "entries": [
+                "workspace"
+              ],
+              "named_by": "definition.experiments[*].output_paths"
+            }
+          },
+          "exit_code": {
+            "type": "integer",
+            "const": 0,
+            "title": "Exit Code",
+            "default": 0
+          },
+          "working_environment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkingEnvironmentObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launch_script_digest": {
+            "type": "string",
+            "title": "Launch Script Digest",
+            "x-digest-of": {
+              "covers": "file",
+              "entries": [
+                "overlay/ree-scripts/launch.sh"
+              ]
+            }
+          },
+          "launched": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "captured": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCaptures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "started_at",
+          "finished_at",
+          "duration_ms",
+          "recorded_at",
+          "experiment_name",
+          "snapshot_digest",
+          "verify_script_digest",
+          "verified_run_id",
+          "verified_output_digest",
+          "launch_script_digest"
+        ],
+        "title": "VerifyExperimentReceipt"
       },
       "WorkbenchList": {
         "properties": {

@@ -232,6 +232,19 @@ basis = [
     { recorded = "activate_experiment_environment_script_digest", now = "receipts.activate_experiment_environment.activate_experiment_environment_script_digest" },
     { recorded = "activate_experiment_environment_script_digest", now = "definition.activate_experiment_environment.activate_experiment_environment_script_digest" },
     { recorded = "run_script_digest", now = "definition.experiments[$name].run_script_digest" },
+    { recorded = "launch_script_digest", now = "definition.launch.launch_script_digest" },
+]
+cleared_by = ["remove_source"]
+
+# The verify script, run in the working environment over the outputs the experiment's run kept, laid back into a
+# workspace of the source: only while the run it checked still holds those outputs, and the script is the one declared.
+[receipts.verify_experiment]
+keyed = true
+at = "receipts.verifications"
+about = ["definition.experiments[*]"]
+basis = [
+    { recorded = "snapshot_digest", now = "receipts.acquire_source.snapshot_digest" },
+    { recorded = "verified_output_digest", now = "receipts.experiments[$name].produced_output_digest" },
     { recorded = "verify_script_digest", now = "definition.experiments[$name].verify_script_digest" },
     { recorded = "launch_script_digest", now = "definition.launch.launch_script_digest" },
 ]

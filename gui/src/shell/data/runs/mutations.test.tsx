@@ -6,6 +6,7 @@ import { createShellWrapper } from "../../../../tests/support/renderApp";
 import {
   useCancelReeRunMutation,
   useStartExperimentRunMutation,
+  useStartExperimentVerificationMutation,
   useStartReeRunMutation,
 } from "./mutations";
 
@@ -25,14 +26,19 @@ describe("run mutations", () => {
   it("starts normal and experiment runs and seeds their query cache", async () => {
     const buildExperimentEnvironment = vi.fn().mockResolvedValue(run);
     const runExperiment = vi.fn().mockResolvedValue(run);
+    const verifyExperiment = vi.fn().mockResolvedValue({ ...run, run_id: "verify-1" });
     const { Wrapper, queryClient } = createShellWrapper({
       reeId: "ree-1",
       services: fakeApiServices({
-        runs: { buildExperimentEnvironment, runExperiment },
+        runs: { buildExperimentEnvironment, runExperiment, verifyExperiment },
       }),
     });
     const { result } = renderHook(
-      () => ({ normal: useStartReeRunMutation(), experiment: useStartExperimentRunMutation() }),
+      () => ({
+        normal: useStartReeRunMutation(),
+        experiment: useStartExperimentRunMutation(),
+        verification: useStartExperimentVerificationMutation(),
+      }),
       { wrapper: Wrapper },
     );
 
@@ -43,6 +49,11 @@ describe("run mutations", () => {
 
     expect(buildExperimentEnvironment).toHaveBeenCalledWith("ree-1", {});
     expect(runExperiment).toHaveBeenCalledWith("ree-1", "hello", {});
+    await act(() => result.current.verification.mutateAsync({ experimentName: "hello" }));
+    expect(verifyExperiment).toHaveBeenCalledWith("ree-1", "hello");
+    expect(queryClient.getQueryData(["step-run", "ree-1", "verify-1"])).toMatchObject({
+      runId: "verify-1",
+    });
     expect(queryClient.getQueryData(["step-run", "ree-1", "run-1"])).toMatchObject({
       runId: "run-1",
     });

@@ -8,6 +8,7 @@ from repo2ree_ree.review import (
     ActivationOutcome,
     ExperimentComparison,
     ExperimentEnvironmentComparison,
+    ExperimentVerification,
     ReviewSubject,
     SourceComparison,
 )
@@ -53,7 +54,15 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
                     source_basis="bundled",
                     experiment_environment_basis="independent",
                     verdict="identical",
+                    run_exit_code=0,
                     variables=VariableComparison(),
+                    verification=ExperimentVerification(
+                        outputs_basis="independent",
+                        verdict="holds",
+                        verify_script_path="ree-scripts/experiments/hello.verify.sh",
+                        exit_code=0,
+                        variables=VariableComparison(),
+                    ),
                 )
             ],
         }
@@ -75,6 +84,8 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
         ),
         "  experiment hello: identical (source from the bundle, environment rebuilt)",
         "    variables: the same as the author's",
+        "    verification: holds (of the review's own outputs)",
+        "      variables: the same as the author's",
     ]
 
 

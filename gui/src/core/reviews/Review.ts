@@ -51,18 +51,30 @@ export interface ReviewActivationOutcome {
 
 export type ActivationVerdict = "passed" | "failed";
 
-export type ExperimentVerdict = "identical" | "reproduced" | "different" | "inconclusive";
+export type ExperimentVerdict =
+  | "identical"
+  | "reproduced"
+  | "unverified"
+  | "different"
+  | "inconclusive";
+
+export type VerificationVerdict = "holds" | "fails" | "inconclusive";
+
+export interface ReviewExperimentVerification {
+  outputsBasis: ReviewEvidenceBasis;
+  verdict: VerificationVerdict;
+  verifyScriptPath: string;
+  expectedVerifyScriptDigest?: string;
+  verifyScriptDigest?: string;
+  exitCode?: number;
+}
 
 export interface ReviewExperimentComparison {
   sourceBasis: ReviewEvidenceBasis;
   experimentEnvironmentBasis: ReviewEvidenceBasis;
   verdict: ExperimentVerdict;
   experimentName: string;
-  verifyScriptPath: string;
-  expectedVerifyScriptDigest?: string;
-  verifyScriptDigest?: string;
-  expectedVerifyExitCode?: number;
-  observedVerifyExitCode?: number;
+  verification?: ReviewExperimentVerification;
   runExitCode?: number;
   expectedOutputDigest?: string;
   observedOutputDigest?: string;

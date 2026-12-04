@@ -137,6 +137,11 @@ class RunExperiment(_Step):
     experiment: ExperimentName
 
 
+class VerifyExperiment(_Step):
+    operation: Literal["verify_experiment"] = "verify_experiment"
+    experiment: ExperimentName
+
+
 class SealRee(_Step):
     operation: Literal["seal_ree"] = "seal_ree"
     source_included: bool = True
@@ -173,6 +178,13 @@ class ReviewRunExperiment(_Step):
     experiment: ExperimentName
 
 
+class ReviewVerifyExperiment(_Step):
+    operation: Literal["review_verify_experiment"] = "review_verify_experiment"
+    review: Label
+    experiment: ExperimentName
+    outputs: Literal["independent", "bundled"] = "independent"
+
+
 class SignReview(_Step):
     operation: Literal["sign_review"] = "sign_review"
     review: Label
@@ -196,12 +208,14 @@ type Step = Annotated[
     | CrossCheckSbom
     | ActivateExperimentEnvironment
     | RunExperiment
+    | VerifyExperiment
     | SealRee
     | SignRee
     | ReviewAcquireSource
     | ReviewBuildExperimentEnvironment
     | ReviewActivateExperimentEnvironment
     | ReviewRunExperiment
+    | ReviewVerifyExperiment
     | SignReview,
     Field(discriminator="operation"),
 ]

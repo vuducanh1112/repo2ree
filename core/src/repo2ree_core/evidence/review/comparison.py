@@ -14,8 +14,10 @@ from repo2ree_ree.review import (
     ExperimentEnvironmentComparison,
     ExperimentEnvironmentVerdict,
     ExperimentVerdict,
+    ExperimentVerification,
     PackageDeltaRecord,
     SourceComparison,
+    VerificationVerdict,
 )
 from repo2ree_ree.variables import ObservedVariables, VariableComparison, compared
 
@@ -99,54 +101,92 @@ def compare_experiment_results(
     experiment_name: str,
     source_basis: EvidenceBasis,
     experiment_environment_basis: EvidenceBasis,
-    verify_script_path: str,
-    expected_verify_script_digest: str | None,
-    verify_script_digest: str | None,
     expected_activate_experiment_environment_script_digest: str | None,
     activate_experiment_environment_script_digest: str | None,
-    expected_verify_exit_code: int | None,
-    observed_verify_exit_code: int | None,
     run_exit_code: int | None,
     expected_output_digest: str | None = None,
     observed_output_digest: str | None = None,
     experiment_environment_digest: str | None = None,
     expected_launch_script_digest: str | None = None,
     launch_script_digest: str | None = None,
+    verification: ExperimentVerification | None = None,
 ) -> ExperimentComparison:
+    return settled(
+        ExperimentComparison(
+            source_basis=source_basis,
+            experiment_environment_basis=experiment_environment_basis,
+            verdict="inconclusive",
+            experiment_name=experiment_name,
+            expected_activate_experiment_environment_script_digest=expected_activate_experiment_environment_script_digest,
+            activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
+            run_exit_code=run_exit_code,
+            expected_output_digest=expected_output_digest,
+            observed_output_digest=observed_output_digest,
+            experiment_environment_digest=experiment_environment_digest,
+            expected_launch_script_digest=expected_launch_script_digest,
+            launch_script_digest=launch_script_digest,
+            verification=verification,
+        )
+    )
+
+
+def settled(comparison: ExperimentComparison) -> ExperimentComparison:
+    return comparison.model_copy(update={"verdict": experiment_verdict(comparison)})
+
+
+def experiment_verdict(comparison: ExperimentComparison) -> ExperimentVerdict:
+    activation = comparison.expected_activate_experiment_environment_script_digest
     if (
-        expected_verify_exit_code is None
-        or expected_verify_script_digest is None
-        or verify_script_digest is None
-        or expected_verify_script_digest != verify_script_digest
-        or expected_activate_experiment_environment_script_digest is None
-        or expected_activate_experiment_environment_script_digest != activate_experiment_environment_script_digest
-        or expected_verify_exit_code != 0
+        activation is None
+        or activation != comparison.activate_experiment_environment_script_digest
+        or comparison.run_exit_code is None
     ):
-        verdict: ExperimentVerdict = "inconclusive"
-    elif observed_verify_exit_code != 0:
-        verdict = "different"
-    elif expected_output_digest is not None and expected_output_digest == observed_output_digest:
-        verdict = "identical"
+        return "inconclusive"
+    if comparison.run_exit_code != 0:
+        return "different"
+    expected = comparison.expected_output_digest
+    same = expected is not None and expected == comparison.observed_output_digest
+    verification = comparison.verification
+    if verification is None or verification.outputs_basis != "independent":
+        return "identical" if same else "unverified"
+    if verification.verdict == "fails":
+        return "different"
+    if same:
+        return "identical"
+    return "reproduced" if verification.verdict == "holds" else "inconclusive"
+
+
+def compare_verification(
+    *,
+    outputs_basis: EvidenceBasis,
+    verify_script_path: str,
+    expected_verify_script_digest: str | None,
+    verify_script_digest: str | None,
+    expected_output_digest: str | None,
+    verified_output_digest: str | None,
+    exit_code: int | None,
+    variables: VariableComparison | None = None,
+) -> ExperimentVerification:
+    verdict: VerificationVerdict
+    if (
+        expected_verify_script_digest is None
+        or expected_verify_script_digest != verify_script_digest
+        or expected_output_digest is None
+        or (outputs_basis == "bundled" and expected_output_digest != verified_output_digest)
+    ):
+        verdict = "inconclusive"
     else:
-        verdict = "reproduced"
-    return ExperimentComparison(
-        source_basis=source_basis,
-        experiment_environment_basis=experiment_environment_basis,
+        verdict = "holds" if exit_code == 0 else "fails"
+    return ExperimentVerification(
+        outputs_basis=outputs_basis,
         verdict=verdict,
-        experiment_name=experiment_name,
         verify_script_path=verify_script_path,
         expected_verify_script_digest=expected_verify_script_digest,
         verify_script_digest=verify_script_digest,
-        expected_activate_experiment_environment_script_digest=expected_activate_experiment_environment_script_digest,
-        activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
-        expected_verify_exit_code=expected_verify_exit_code,
-        observed_verify_exit_code=observed_verify_exit_code,
-        run_exit_code=run_exit_code,
         expected_output_digest=expected_output_digest,
-        observed_output_digest=observed_output_digest,
-        experiment_environment_digest=experiment_environment_digest,
-        expected_launch_script_digest=expected_launch_script_digest,
-        launch_script_digest=launch_script_digest,
+        verified_output_digest=verified_output_digest,
+        exit_code=exit_code,
+        variables=variables,
     )
 
 

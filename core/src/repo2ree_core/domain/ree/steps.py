@@ -19,6 +19,7 @@ from repo2ree_protocol.command import (
     RunExperimentCommand,
     SealReeCommand,
     SuggestScriptsCommand,
+    VerifyExperimentCommand,
     WriteScriptCommand,
 )
 from repo2ree_protocol.verbs import VERBS
@@ -76,7 +77,13 @@ REE_STEPS: tuple[ReeStep, ...] = (
         key="experiments",
         order=10,
         requires=["activate_experiment_environment"],
-        commands=_commands(RunExperimentCommand, PatchReeDefinitionCommand, SuggestScriptsCommand, WriteScriptCommand),
+        commands=_commands(
+            RunExperimentCommand,
+            VerifyExperimentCommand,
+            PatchReeDefinitionCommand,
+            SuggestScriptsCommand,
+            WriteScriptCommand,
+        ),
     ),
     ReeStep(key="seal_ree", order=11, commands=_commands(SealReeCommand)),
 )
@@ -102,7 +109,8 @@ def _hardware_described(ree: Ree, audit: ReeAudit) -> bool:
 
 def _experiments_ran(ree: Ree, audit: ReeAudit) -> bool:
     return bool(ree.subject.definition.experiments) and all(
-        experiment.run.evidence == "current" for experiment in audit.experiments
+        experiment.run.evidence == "current" and experiment.verify.evidence == "current"
+        for experiment in audit.experiments
     )
 
 

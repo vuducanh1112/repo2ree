@@ -5,6 +5,7 @@ import { useExperimentRun } from "./useExperimentRun";
 
 const runtime = vi.hoisted(() => ({
   start: vi.fn(),
+  verify: vi.fn(),
   cancel: vi.fn(),
   invalidate: vi.fn(),
   run: undefined as Record<string, unknown> | undefined,
@@ -21,6 +22,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 
 vi.mock("@shell/data/runs/mutations", () => ({
   useStartExperimentRunMutation: () => ({ mutateAsync: runtime.start }),
+  useStartExperimentVerificationMutation: () => ({ mutateAsync: runtime.verify }),
   useCancelReeRunMutation: () => ({ mutate: runtime.cancel }),
 }));
 vi.mock("@shell/data/runs/queries", () => ({
@@ -79,35 +81,35 @@ describe("useExperimentRun", () => {
       startedAt: "started",
     });
 
+    runtime.verify.mockResolvedValue({
+      reeId: "started-ree",
+      run: { runId: "verify-1", status: "running", createdAt: "created", startedAt: "verifying" },
+    });
     runtime.run = {
       status: "succeeded",
-      outputs: {
-        subject_name: "smoke",
-        exit_code: 0,
-        verify_exit_code: 0,
-        verdict: "pass",
-        experiment_environment_path: "runtime.tar",
-      },
+      outputs: { subject_name: "smoke", exit_code: 0, experiment_environment_path: "runtime.tar" },
+    };
+    runtime.logs = { lines: [{ type: "info", msg: "ran" }] };
+    rerender();
+    await waitFor(() => expect(runtime.verify).toHaveBeenCalledWith({ experimentName: "smoke" }));
+    await waitFor(() => expect(result.current.runState?.runId).toBe("verify-1"));
+    expect(runtime.invalidate).toHaveBeenCalledWith({ queryKey: ["ree-runs", "started-ree"] });
+
+    runtime.run = {
+      status: "succeeded",
+      outputs: { experiment_name: "smoke", exit_code: 0, verdict: "pass" },
     };
     runtime.logs = { lines: [{ type: "info", msg: "done" }] };
     rerender();
     expect(result.current.runState).toMatchObject({
       status: "succeeded",
-      outputs: {
-        subjectName: "smoke",
-        exitCode: 0,
-        verifyExitCode: 0,
-        verdict: "pass",
-        experimentEnvironmentPath: "runtime.tar",
-      },
+      outputs: { phase: "verify", subjectName: "smoke", exitCode: 0, verdict: "pass" },
       logLines: [{ type: "info", msg: "done" }],
     });
     expect(result.current.isRunning).toBe(false);
-    await waitFor(() =>
-      expect(runtime.invalidate).toHaveBeenCalledWith({ queryKey: ["ree-runs", "started-ree"] }),
-    );
+    expect(runtime.verify).toHaveBeenCalledOnce();
     act(() => result.current.cancelRun());
-    expect(runtime.cancel).toHaveBeenCalledWith({ runId: "run-1" });
+    expect(runtime.cancel).toHaveBeenCalledWith({ runId: "verify-1" });
   });
 
   it("uses created time and target status while the run query has not loaded", async () => {

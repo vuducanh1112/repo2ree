@@ -349,6 +349,23 @@
                         "key": "experiment_slug"
                       }
                     ]
+                  },
+                  {
+                    "name": "verifications",
+                    "kind": "directory",
+                    "origin": "produced",
+                    "capture": "git",
+                    "description": "One receipt per verified experiment: its outputs, the review's or the author's, checked.",
+                    "children": [
+                      {
+                        "name": "{experiment_slug}.json",
+                        "kind": "file",
+                        "origin": "produced",
+                        "capture": "git",
+                        "description": "The receipt of one verification.",
+                        "key": "experiment_slug"
+                      }
+                    ]
                   }
                 ]
               },

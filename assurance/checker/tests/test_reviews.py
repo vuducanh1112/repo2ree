@@ -19,6 +19,7 @@ VERIFY = "sha256:" + "2" * 64
 ACTIVATE = "sha256:" + "3" * 64
 LAUNCH = "sha256:" + "4" * 64
 OUTPUT = "sha256:" + "6" * 64
+OTHER = "sha256:" + "7" * 64
 REVIEW = "https://repo2ree.org/claims/review/v1"
 
 
@@ -31,13 +32,12 @@ def author() -> dict[str, Any]:
                 "generate_sbom": {"sbom_digest": None},
                 "experiments": {
                     "hello": {
-                        "verify_script_digest": VERIFY,
                         "activate_experiment_environment_script_digest": ACTIVATE,
-                        "verify_exit_code": 0,
                         "produced_output_digest": OUTPUT,
                         "launch_script_digest": LAUNCH,
                     }
                 },
+                "verifications": {"hello": {"verify_script_digest": VERIFY, "verified_output_digest": OUTPUT}},
             }
         },
         "seal": {"ree_digest": SEAL},
@@ -56,10 +56,17 @@ def review() -> dict[str, Any]:
                 {
                     "experiment_name": "hello",
                     "run_exit_code": 0,
-                    "verify_exit_code": 0,
-                    "verify_script_digest": VERIFY,
                     "activate_experiment_environment_script_digest": ACTIVATE,
                     "produced_output_digest": OUTPUT,
+                }
+            ],
+            "verifications": [
+                {
+                    "experiment_name": "hello",
+                    "outputs_basis": "independent",
+                    "exit_code": 0,
+                    "verify_script_digest": VERIFY,
+                    "verified_output_digest": OUTPUT,
                 }
             ],
         },
@@ -85,16 +92,22 @@ def review() -> dict[str, Any]:
             {
                 "experiment_name": "hello",
                 "verdict": "identical",
-                "expected_verify_script_digest": VERIFY,
-                "verify_script_digest": VERIFY,
                 "expected_activate_experiment_environment_script_digest": ACTIVATE,
                 "activate_experiment_environment_script_digest": ACTIVATE,
                 "expected_launch_script_digest": LAUNCH,
-                "expected_verify_exit_code": 0,
-                "observed_verify_exit_code": 0,
                 "run_exit_code": 0,
                 "expected_output_digest": OUTPUT,
                 "observed_output_digest": OUTPUT,
+                "verification": {
+                    "outputs_basis": "independent",
+                    "verdict": "holds",
+                    "verify_script_path": "ree-scripts/experiments/hello.verify.sh",
+                    "expected_verify_script_digest": VERIFY,
+                    "verify_script_digest": VERIFY,
+                    "expected_output_digest": OUTPUT,
+                    "verified_output_digest": OUTPUT,
+                    "exit_code": 0,
+                },
             }
         ],
     }
@@ -154,16 +167,33 @@ def test_a_verdict_its_ladder_does_not_give_is_violated() -> None:
     document = review()
     document["source_comparison"]["observed_swhid"] = "swh:1:dir:" + "b" * 40
     document["receipts"]["acquire_source"]["observed_swhid"] = "swh:1:dir:" + "b" * 40
-    document["experiment_comparisons"][0]["verdict"] = "identical"
-    document["experiment_comparisons"][0]["observed_verify_exit_code"] = 1
-    document["receipts"]["experiments"][0]["verify_exit_code"] = 1
+    document["experiment_comparisons"][0]["verification"]["exit_code"] = 1
+    document["receipts"]["verifications"][0]["exit_code"] = 1
 
     _, problems = findings(document)["review-verdicts-follow-their-ladders"]
 
     assert problems == [
         f"Review {REE} source_comparison: records 'identical', but its ladder gives 'different'",
+        f"Review {REE} experiment_comparisons hello verification: records 'holds', but its ladder gives 'fails'",
         f"Review {REE} experiment_comparisons hello: records 'identical', but its ladder gives 'different'",
     ]
+
+
+def test_outputs_that_differ_are_reproduced_only_once_the_reviews_own_are_verified() -> None:
+    document = review()
+    comparison = document["experiment_comparisons"][0]
+    comparison["observed_output_digest"] = comparison["verification"]["verified_output_digest"] = OTHER
+    document["receipts"]["experiments"][0]["produced_output_digest"] = OTHER
+    document["receipts"]["verifications"][0]["verified_output_digest"] = OTHER
+    comparison["verdict"] = "reproduced"
+    assert findings(document)["review-verdicts-follow-their-ladders"][1] == []
+
+    unverified = copy.deepcopy(document)
+    unverified["experiment_comparisons"][0]["verification"]["outputs_basis"] = "bundled"
+    unverified["experiment_comparisons"][0]["verification"]["verified_output_digest"] = OUTPUT
+    unverified["receipts"]["verifications"][0].update(outputs_basis="bundled", verified_output_digest=OUTPUT)
+    unverified["experiment_comparisons"][0]["verdict"] = "unverified"
+    assert findings(unverified)["review-verdicts-follow-their-ladders"][1] == []
 
 
 def test_a_closure_that_counts_otherwise_than_it_lists_is_violated() -> None:
@@ -177,13 +207,28 @@ def test_a_closure_that_counts_otherwise_than_it_lists_is_violated() -> None:
 
 def test_an_expectation_that_is_not_the_authors_is_violated() -> None:
     document = review()
-    document["experiment_comparisons"][0]["expected_verify_script_digest"] = "sha256:" + "9" * 64
+    document["experiment_comparisons"][0]["verification"]["expected_verify_script_digest"] = "sha256:" + "9" * 64
 
     _, problems = findings(document)["review-expectations-are-the-authors"]
 
     assert len(problems) == 1
-    assert "expected_verify_script_digest hello" in problems[0]
-    assert "receipts.experiments[$name].verify_script_digest" in problems[0]
+    assert "verification.expected_verify_script_digest hello" in problems[0]
+    assert "receipts.verifications[$name].verify_script_digest" in problems[0]
+
+
+def test_a_comparison_not_verified_yet_holds_no_expectation_of_a_verification() -> None:
+    document = review()
+    del document["experiment_comparisons"][0]["verification"]
+    document["receipts"]["verifications"] = []
+    document["experiment_comparisons"][0]["verdict"] = "identical"
+
+    found = findings(document)
+    assert found["review-expectations-are-the-authors"][1] == []
+    assert found["review-observations-are-its-receipts"][1] == []
+
+    unexpected = review()
+    unexpected["experiment_comparisons"][0]["verification"]["expected_output_digest"] = None
+    assert len(findings(unexpected)["review-expectations-are-the-authors"][1]) == 1
 
 
 def test_an_observation_its_receipt_did_not_record_is_violated() -> None:
