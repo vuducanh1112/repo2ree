@@ -61,7 +61,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:a8c96d5b0011f718dc591ebbbd1d775f51a7c177646854b49265ab14213195a7",
+    "spec_digest": "sha256:0f7d4e01d23f799786353a17b5895b8cd2825253f055135b05cbfed51fd3565f",
     "behaviours": [
       {
         "kind": "move",
@@ -202,6 +202,15 @@
         "kind": "move",
         "aggregate": "Ree",
         "machine": "definition.turned_off_captures",
+        "part": "field",
+        "operation": "initialize_ree",
+        "source": "(none)",
+        "target": "unset"
+      },
+      {
+        "kind": "move",
+        "aggregate": "Ree",
+        "machine": "definition.turned_on_captures",
         "part": "field",
         "operation": "initialize_ree",
         "source": "(none)",
