@@ -13,7 +13,6 @@ const PAGE_BY_OPERATION: ReadonlyMap<ReeRunOperation, AppShellPage> = new Map<
   ["generate_sbom", PAGE.GENERATE_SBOM],
   ["cross_check_sbom", PAGE.GENERATE_SBOM],
   ["activate_experiment_environment", PAGE.ACTIVATE_EXPERIMENT_ENVIRONMENT],
-  ["observe_hardware", PAGE.OBSERVE_HARDWARE],
   ["evaluate_reproducibility", PAGE.EVALUATE_REPRODUCIBILITY],
   ["seal_ree", PAGE.SEAL_REE],
   ["run_experiment", PAGE.EXPERIMENTS],

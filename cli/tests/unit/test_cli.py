@@ -15,7 +15,9 @@ from click.testing import CliRunner, Result
 
 import repo2ree_cli.cli as cli_module
 import repo2ree_core.operations.session as session_module
+from repo2ree_cli import render
 from repo2ree_cli.cli import CANCELED, REFUSED, _from_ree, cli
+from repo2ree_core.hardware.observe import observe_hardware
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
@@ -30,6 +32,7 @@ from repo2ree_protocol.execution import ExecutionContext
 from repo2ree_protocol.queries import InitRee, query_types, verb_of
 from repo2ree_protocol.result import ActionResult
 from repo2ree_protocol.verbs import SUMMARIES, VERBS
+from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
 
 BUILD_SCRIPT = RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
@@ -405,31 +408,21 @@ def test_a_person_reads_what_a_step_found_and_the_result_file_keeps_it_whole(ini
     assert kept.outputs["report"]["threats"]
 
 
-def test_a_person_reads_the_hardware_one_device_a_line(initialized: Path) -> None:
-    result = ree(initialized, "observe-hardware")
+def test_a_person_reads_the_machine_a_run_recorded_one_device_a_line(tmp_path: Path) -> None:
+    lines = render.machine_lines(observe_hardware(tmp_path))
 
-    assert result.exit_code == 0, result.output
-    lines = result.stdout.splitlines()
     assert lines[0].startswith("host     ")
     assert any(line.startswith("cpu      ") for line in lines)
-    assert lines[-1] == "hbom     artifacts/hbom.json"
-    assert (initialized / "artifacts" / "hbom.json").is_file()
+    assert any(line.startswith("limits   ") for line in lines)
 
 
-def test_the_hardware_is_checked_against_the_requirements_the_author_declared(initialized: Path) -> None:
-    needs = {"hardware_requirements": {"cpus": 1, "memory_bytes": 1 << 50, "architectures": ["riscv64"]}}
-    assert ree(initialized, "patch-ree-definition", input=json.dumps(needs)).exit_code == 0
+def test_the_machine_a_run_recorded_is_checked_against_what_the_ree_needs_now(tmp_path: Path) -> None:
+    needs = HardwareRequirements(cpus=1, memory_bytes=1 << 50, architectures=("riscv64",))
+    lines = render.requirement_lines(render.check_requirements_of(needs, observe_hardware(tmp_path)))
 
-    result = ree(initialized, "observe-hardware")
-
-    assert result.exit_code == 0, result.output
-    lines = result.stdout.splitlines()
-    start = lines.index("needs    unmet")
-    assert [line.split()[:2] for line in lines[start + 1 : start + 4]] == [
-        ["✗", "architecture"],
-        ["✓", "cpus"],
-        ["✗", "memory"],
-    ]
+    assert lines[0] == "needs    unmet"
+    assert [line.split()[:2] for line in lines[1:4]] == [["✗", "architecture"], ["✓", "cpus"], ["✗", "memory"]]
+    assert render.requirement_lines(render.check_requirements_of(None, observe_hardware(tmp_path))) == []
 
 
 def test_a_script_edited_in_place_is_picked_up_before_the_next_command(initialized: Path) -> None:

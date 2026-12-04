@@ -18,9 +18,9 @@ type SealStepSpec = { key: string; label: string } & (
 const SEAL_STEPS: readonly SealStepSpec[] = [
   { key: PAGE.METADATA, label: STEP_NAMES[PAGE.METADATA], page: PAGE.METADATA },
   {
-    key: PAGE.OBSERVE_HARDWARE,
-    label: STEP_NAMES[PAGE.OBSERVE_HARDWARE],
-    page: PAGE.OBSERVE_HARDWARE,
+    key: PAGE.HARDWARE,
+    label: STEP_NAMES[PAGE.HARDWARE],
+    page: PAGE.HARDWARE,
   },
   { key: PAGE.ACQUIRE_SOURCE, label: STEP_NAMES[PAGE.ACQUIRE_SOURCE], page: PAGE.ACQUIRE_SOURCE },
   {

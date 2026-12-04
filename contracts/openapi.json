@@ -1640,8 +1640,7 @@
           "metadata": [
             "patchReeDefinition"
           ],
-          "observe_hardware": [
-            "observeHardware",
+          "hardware": [
             "patchReeDefinition"
           ],
           "check_working_environment": [
@@ -3532,151 +3531,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/rees/{ree_id}/observe-hardware": {
-      "post": {
-        "tags": [
-          "runs"
-        ],
-        "summary": "Observe Hardware Route",
-        "operationId": "observeHardware",
-        "parameters": [
-          {
-            "name": "ree_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Ree Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ObserveHardwarePayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunSummary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request or operation precondition",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "REE, run, file, or artifact not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version or idempotency conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Upload exceeds the configured size limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Request body is not application/json",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Workbench returned an invalid upstream response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Compute provider or workbench unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "507": {
-            "description": "Upload staging capacity exhausted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          }
-        },
-        "x-operations": [
-          "observe_hardware"
-        ]
       }
     },
     "/api/v1/rees/{ree_id}/evaluate-reproducibility": {
@@ -9258,6 +9112,42 @@
   },
   "components": {
     "schemas": {
+      "AccessedFile": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "title": "File",
+            "description": "The file as the process named it; a relative one is relative to that process's directory."
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "written",
+              "created_directory",
+              "renamed_from",
+              "renamed_to",
+              "deleted",
+              "truncated"
+            ],
+            "title": "Access"
+          },
+          "times": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Times"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file",
+          "access",
+          "times"
+        ],
+        "title": "AccessedFile"
+      },
       "AcquireSourcePayload": {
         "properties": {
           "origin_url": {
@@ -9802,6 +9692,27 @@
                 "type": "null"
               }
             ]
+          },
+          "hardware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "traced": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TracedComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the two runs did differently, for information: it decides no verdict."
           }
         },
         "additionalProperties": false,
@@ -12017,6 +11928,28 @@
         ],
         "title": "EvaluatedDependency"
       },
+      "ExecutedProgram": {
+        "properties": {
+          "program": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program",
+            "description": "The program as the script's processes executed it."
+          },
+          "runs": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program",
+          "runs"
+        ],
+        "title": "ExecutedProgram"
+      },
       "ExecutionContext": {
         "properties": {
           "operation_id": {
@@ -12261,6 +12194,86 @@
                 "type": "null"
               }
             ]
+          },
+          "hardware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "traced": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TracedComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the two runs did differently, for information: it decides no verdict."
+          },
+          "requirement_checks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ArchitectureCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/CpuFlagsCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/CpusCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/MemoryCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/GpusCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/FreeDiskCheck"
+                },
+                {
+                  "$ref": "#/components/schemas/NetworkCheck"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "requirement",
+                "mapping": {
+                  "architecture": "#/components/schemas/ArchitectureCheck",
+                  "cpu_flags": "#/components/schemas/CpuFlagsCheck",
+                  "cpus": "#/components/schemas/CpusCheck",
+                  "free_disk": "#/components/schemas/FreeDiskCheck",
+                  "gpus": "#/components/schemas/GpusCheck",
+                  "memory": "#/components/schemas/MemoryCheck",
+                  "network": "#/components/schemas/NetworkCheck"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Requirement Checks",
+            "description": "The reviewer's machine, as its run recorded it, against what the REE needs.",
+            "default": []
+          },
+          "requirements_verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "met",
+                  "unmet",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements Verdict"
           },
           "verification": {
             "anyOf": [
@@ -12513,6 +12526,27 @@
                 "type": "null"
               }
             ]
+          },
+          "hardware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "traced": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TracedComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the two runs did differently, for information: it decides no verdict."
           }
         },
         "additionalProperties": false,
@@ -12857,6 +12891,27 @@
                 "type": "null"
               }
             ]
+          },
+          "hardware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "traced": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TracedComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the two runs did differently, for information: it decides no verdict."
           }
         },
         "additionalProperties": false,
@@ -12925,6 +12980,45 @@
         ],
         "title": "Failure"
       },
+      "FileAccess": {
+        "properties": {
+          "accesses_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Accesses Total",
+            "description": "The distinct paths and kinds of access."
+          },
+          "written": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Written",
+            "description": "The distinct paths changed in any way."
+          },
+          "read": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Read",
+            "description": "The distinct paths opened for reading only."
+          },
+          "accesses": {
+            "items": {
+              "$ref": "#/components/schemas/AccessedFile"
+            },
+            "type": "array",
+            "title": "Accesses",
+            "description": "The first of them by path.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accesses_total",
+          "written",
+          "read"
+        ],
+        "title": "FileAccess"
+      },
       "FileMutationResponse": {
         "properties": {
           "updated_at": {
@@ -12953,6 +13047,33 @@
         "additionalProperties": false,
         "type": "object",
         "title": "FileMutationResponse"
+      },
+      "FilesDifference": {
+        "properties": {
+          "only_author": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Only Author",
+            "description": "Files only the author's run changed.",
+            "default": []
+          },
+          "only_reviewer": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Only Reviewer",
+            "description": "Files only the reviewer's run changed.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FilesDifference"
       },
       "Finding": {
         "properties": {
@@ -13399,6 +13520,55 @@
         ],
         "title": "GpusCheck"
       },
+      "HardwareComparison": {
+        "properties": {
+          "author_host": {
+            "type": "string",
+            "title": "Author Host",
+            "description": "The host the author's run recorded."
+          },
+          "reviewer_host": {
+            "type": "string",
+            "title": "Reviewer Host",
+            "description": "The host the reviewer's run recorded."
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/HardwareDifference"
+            },
+            "type": "array",
+            "title": "Differences",
+            "default": []
+          },
+          "cpu_flags_only_author": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Cpu Flags Only Author",
+            "description": "Instruction set extensions the author's CPU reports and the reviewer's does not.",
+            "default": []
+          },
+          "cpu_flags_only_reviewer": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Cpu Flags Only Reviewer",
+            "description": "Instruction set extensions the reviewer's CPU reports and the author's does not.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author_host",
+          "reviewer_host"
+        ],
+        "title": "HardwareComparison"
+      },
       "HardwareDefinition": {
         "properties": {
           "cpus": {
@@ -13476,6 +13646,78 @@
         "additionalProperties": false,
         "type": "object",
         "title": "HardwareDefinition"
+      },
+      "HardwareDifference": {
+        "properties": {
+          "aspect": {
+            "type": "string",
+            "enum": [
+              "architecture",
+              "os",
+              "kernel",
+              "container",
+              "hypervisor",
+              "cpu_model",
+              "cpu_identification",
+              "sockets",
+              "cores",
+              "logical_cpus",
+              "usable_cpus",
+              "cpu_quota_millicpus",
+              "memory_bytes",
+              "memory_limit_bytes",
+              "gpus",
+              "gpu_models",
+              "gpu_driver_versions",
+              "gpu_compute_capabilities"
+            ],
+            "title": "Aspect"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author",
+            "description": "The author's machine; none when it was not observed."
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer",
+            "description": "The reviewer's machine; none when it was not observed."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "aspect",
+          "author",
+          "reviewer"
+        ],
+        "title": "HardwareDifference"
       },
       "HardwareObservation": {
         "properties": {
@@ -14417,6 +14659,31 @@
         "type": "object",
         "title": "MemoryDefinition"
       },
+      "NetworkAccess": {
+        "properties": {
+          "uses_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Uses Total",
+            "description": "The distinct calls, addresses, ports and outcomes."
+          },
+          "uses": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkUse"
+            },
+            "type": "array",
+            "title": "Uses",
+            "description": "The first of them by address.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uses_total"
+        ],
+        "title": "NetworkAccess"
+      },
       "NetworkCheck": {
         "properties": {
           "verdict": {
@@ -14544,6 +14811,143 @@
         "type": "object",
         "title": "NetworkDefinition"
       },
+      "NetworkDifference": {
+        "properties": {
+          "only_author": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkEndpoint"
+            },
+            "type": "array",
+            "title": "Only Author",
+            "default": []
+          },
+          "only_reviewer": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkEndpoint"
+            },
+            "type": "array",
+            "title": "Only Reviewer",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NetworkDifference"
+      },
+      "NetworkEndpoint": {
+        "properties": {
+          "call": {
+            "type": "string",
+            "enum": [
+              "connect",
+              "bind",
+              "sendto"
+            ],
+            "title": "Call"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "inet",
+              "inet6",
+              "unix"
+            ],
+            "title": "Family"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Address"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call",
+          "family",
+          "address"
+        ],
+        "title": "NetworkEndpoint"
+      },
+      "NetworkUse": {
+        "properties": {
+          "call": {
+            "type": "string",
+            "enum": [
+              "connect",
+              "bind",
+              "sendto"
+            ],
+            "title": "Call"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "inet",
+              "inet6",
+              "unix"
+            ],
+            "title": "Family"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Address",
+            "description": "The IP address, or the socket's path for a local socket."
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port",
+            "description": "None for a local socket."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "in_progress",
+              "failed"
+            ],
+            "title": "Outcome"
+          },
+          "times": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Times"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call",
+          "family",
+          "address",
+          "outcome",
+          "times"
+        ],
+        "title": "NetworkUse"
+      },
       "NotCaptured": {
         "properties": {
           "reason": {
@@ -14573,164 +14977,6 @@
           "reason"
         ],
         "title": "NotCaptured"
-      },
-      "ObserveHardwarePayload": {
-        "properties": {
-          "idempotency_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Idempotency Key"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ObserveHardwarePayload"
-      },
-      "ObserveHardwareReceipt": {
-        "properties": {
-          "schema_version": {
-            "type": "integer",
-            "const": 1,
-            "title": "Schema Version",
-            "default": 1
-          },
-          "run_id": {
-            "type": "string",
-            "title": "Run Id"
-          },
-          "started_at": {
-            "type": "string",
-            "title": "Started At"
-          },
-          "finished_at": {
-            "type": "string",
-            "title": "Finished At"
-          },
-          "duration_ms": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Duration Ms"
-          },
-          "recorded_at": {
-            "type": "string",
-            "title": "Recorded At"
-          },
-          "operation": {
-            "type": "string",
-            "const": "observe_hardware",
-            "title": "Operation",
-            "default": "observe_hardware"
-          },
-          "observation": {
-            "$ref": "#/components/schemas/HardwareObservation"
-          },
-          "hbom_path": {
-            "type": "string",
-            "title": "Hbom Path",
-            "x-relative-to": [
-              "."
-            ]
-          },
-          "hbom_digest": {
-            "type": "string",
-            "title": "Hbom Digest",
-            "x-digest-of": {
-              "covers": "file",
-              "entries": [
-                "artifacts/hbom.json"
-              ]
-            }
-          },
-          "hardware_requirements": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/HardwareRequirements"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The requirements the observation was checked against, as declared then."
-          },
-          "requirement_checks": {
-            "items": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/ArchitectureCheck"
-                },
-                {
-                  "$ref": "#/components/schemas/CpuFlagsCheck"
-                },
-                {
-                  "$ref": "#/components/schemas/CpusCheck"
-                },
-                {
-                  "$ref": "#/components/schemas/MemoryCheck"
-                },
-                {
-                  "$ref": "#/components/schemas/GpusCheck"
-                },
-                {
-                  "$ref": "#/components/schemas/FreeDiskCheck"
-                },
-                {
-                  "$ref": "#/components/schemas/NetworkCheck"
-                }
-              ],
-              "discriminator": {
-                "propertyName": "requirement",
-                "mapping": {
-                  "architecture": "#/components/schemas/ArchitectureCheck",
-                  "cpu_flags": "#/components/schemas/CpuFlagsCheck",
-                  "cpus": "#/components/schemas/CpusCheck",
-                  "free_disk": "#/components/schemas/FreeDiskCheck",
-                  "gpus": "#/components/schemas/GpusCheck",
-                  "memory": "#/components/schemas/MemoryCheck",
-                  "network": "#/components/schemas/NetworkCheck"
-                }
-              }
-            },
-            "type": "array",
-            "title": "Requirement Checks",
-            "default": []
-          },
-          "requirements_verdict": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "met",
-                  "unmet",
-                  "unknown"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Requirements Verdict",
-            "description": "unmet if any check is, else unknown if any is, else met; none without checks."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "run_id",
-          "started_at",
-          "finished_at",
-          "duration_ms",
-          "recorded_at",
-          "observation",
-          "hbom_path",
-          "hbom_digest"
-        ],
-        "title": "ObserveHardwareReceipt"
       },
       "ObservedCache": {
         "properties": {
@@ -15910,6 +16156,65 @@
         ],
         "title": "Probe"
       },
+      "ProcessesStarted": {
+        "properties": {
+          "started": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Started",
+            "description": "The processes the script started, its own not counted; threads are not."
+          },
+          "programs_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Programs Total",
+            "description": "The distinct programs they executed."
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutedProgram"
+            },
+            "type": "array",
+            "title": "Programs",
+            "description": "The first of them by path.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "started",
+          "programs_total"
+        ],
+        "title": "ProcessesStarted"
+      },
+      "ProgramsDifference": {
+        "properties": {
+          "only_author": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Only Author",
+            "description": "Programs, by name, only the author's run ran.",
+            "default": []
+          },
+          "only_reviewer": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Only Reviewer",
+            "description": "Programs, by name, only the reviewer's ran.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProgramsDifference"
+      },
       "ProjectRootBinding": {
         "properties": {
           "kind": {
@@ -15970,9 +16275,6 @@
           "evaluate_reproducibility": {
             "$ref": "#/components/schemas/StepAudit"
           },
-          "observe_hardware": {
-            "$ref": "#/components/schemas/StepAudit"
-          },
           "check_working_environment": {
             "$ref": "#/components/schemas/StepAudit"
           },
@@ -16002,7 +16304,6 @@
         "required": [
           "acquire_source",
           "evaluate_reproducibility",
-          "observe_hardware",
           "check_working_environment",
           "build_experiment_environment",
           "generate_sbom",
@@ -16185,6 +16486,10 @@
                 "items": {
                   "type": "string",
                   "enum": [
+                    "file_access",
+                    "hardware",
+                    "network",
+                    "processes",
                     "variables",
                     "workspace_writes"
                   ]
@@ -16196,6 +16501,22 @@
               }
             ],
             "title": "Turned Off Captures"
+          },
+          "turned_on_captures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "const": "file_access"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turned On Captures",
+            "description": "The captures off by default that the author's runs take."
           }
         },
         "additionalProperties": false,
@@ -16288,6 +16609,10 @@
                 "items": {
                   "type": "string",
                   "enum": [
+                    "file_access",
+                    "hardware",
+                    "network",
+                    "processes",
                     "variables",
                     "workspace_writes"
                   ]
@@ -16299,6 +16624,22 @@
               }
             ],
             "title": "Turned Off Captures"
+          },
+          "turned_on_captures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "const": "file_access"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turned On Captures",
+            "description": "The captures off by default that the author's runs take."
           }
         },
         "additionalProperties": false,
@@ -16564,16 +16905,6 @@
               }
             ]
           },
-          "observe_hardware": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ObserveHardwareReceipt"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "check_working_environment": {
             "anyOf": [
               {
@@ -16741,7 +17072,7 @@
                 "enum": [
                   "acquire_source",
                   "metadata",
-                  "observe_hardware",
+                  "hardware",
                   "check_working_environment",
                   "evaluate_reproducibility",
                   "build_experiment_environment",
@@ -16770,7 +17101,7 @@
             "enum": [
               "acquire_source",
               "metadata",
-              "observe_hardware",
+              "hardware",
               "check_working_environment",
               "evaluate_reproducibility",
               "build_experiment_environment",
@@ -16792,7 +17123,7 @@
               "enum": [
                 "acquire_source",
                 "metadata",
-                "observe_hardware",
+                "hardware",
                 "check_working_environment",
                 "evaluate_reproducibility",
                 "build_experiment_environment",
@@ -16846,7 +17177,7 @@
             "enum": [
               "acquire_source",
               "metadata",
-              "observe_hardware",
+              "hardware",
               "check_working_environment",
               "evaluate_reproducibility",
               "build_experiment_environment",
@@ -16868,7 +17199,7 @@
               "enum": [
                 "acquire_source",
                 "metadata",
-                "observe_hardware",
+                "hardware",
                 "check_working_environment",
                 "evaluate_reproducibility",
                 "build_experiment_environment",
@@ -16924,7 +17255,7 @@
                 "enum": [
                   "acquire_source",
                   "metadata",
-                  "observe_hardware",
+                  "hardware",
                   "check_working_environment",
                   "evaluate_reproducibility",
                   "build_experiment_environment",
@@ -17245,12 +17576,25 @@
             "items": {
               "type": "string",
               "enum": [
+                "file_access",
+                "hardware",
+                "network",
+                "processes",
                 "variables",
                 "workspace_writes"
               ]
             },
             "type": "array",
             "title": "Turn Off Capture",
+            "default": []
+          },
+          "turn_on_capture": {
+            "items": {
+              "type": "string",
+              "const": "file_access"
+            },
+            "type": "array",
+            "title": "Turn On Capture",
             "default": []
           },
           "launch": {
@@ -17842,12 +18186,25 @@
             "items": {
               "type": "string",
               "enum": [
+                "file_access",
+                "hardware",
+                "network",
+                "processes",
                 "variables",
                 "workspace_writes"
               ]
             },
             "type": "array",
             "title": "Turned Off Captures",
+            "default": []
+          },
+          "turned_on_captures": {
+            "items": {
+              "type": "string",
+              "const": "file_access"
+            },
+            "type": "array",
+            "title": "Turned On Captures",
             "default": []
           },
           "steps": {
@@ -18344,6 +18701,50 @@
       },
       "RunCaptures": {
         "properties": {
+          "hardware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardwareObservation"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "Hardware"
+          },
+          "processes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessesStarted"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "Processes"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NetworkAccess"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "Network"
+          },
+          "file_access": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileAccess"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "File Access"
+          },
           "variables": {
             "anyOf": [
               {
@@ -18370,6 +18771,10 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "hardware",
+          "processes",
+          "network",
+          "file_access",
           "variables",
           "workspace_writes"
         ],
@@ -18742,7 +19147,6 @@
               "suggest_scripts",
               "lint_scripts",
               "evaluate_reproducibility",
-              "observe_hardware",
               "check_working_environment",
               "build_experiment_environment",
               "generate_sbom",
@@ -20182,6 +20586,46 @@
           "status"
         ],
         "title": "TierStatus"
+      },
+      "TracedComparison": {
+        "properties": {
+          "programs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramsDifference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when either run did not record them."
+          },
+          "network": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NetworkDifference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when either run did not record it."
+          },
+          "files_changed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilesDifference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when either run did not record the files it opened."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TracedComparison"
       },
       "TraversedEdge": {
         "properties": {

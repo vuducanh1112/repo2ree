@@ -5,7 +5,6 @@ import type {
   CrossCheckSbomPayload,
   EvaluateReproducibilityPayload,
   GenerateSbomPayload,
-  ObserveHardwarePayload,
   RunExperimentPayload,
   RunList,
   RunLogEntry,
@@ -43,13 +42,6 @@ export class ReeRunsApi {
 
   async crossCheckSbom(reeId: string, payload: CrossCheckSbomPayload = {}): Promise<RunSummary> {
     return this.client.request<RunSummary>(endpoints.crossCheckSbom(reeId), {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  async observeHardware(reeId: string, payload: ObserveHardwarePayload = {}): Promise<RunSummary> {
-    return this.client.request<RunSummary>(endpoints.observeHardware(reeId), {
       method: "POST",
       body: JSON.stringify(payload),
     });

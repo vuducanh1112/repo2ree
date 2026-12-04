@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 from repo2ree_core.digests import digest_file_if_exists
-from repo2ree_core.evidence.review.comparison import compare_experiment_results, compared_variables
+from repo2ree_core.evidence.review.comparison import (
+    compare_experiment_results,
+    compared_hardware_of,
+    compared_traces_of,
+    compared_variables,
+)
 from repo2ree_core.evidence.review.records import (
     AttemptBases,
     bundled_caveat,
@@ -12,10 +17,13 @@ from repo2ree_core.evidence.review.records import (
 from repo2ree_core.evidence.review.store import write_review_experiment_evidence
 from repo2ree_core.execution.experiment.outputs import keep_outputs
 from repo2ree_core.execution.experiment.spec import RunnableSpec
+from repo2ree_core.hardware.requirements import run_checks, tell_checks
 from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
     ReviewRunnableStep,
     open_review_run,
+    tell_hardware,
+    tell_traced,
     tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -25,12 +33,12 @@ from repo2ree_protocol.command import ReviewRunExperimentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewRunExperimentOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.capture import observed_variables
+from repo2ree_ree.capture import RunCaptures, observed_variables
 from repo2ree_ree.digest import Digest
+from repo2ree_ree.hardware import requirements_verdict
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import ReePath, WorkspacePath
 from repo2ree_ree.review import ExperimentComparison, ExperimentVerification, ReviewRecord, ReviewRunExperimentReceipt
-from repo2ree_ree.variables import ObservedVariables
 
 
 def _admit(record: ReviewRecord, _certified: CertifiedExperimentEnvironment) -> str | None:
@@ -107,7 +115,7 @@ def handle_review_run_experiment(
         experiment_environment_digest=certified.experiment_environment_digest,
         activate_experiment_environment_script_digest=activate_script_digest,
         launch_script_digest=opened.launch_script_digest,
-        variables=observed_variables(outcome.captured),
+        captured=outcome.captured,
         verification=_kept_verification(earlier),
     )
 
@@ -137,6 +145,9 @@ def handle_review_run_experiment(
     write_review_experiment_evidence(review_layout, receipt, comparison)
     _log_verdict(comparison, log=log)
     tell_variables(comparison.variables, log=log)
+    tell_hardware(comparison.hardware, log=log)
+    tell_traced(comparison.traced, log=log)
+    tell_checks(comparison.requirement_checks, log=log, whose="the reviewer's")
     opened.step.settle(
         with_experiment(opened.step.record, receipt, comparison),
         timing,
@@ -171,10 +182,11 @@ def _certify(
     experiment_environment_digest: str | None,
     activate_experiment_environment_script_digest: str | None,
     launch_script_digest: str | None,
-    variables: ObservedVariables | None,
+    captured: RunCaptures | None,
     verification: ExperimentVerification | None,
 ) -> ExperimentComparison:
-    author = ReeDirectory(ree_layout).read_ree().subject.receipts.experiments.get(experiment_name)
+    ree = ReeDirectory(ree_layout).read_ree()
+    author = ree.subject.receipts.experiments.get(experiment_name)
     comparison = compare_experiment_results(
         experiment_name=experiment_name,
         source_basis=bases.source,
@@ -191,8 +203,17 @@ def _certify(
         launch_script_digest=launch_script_digest,
         verification=verification,
     )
-    author_variables = observed_variables(author.captured) if author is not None else None
-    return comparison.model_copy(update={"variables": compared_variables(author_variables, variables)})
+    theirs = author.captured if author is not None else None
+    checks = run_checks(ree.subject.definition.hardware_requirements, captured)
+    return comparison.model_copy(
+        update={
+            "variables": compared_variables(observed_variables(theirs), observed_variables(captured)),
+            "hardware": compared_hardware_of(theirs, captured),
+            "traced": compared_traces_of(theirs, captured),
+            "requirement_checks": checks,
+            "requirements_verdict": requirements_verdict(checks),
+        }
+    )
 
 
 def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:

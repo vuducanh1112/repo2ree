@@ -48,15 +48,16 @@ set = ["acquire_source"]
 clear = ["remove_source"]
 
 [fields."definition.hbom"]
-group = "observe_hardware"
+group = "hardware"
 initial = "unset"
 set = ["patch_ree_definition"]
 change = ["patch_ree_definition"]
 clear = ["patch_ree_definition"]
 
-# What the REE needs of a machine; observing hardware checks the machine against it.
+# What the REE needs of a machine; each experiment run's recorded hardware is checked against it when shown, so
+# changing it leaves every receipt as current as it was.
 [fields."definition.hardware_requirements"]
-group = "observe_hardware"
+group = "hardware"
 initial = "unset"
 set = ["patch_ree_definition"]
 change = ["patch_ree_definition"]
@@ -101,10 +102,19 @@ set = ["patch_ree_definition"]
 change = ["patch_ree_definition"]
 clear = ["patch_ree_definition"]
 
-# What the author's runs would capture that they do not: the variables, or the workspace writes. Each receipt says
-# the capture was turned off. Like recorded_variables, it says what a run records, not how it runs: changing it leaves
-# every receipt as current as it was.
+# What the author's runs would capture that they do not: the hardware, the processes, the network, the variables, or
+# the workspace writes. Each receipt says the capture was turned off. Like recorded_variables, it says what a run
+# records, not how it runs: changing it leaves every receipt as current as it was.
 [fields."definition.turned_off_captures"]
+group = "launch"
+initial = "unset"
+set = ["patch_ree_definition"]
+change = ["patch_ree_definition"]
+clear = ["patch_ree_definition"]
+
+# What the author's runs capture that runs do not by default: the files their scripts open. Like
+# turned_off_captures, it says what a run records, not how it runs.
+[fields."definition.turned_on_captures"]
 group = "launch"
 initial = "unset"
 set = ["patch_ree_definition"]
@@ -165,15 +175,6 @@ cleared_by = ["remove_source"]
 about = ["definition.source"]
 basis = [{ recorded = "snapshot_digest", now = "receipts.acquire_source.snapshot_digest" }]
 cleared_by = ["remove_source"]
-
-# The machine as observed, checked against the requirements declared then: declaring requirements asks for the
-# check, and changing them leaves it behind.
-[receipts.observe_hardware]
-about = ["definition.hardware_requirements"]
-applies_without_declaration = true
-basis = [
-    { recorded = "hardware_requirements", now = "definition.hardware_requirements" },
-]
 
 # The check, run in the working environment; it rests on no source, so removing the source keeps it.
 [receipts.check_working_environment]

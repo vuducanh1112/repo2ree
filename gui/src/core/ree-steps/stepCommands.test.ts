@@ -23,13 +23,12 @@ describe("serviceRunCommands", () => {
     });
     const commands = [
       ...planners.build_experiment_environment({} as never),
-      ...planners.observe_hardware({} as never),
       ...planners.generate_sbom({} as never),
       ...planners.activate_experiment_environment({} as never),
       ...planners.evaluate_reproducibility({ strict: true }),
     ];
-    expect(commands.filter((command) => command.type === "toast")).toHaveLength(5);
-    expect(commands.length).toBeGreaterThan(5);
+    expect(commands.filter((command) => command.type === "toast")).toHaveLength(4);
+    expect(commands.length).toBeGreaterThan(4);
   });
 
   it("omits absent optional non-step effects", () => {

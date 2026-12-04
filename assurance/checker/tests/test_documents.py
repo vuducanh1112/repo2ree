@@ -211,7 +211,6 @@ def test_every_receipt_is_current_while_its_basis_agrees() -> None:
     assert standings(ree(), snapshot(document, files)) == {
         "acquire_source": "current",
         "evaluate_reproducibility": "current",
-        "observe_hardware": "not_applicable",
         "check_working_environment": "current",
         "build_experiment_environment": "current",
         "generate_sbom": "missing",
@@ -267,12 +266,6 @@ def test_a_receipt_whose_subject_is_no_longer_declared_is_orphaned_and_an_undecl
     found = standings(ree(), snapshot(document, files))
     assert found["build_experiment_environment"] == "stale"
     assert "run_experiment:one" not in found
-
-
-def test_an_observation_stands_without_a_declaration() -> None:
-    document, files = authored()
-    document["subject"]["receipts"]["observe_hardware"] = {"observer_version": "1"}
-    assert standings(ree(), snapshot(document, files))["observe_hardware"] == "current"
 
 
 def test_receipts_standings_are_witnessed_once_as_they_change() -> None:

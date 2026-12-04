@@ -49,7 +49,6 @@ export const exampleEditorRee = {
   audit: {
     acquire_source: "current" as const,
     evaluate_reproducibility: "current" as const,
-    observe_hardware: "current" as const,
     build_experiment_environment: "current" as const,
     generate_sbom: "current" as const,
     activate_experiment_environment: "current" as const,
@@ -58,7 +57,7 @@ export const exampleEditorRee = {
     {
       acquire_source: "complete",
       metadata: "complete",
-      observe_hardware: "ready",
+      hardware: "ready",
       evaluate_reproducibility: "complete",
       build_experiment_environment: "complete",
       generate_sbom: "complete",
@@ -67,7 +66,7 @@ export const exampleEditorRee = {
       experiments: "ready",
       seal_ree: "ready",
     },
-    "observe_hardware",
+    "hardware",
   ),
 };
 

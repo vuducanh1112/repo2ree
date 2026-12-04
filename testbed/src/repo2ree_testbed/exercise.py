@@ -108,10 +108,6 @@ class EvaluateReproducibility(_Step):
     strict: bool = False
 
 
-class ObserveHardware(_Step):
-    operation: Literal["observe_hardware"] = "observe_hardware"
-
-
 class CheckWorkingEnvironment(_Step):
     operation: Literal["check_working_environment"] = "check_working_environment"
 
@@ -201,7 +197,6 @@ type Step = Annotated[
     | SuggestScripts
     | LintScripts
     | EvaluateReproducibility
-    | ObserveHardware
     | CheckWorkingEnvironment
     | BuildExperimentEnvironment
     | GenerateSbom

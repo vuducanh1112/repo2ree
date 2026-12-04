@@ -301,7 +301,6 @@ class Api:
     def author(self, ree_id: str, fixture: Project = INSTANT) -> None:
         self.acquire(ree_id, fixture)
         self.succeed(ree_id, "evaluate-reproducibility", watch=fixture.watch)
-        self.succeed(ree_id, "observe-hardware")
         steps = (
             ("build_experiment_environment", self.build_experiment_environment(ree_id, fixture=fixture)),
             ("activation", self.activate(ree_id, fixture=fixture)),

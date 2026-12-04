@@ -35,8 +35,6 @@ export const endpoints = {
   reeArchive: (reeId: string) => `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/ree-archive`,
   buildExperimentEnvironment: (reeId: string) =>
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/build-experiment-environment`,
-  observeHardware: (reeId: string) =>
-    `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/observe-hardware`,
   generateSbom: (reeId: string) => `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/generate-sbom`,
   crossCheckSbom: (reeId: string) =>
     `${API_V1_BASE}/rees/${encodeURIComponent(reeId)}/cross-check-sbom`,

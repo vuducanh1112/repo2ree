@@ -410,10 +410,8 @@ async function declareExperimentEnvironmentArtifact(
 
 export async function provideHbom(page: Page, cpuModel: string) {
   await stepShot(page, "provide-hbom", "before");
-  await openPort(page, "Observe hardware");
-  await expect(
-    main(page).getByRole("heading", { name: "Observe hardware", exact: true }),
-  ).toBeVisible();
+  await openPort(page, "Hardware");
+  await expect(main(page).getByRole("heading", { name: "Hardware", exact: true })).toBeVisible();
   await main(page).locator("button").filter({ hasText: "Add CPU" }).first().click();
   const deviceModel = main(page).getByPlaceholder("Intel Core i9-14900K").first();
   await deviceModel.fill(cpuModel);
@@ -527,7 +525,7 @@ export async function runExperiment(
   });
   const runResult = main(page).getByRole("region", { name: "Run result" });
   await expect(runResult.getByText("pass", { exact: true })).toBeVisible();
-  await expect(runResult.getByText(/declared validation passed/)).toBeVisible();
+  await expect(runResult.getByText(/it accepts the outputs the run kept/)).toBeVisible();
   await stepShot(page, "run-experiment", "after");
 }
 

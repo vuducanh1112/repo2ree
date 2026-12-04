@@ -17,9 +17,9 @@
   --stage-metadata-line: var(--palette-green-500);
   --stage-metadata-ink: var(--palette-green-800);
   --stage-metadata-wash: var(--palette-green-050);
-  --stage-observe_hardware-line: var(--palette-cyan-700);
-  --stage-observe_hardware-ink: var(--palette-cyan-900);
-  --stage-observe_hardware-wash: var(--palette-cyan-050);
+  --stage-hardware-line: var(--palette-cyan-700);
+  --stage-hardware-ink: var(--palette-cyan-900);
+  --stage-hardware-wash: var(--palette-cyan-050);
   --stage-experiments-line: var(--palette-indigo-600);
   --stage-experiments-ink: var(--palette-indigo-800);
   --stage-experiments-wash: var(--palette-indigo-050);

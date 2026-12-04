@@ -129,6 +129,7 @@ describe("ReeApi", () => {
       basis: "auto",
       record_value_of: [],
       turn_off_capture: [],
+      turn_on_capture: [],
     });
     await api.reviewBuildExperimentEnvironment(reeId, "review/1", {
       basis: "auto",

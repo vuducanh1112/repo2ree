@@ -116,8 +116,6 @@ def standings(aggregate: AggregateSpec, snapshot: Snapshot) -> dict[str, str]:
             continue
         recorded_receipt = value(document, at)
         applicable = all(held(value(document, path)) for path in receipt.about)
-        if receipt.applies_without_declaration:
-            applicable = applicable or recorded_receipt is not None
         found[name] = _standing(receipt, recorded_receipt, applicable, document, None)
     return found
 

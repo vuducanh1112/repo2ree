@@ -10,7 +10,6 @@ import type { ReeStepRequirement } from "./stepTypes";
 const REE_STEP_REQUIREMENTS: Record<ReeStepKey, ReeStepRequirement[]> = {
   evaluate_reproducibility: [{ field: "sourceAvailable", label: "Source loaded in workspace" }],
   build_experiment_environment: [{ field: "sourceAvailable", label: "Source available" }],
-  observe_hardware: [],
   generate_sbom: [{ field: "experimentEnvironmentPath", label: "Experiment environment" }],
   activate_experiment_environment: [
     { field: "experimentEnvironmentPath", label: "Experiment environment" },
@@ -19,7 +18,6 @@ const REE_STEP_REQUIREMENTS: Record<ReeStepKey, ReeStepRequirement[]> = {
 
 const WORKSPACE_REFRESH_STEPS = new Set<ReeStepKey>([
   "build_experiment_environment",
-  "observe_hardware",
   "generate_sbom",
 ]);
 export function isReeStepKey(key: string): key is ReeStepKey {

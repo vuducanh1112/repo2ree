@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from repo2ree_core.analysis.hbom.requirements import check_requirements, describe_check
+from repo2ree_core.hardware.requirements import check_requirements, describe_check
 from repo2ree_ree.hardware import (
     CpuFlagsCheck,
     CpusCheck,
@@ -20,8 +20,8 @@ from repo2ree_ree.hardware import (
     ObservedNetworkInterface,
     Probe,
     ProbeName,
+    requirements_verdict,
 )
-from repo2ree_ree.receipt import requirements_verdict
 
 GiB = 1 << 30
 

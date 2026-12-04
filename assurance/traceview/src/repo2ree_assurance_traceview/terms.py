@@ -48,7 +48,6 @@ NOT_APPLICABLE = "not_applicable"
 STEP_ORDER = (
     "acquire_source",
     "evaluate_reproducibility",
-    "observe_hardware",
     "build_experiment_environment",
     "generate_sbom",
     "cross_check_sbom",

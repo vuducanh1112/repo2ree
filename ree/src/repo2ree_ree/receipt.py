@@ -5,7 +5,6 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from repo2ree_ree.capture import RunCaptures
-from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, RequirementCheck, RequirementVerdict
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
     ArtifactPath,
@@ -38,7 +37,6 @@ HistoryDigest = Annotated[Digest, digest_of("file", "source-history.bundle")]
 OverlayDigest = Annotated[Digest, digest_of("tree", "overlay")]
 ReportDigest = Annotated[Digest, digest_of("file", "artifacts/reproducibility-report.json")]
 SbomDigest = Annotated[Digest, digest_of("file", "artifacts/sbom.json")]
-HbomDigest = Annotated[Digest, digest_of("file", "artifacts/hbom.json")]
 BuildScriptDigest = Annotated[Digest, digest_of("file", _BUILD_SCRIPT)]
 ActivateScriptDigest = Annotated[Digest, digest_of("file", _ACTIVATE_SCRIPT)]
 LaunchScriptDigest = Annotated[Digest, digest_of("file", _LAUNCH_SCRIPT)]
@@ -123,33 +121,6 @@ class EvaluateReproducibilityReceipt(ReceiptEnvelope):
     report_path: ArtifactPath | None = None
     report_digest: ReportDigest
     analyzer_version: str = Field(min_length=1)
-
-
-class ObserveHardwareReceipt(ReceiptEnvelope):
-    operation: Literal["observe_hardware"] = "observe_hardware"
-    observation: HardwareObservation
-    hbom_path: ArtifactPath
-    hbom_digest: HbomDigest
-    hardware_requirements: HardwareRequirements | None = Field(
-        default=None, description="The requirements the observation was checked against, as declared then."
-    )
-    requirement_checks: tuple[RequirementCheck, ...] = ()
-    requirements_verdict: RequirementVerdict | None = Field(
-        default=None, description="unmet if any check is, else unknown if any is, else met; none without checks."
-    )
-
-    @model_validator(mode="after")
-    def _verdict_of_checks(self) -> ObserveHardwareReceipt:
-        if self.requirements_verdict != requirements_verdict(self.requirement_checks):
-            raise ValueError("the requirements verdict is not the one its checks give")
-        return self
-
-
-def requirements_verdict(checks: tuple[RequirementCheck, ...]) -> RequirementVerdict | None:
-    verdicts = {check.verdict for check in checks}
-    if not verdicts:
-        return None
-    return "unmet" if "unmet" in verdicts else "unknown" if "unknown" in verdicts else "met"
 
 
 class BuildExperimentEnvironmentReceipt(ReceiptEnvelope):
@@ -241,7 +212,6 @@ class VerifyExperimentReceipt(ReceiptEnvelope):
 RunReceipt = Annotated[
     AcquireSourceReceipt
     | EvaluateReproducibilityReceipt
-    | ObserveHardwareReceipt
     | CheckWorkingEnvironmentReceipt
     | BuildExperimentEnvironmentReceipt
     | GenerateSbomReceipt

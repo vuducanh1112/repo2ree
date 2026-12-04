@@ -25,7 +25,7 @@ describe("stepRunPlanning", () => {
 
   it("marks only build-ish runs for workspace refresh", () => {
     expect(shouldRefreshWorkspaceAfterStep("build_experiment_environment")).toBe(true);
-    expect(shouldRefreshWorkspaceAfterStep("observe_hardware")).toBe(true);
+    expect(shouldRefreshWorkspaceAfterStep("generate_sbom")).toBe(true);
     expect(shouldRefreshWorkspaceAfterStep("evaluate_reproducibility")).toBe(false);
   });
 

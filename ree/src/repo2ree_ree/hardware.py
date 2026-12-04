@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -258,3 +258,105 @@ RequirementCheck = Annotated[
     ArchitectureCheck | CpuFlagsCheck | CpusCheck | MemoryCheck | GpusCheck | FreeDiskCheck | NetworkCheck,
     Field(discriminator="requirement"),
 ]
+
+
+def requirements_verdict(checks: tuple[RequirementCheck, ...]) -> RequirementVerdict | None:
+    verdicts = {check.verdict for check in checks}
+    if not verdicts:
+        return None
+    return "unmet" if "unmet" in verdicts else "unknown" if "unknown" in verdicts else "met"
+
+
+HardwareAspect = Literal[
+    "architecture",
+    "os",
+    "kernel",
+    "container",
+    "hypervisor",
+    "cpu_model",
+    "cpu_identification",
+    "sockets",
+    "cores",
+    "logical_cpus",
+    "usable_cpus",
+    "cpu_quota_millicpus",
+    "memory_bytes",
+    "memory_limit_bytes",
+    "gpus",
+    "gpu_models",
+    "gpu_driver_versions",
+    "gpu_compute_capabilities",
+]
+HardwareValue = str | int | bool | None
+
+
+class HardwareDifference(_Observed):
+    aspect: HardwareAspect
+    author: HardwareValue = Field(description="The author's machine; none when it was not observed.")
+    reviewer: HardwareValue = Field(description="The reviewer's machine; none when it was not observed.")
+
+    @model_validator(mode="after")
+    def _a_difference(self) -> Self:
+        if self.author == self.reviewer:
+            raise ValueError("a hardware difference has the two machines differ")
+        return self
+
+
+class HardwareComparison(_Observed):
+    author_host: str = Field(description="The host the author's run recorded.")
+    reviewer_host: str = Field(description="The host the reviewer's run recorded.")
+    differences: tuple[HardwareDifference, ...] = ()
+    cpu_flags_only_author: tuple[Text, ...] = Field(
+        default=(), description="Instruction set extensions the author's CPU reports and the reviewer's does not."
+    )
+    cpu_flags_only_reviewer: tuple[Text, ...] = Field(
+        default=(), description="Instruction set extensions the reviewer's CPU reports and the author's does not."
+    )
+
+    @property
+    def same(self) -> bool:
+        return not (self.differences or self.cpu_flags_only_author or self.cpu_flags_only_reviewer)
+
+
+def _joined(values: set[str]) -> str | None:
+    return ", ".join(sorted(values)) or None
+
+
+def _aspects(observed: HardwareObservation) -> dict[HardwareAspect, HardwareValue]:
+    host, cpu, memory, limits, gpus = observed.host, observed.cpu, observed.memory, observed.limits, observed.gpus
+    return {
+        "architecture": host.architecture,
+        "os": host.os,
+        "kernel": host.kernel,
+        "container": host.container,
+        "hypervisor": host.hypervisor,
+        "cpu_model": cpu.model if cpu else None,
+        "cpu_identification": cpu.identification if cpu else None,
+        "sockets": cpu.sockets if cpu else None,
+        "cores": cpu.cores if cpu else None,
+        "logical_cpus": cpu.logical_cpus if cpu else None,
+        "usable_cpus": limits.usable_cpus,
+        "cpu_quota_millicpus": limits.cpu_quota_millicpus,
+        "memory_bytes": memory.total_bytes if memory else None,
+        "memory_limit_bytes": limits.memory_limit_bytes,
+        "gpus": len(gpus),
+        "gpu_models": _joined({gpu.model or f"{gpu.vendor_id}:{gpu.device_id}" for gpu in gpus}),
+        "gpu_driver_versions": _joined({gpu.driver_version for gpu in gpus if gpu.driver_version}),
+        "gpu_compute_capabilities": _joined({gpu.compute_capability for gpu in gpus if gpu.compute_capability}),
+    }
+
+
+def compared_hardware(author: HardwareObservation, reviewer: HardwareObservation) -> HardwareComparison:
+    theirs, ours = _aspects(author), _aspects(reviewer)
+    flags = (set(author.cpu.flags), set(reviewer.cpu.flags)) if author.cpu and reviewer.cpu else (set(), set())
+    return HardwareComparison(
+        author_host=author.host.hostname,
+        reviewer_host=reviewer.host.hostname,
+        differences=tuple(
+            HardwareDifference(aspect=aspect, author=theirs[aspect], reviewer=ours[aspect])
+            for aspect in get_args(HardwareAspect)
+            if theirs[aspect] != ours[aspect]
+        ),
+        cpu_flags_only_author=tuple(sorted(flags[0] - flags[1])),
+        cpu_flags_only_reviewer=tuple(sorted(flags[1] - flags[0])),
+    )

@@ -12,10 +12,12 @@ from repo2ree_core.evidence.review.records import (
 from repo2ree_core.evidence.review.store import write_review_source_evidence
 from repo2ree_core.operations.steps.review import (
     begin_review_step,
+    on_and_off,
     refuse_signed_review,
     require_ree_baseline,
     tell_recorded_variables,
     tell_turned_off,
+    tell_turned_on,
     undeclared_values,
     values_without_variables,
 )
@@ -62,9 +64,11 @@ def handle_review_acquire_source(
     if (refused := refuse_signed_review(review_layout, args.review_id, log)) is not None:
         return refused
     turned_off = tuple(sorted(set(args.turn_off_capture)))
+    turned_on = tuple(sorted(set(args.turn_on_capture)))
     for refusal in (
         undeclared_values(ree, args.record_value_of),
         values_without_variables(args.record_value_of, turned_off),
+        on_and_off(turned_on, turned_off),
     ):
         if refusal is not None:
             log("system", "error", refusal)
@@ -79,6 +83,7 @@ def handle_review_acquire_source(
             launch=args.launch,
             recorded_variables=tuple(sorted(set(args.record_value_of))),
             turned_off_captures=turned_off,
+            turned_on_captures=turned_on,
         ),
         "acquire_source",
         review_id=args.review_id,
@@ -92,6 +97,7 @@ def handle_review_acquire_source(
         return stop("canceled", "canceled before source acquisition")
 
     tell_turned_off(turned_off, log=log)
+    tell_turned_on(turned_on, log=log)
     tell_recorded_variables(ree, tuple(sorted(set(args.record_value_of))), log=log, turned_off=turned_off)
     available = _available_bases(ree, layout)
     basis = resolve_basis(args.basis, available=available)

@@ -3,11 +3,16 @@ from __future__ import annotations
 import shlex
 from dataclasses import dataclass
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, link_name, present, read_optional_text
+from repo2ree_core.hardware.profiler_utils import Machine, link_name, present, read_optional_text
 from repo2ree_ree.hardware import ObservedGpu, Probe
 
 _DISPLAY_CLASS = "0x03"
 _NVIDIA_FIELDS = ("pci.bus_id", "pci.device_id", "name", "memory.total", "driver_version")
+LSPCI = ("lspci", "-mm", "-D")
+NVIDIA_QUERIES = tuple(
+    ("nvidia-smi", f"--query-gpu={','.join(fields)}", "--format=csv,noheader,nounits")
+    for fields in ((*_NVIDIA_FIELDS, "compute_cap"), _NVIDIA_FIELDS)
+)
 
 
 @dataclass(frozen=True)
@@ -81,7 +86,7 @@ def _hex_id(text: str) -> str | None:
 
 
 def _lspci_names(machine: Machine) -> dict[str, tuple[str | None, str | None]]:
-    completed = machine.run("lspci", "-mm", "-D")
+    completed = machine.run(*LSPCI)
     if completed is None or completed.returncode != 0:
         return {}
     return parse_lspci_mm(completed.out)
@@ -100,8 +105,8 @@ def parse_lspci_mm(stdout: str) -> dict[str, tuple[str | None, str | None]]:
 
 
 def _nvidia(machine: Machine) -> list[_NvidiaGpu]:
-    for fields in ((*_NVIDIA_FIELDS, "compute_cap"), _NVIDIA_FIELDS):
-        completed = machine.run("nvidia-smi", f"--query-gpu={','.join(fields)}", "--format=csv,noheader,nounits")
+    for query in NVIDIA_QUERIES:
+        completed = machine.run(*query)
         if completed is None:
             return []
         if completed.returncode == 0:

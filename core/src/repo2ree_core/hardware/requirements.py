@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from repo2ree_protocol.frames import LogSink
+from repo2ree_ree.capture import RunCaptures
 from repo2ree_ree.hardware import (
     Architecture,
     ArchitectureCheck,
@@ -215,3 +217,15 @@ def _size(size: int) -> str:
         if size >= scale:
             return f"{size / scale:.1f} {unit}"
     return f"{size} bytes"
+
+
+def run_checks(requirements: HardwareRequirements | None, captured: RunCaptures | None) -> tuple[RequirementCheck, ...]:
+    if requirements is None or captured is None or not isinstance(captured.hardware, HardwareObservation):
+        return ()
+    return check_requirements(requirements, captured.hardware)
+
+
+def tell_checks(checks: tuple[RequirementCheck, ...], *, log: LogSink, whose: str) -> None:
+    for check in checks:
+        level = "info" if check.verdict == "met" else "warn"
+        log("system", level, f"{whose} machine, {check.requirement}: {check.verdict} ({describe_check(check)})")

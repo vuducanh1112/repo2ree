@@ -380,23 +380,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rees/{ree_id}/observe-hardware": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Observe Hardware Route */
-        post: operations["observeHardware"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/rees/{ree_id}/evaluate-reproducibility": {
         parameters: {
             query?: never;
@@ -1098,6 +1081,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessedFile */
+        AccessedFile: {
+            /**
+             * File
+             * @description The file as the process named it; a relative one is relative to that process's directory.
+             */
+            file: string;
+            /**
+             * Access
+             * @enum {string}
+             */
+            access: "read" | "written" | "created_directory" | "renamed_from" | "renamed_to" | "deleted" | "truncated";
+            /** Times */
+            times: number;
+        };
         /** AcquireSourcePayload */
         AcquireSourcePayload: {
             /** Origin Url */
@@ -1275,6 +1273,9 @@ export interface components {
             /** Exit Code */
             exit_code?: number | null;
             variables?: components["schemas"]["VariableComparison"] | null;
+            hardware?: components["schemas"]["HardwareComparison"] | null;
+            /** @description What the two runs did differently, for information: it decides no verdict. */
+            traced?: components["schemas"]["TracedComparison"] | null;
         };
         /** ArchitectureCheck */
         ArchitectureCheck: {
@@ -2145,6 +2146,16 @@ export interface components {
             /** Experiment Environment Presence */
             experiment_environment_presence?: ("observed" | "version-mismatch" | "not-observed") | null;
         };
+        /** ExecutedProgram */
+        ExecutedProgram: {
+            /**
+             * Program
+             * @description The program as the script's processes executed it.
+             */
+            program: string;
+            /** Runs */
+            runs: number;
+        };
         /** ExecutionContext */
         ExecutionContext: {
             /** Operation Id */
@@ -2221,6 +2232,17 @@ export interface components {
             /** Experiment Environment Digest */
             experiment_environment_digest?: string | null;
             variables?: components["schemas"]["VariableComparison"] | null;
+            hardware?: components["schemas"]["HardwareComparison"] | null;
+            /** @description What the two runs did differently, for information: it decides no verdict. */
+            traced?: components["schemas"]["TracedComparison"] | null;
+            /**
+             * Requirement Checks
+             * @description The reviewer's machine, as its run recorded it, against what the REE needs.
+             * @default []
+             */
+            requirement_checks: (components["schemas"]["ArchitectureCheck"] | components["schemas"]["CpuFlagsCheck"] | components["schemas"]["CpusCheck"] | components["schemas"]["MemoryCheck"] | components["schemas"]["GpusCheck"] | components["schemas"]["FreeDiskCheck"] | components["schemas"]["NetworkCheck"])[];
+            /** Requirements Verdict */
+            requirements_verdict?: ("met" | "unmet" | "unknown") | null;
             verification?: components["schemas"]["ExperimentVerification"] | null;
         };
         /** ExperimentDefinition */
@@ -2318,6 +2340,9 @@ export interface components {
             /** Advisory */
             advisory?: components["schemas"]["PackageDeltaRecord"][];
             variables?: components["schemas"]["VariableComparison"] | null;
+            hardware?: components["schemas"]["HardwareComparison"] | null;
+            /** @description What the two runs did differently, for information: it decides no verdict. */
+            traced?: components["schemas"]["TracedComparison"] | null;
         };
         /** ExperimentEnvironmentContractBinding */
         ExperimentEnvironmentContractBinding: {
@@ -2446,6 +2471,9 @@ export interface components {
             /** Exit Code */
             exit_code?: number | null;
             variables?: components["schemas"]["VariableComparison"] | null;
+            hardware?: components["schemas"]["HardwareComparison"] | null;
+            /** @description What the two runs did differently, for information: it decides no verdict. */
+            traced?: components["schemas"]["TracedComparison"] | null;
         };
         /** Failure */
         Failure: {
@@ -2471,12 +2499,51 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** FileAccess */
+        FileAccess: {
+            /**
+             * Accesses Total
+             * @description The distinct paths and kinds of access.
+             */
+            accesses_total: number;
+            /**
+             * Written
+             * @description The distinct paths changed in any way.
+             */
+            written: number;
+            /**
+             * Read
+             * @description The distinct paths opened for reading only.
+             */
+            read: number;
+            /**
+             * Accesses
+             * @description The first of them by path.
+             * @default []
+             */
+            accesses: components["schemas"]["AccessedFile"][];
+        };
         /** FileMutationResponse */
         FileMutationResponse: {
             /** Updated At */
             updated_at?: string | null;
             /** Etag */
             etag?: string | null;
+        };
+        /** FilesDifference */
+        FilesDifference: {
+            /**
+             * Only Author
+             * @description Files only the author's run changed.
+             * @default []
+             */
+            only_author: string[];
+            /**
+             * Only Reviewer
+             * @description Files only the reviewer's run changed.
+             * @default []
+             */
+            only_reviewer: string[];
         };
         /** Finding */
         Finding: {
@@ -2663,6 +2730,36 @@ export interface components {
              */
             undetermined: number;
         };
+        /** HardwareComparison */
+        HardwareComparison: {
+            /**
+             * Author Host
+             * @description The host the author's run recorded.
+             */
+            author_host: string;
+            /**
+             * Reviewer Host
+             * @description The host the reviewer's run recorded.
+             */
+            reviewer_host: string;
+            /**
+             * Differences
+             * @default []
+             */
+            differences: components["schemas"]["HardwareDifference"][];
+            /**
+             * Cpu Flags Only Author
+             * @description Instruction set extensions the author's CPU reports and the reviewer's does not.
+             * @default []
+             */
+            cpu_flags_only_author: string[];
+            /**
+             * Cpu Flags Only Reviewer
+             * @description Instruction set extensions the reviewer's CPU reports and the author's does not.
+             * @default []
+             */
+            cpu_flags_only_reviewer: string[];
+        };
         /** HardwareDefinition */
         HardwareDefinition: {
             /** Cpus */
@@ -2692,6 +2789,24 @@ export interface components {
             extra_info?: {
                 [key: string]: string | boolean | number | null;
             };
+        };
+        /** HardwareDifference */
+        HardwareDifference: {
+            /**
+             * Aspect
+             * @enum {string}
+             */
+            aspect: "architecture" | "os" | "kernel" | "container" | "hypervisor" | "cpu_model" | "cpu_identification" | "sockets" | "cores" | "logical_cpus" | "usable_cpus" | "cpu_quota_millicpus" | "memory_bytes" | "memory_limit_bytes" | "gpus" | "gpu_models" | "gpu_driver_versions" | "gpu_compute_capabilities";
+            /**
+             * Author
+             * @description The author's machine; none when it was not observed.
+             */
+            author: string | number | boolean | null;
+            /**
+             * Reviewer
+             * @description The reviewer's machine; none when it was not observed.
+             */
+            reviewer: string | number | boolean | null;
         };
         /** HardwareObservation */
         HardwareObservation: {
@@ -3053,6 +3168,20 @@ export interface components {
                 [key: string]: string | boolean | number | null;
             };
         };
+        /** NetworkAccess */
+        NetworkAccess: {
+            /**
+             * Uses Total
+             * @description The distinct calls, addresses, ports and outcomes.
+             */
+            uses_total: number;
+            /**
+             * Uses
+             * @description The first of them by address.
+             * @default []
+             */
+            uses: components["schemas"]["NetworkUse"][];
+        };
         /** NetworkCheck */
         NetworkCheck: {
             /**
@@ -3114,6 +3243,66 @@ export interface components {
                 [key: string]: string | boolean | number | null;
             };
         };
+        /** NetworkDifference */
+        NetworkDifference: {
+            /**
+             * Only Author
+             * @default []
+             */
+            only_author: components["schemas"]["NetworkEndpoint"][];
+            /**
+             * Only Reviewer
+             * @default []
+             */
+            only_reviewer: components["schemas"]["NetworkEndpoint"][];
+        };
+        /** NetworkEndpoint */
+        NetworkEndpoint: {
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "connect" | "bind" | "sendto";
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "inet" | "inet6" | "unix";
+            /** Address */
+            address: string;
+            /** Port */
+            port?: number | null;
+        };
+        /** NetworkUse */
+        NetworkUse: {
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "connect" | "bind" | "sendto";
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "inet" | "inet6" | "unix";
+            /**
+             * Address
+             * @description The IP address, or the socket's path for a local socket.
+             */
+            address: string;
+            /**
+             * Port
+             * @description None for a local socket.
+             */
+            port?: number | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "succeeded" | "in_progress" | "failed";
+            /** Times */
+            times: number;
+        };
         /** NotCaptured */
         NotCaptured: {
             /**
@@ -3123,53 +3312,6 @@ export interface components {
             reason: "turned_off" | "failed";
             /** Detail */
             detail?: string | null;
-        };
-        /** ObserveHardwarePayload */
-        ObserveHardwarePayload: {
-            /** Idempotency Key */
-            idempotency_key?: string | null;
-        };
-        /** ObserveHardwareReceipt */
-        ObserveHardwareReceipt: {
-            /**
-             * Schema Version
-             * @default 1
-             * @constant
-             */
-            schema_version: 1;
-            /** Run Id */
-            run_id: string;
-            /** Started At */
-            started_at: string;
-            /** Finished At */
-            finished_at: string;
-            /** Duration Ms */
-            duration_ms: number;
-            /** Recorded At */
-            recorded_at: string;
-            /**
-             * Operation
-             * @default observe_hardware
-             * @constant
-             */
-            operation: "observe_hardware";
-            observation: components["schemas"]["HardwareObservation"];
-            /** Hbom Path */
-            hbom_path: string;
-            /** Hbom Digest */
-            hbom_digest: string;
-            /** @description The requirements the observation was checked against, as declared then. */
-            hardware_requirements?: components["schemas"]["HardwareRequirements"] | null;
-            /**
-             * Requirement Checks
-             * @default []
-             */
-            requirement_checks: (components["schemas"]["ArchitectureCheck"] | components["schemas"]["CpuFlagsCheck"] | components["schemas"]["CpusCheck"] | components["schemas"]["MemoryCheck"] | components["schemas"]["GpusCheck"] | components["schemas"]["FreeDiskCheck"] | components["schemas"]["NetworkCheck"])[];
-            /**
-             * Requirements Verdict
-             * @description unmet if any check is, else unknown if any is, else met; none without checks.
-             */
-            requirements_verdict?: ("met" | "unmet" | "unknown") | null;
         };
         /** ObservedCache */
         ObservedCache: {
@@ -3528,6 +3670,40 @@ export interface components {
              */
             detail: string;
         };
+        /** ProcessesStarted */
+        ProcessesStarted: {
+            /**
+             * Started
+             * @description The processes the script started, its own not counted; threads are not.
+             */
+            started: number;
+            /**
+             * Programs Total
+             * @description The distinct programs they executed.
+             */
+            programs_total: number;
+            /**
+             * Programs
+             * @description The first of them by path.
+             * @default []
+             */
+            programs: components["schemas"]["ExecutedProgram"][];
+        };
+        /** ProgramsDifference */
+        ProgramsDifference: {
+            /**
+             * Only Author
+             * @description Programs, by name, only the author's run ran.
+             * @default []
+             */
+            only_author: string[];
+            /**
+             * Only Reviewer
+             * @description Programs, by name, only the reviewer's ran.
+             * @default []
+             */
+            only_reviewer: string[];
+        };
         /** ProjectRootBinding */
         ProjectRootBinding: {
             /**
@@ -3552,7 +3728,6 @@ export interface components {
         ReeAudit: {
             acquire_source: components["schemas"]["StepAudit"];
             evaluate_reproducibility: components["schemas"]["StepAudit"];
-            observe_hardware: components["schemas"]["StepAudit"];
             check_working_environment: components["schemas"]["StepAudit"];
             build_experiment_environment: components["schemas"]["StepAudit"];
             generate_sbom: components["schemas"]["StepAudit"];
@@ -3631,7 +3806,12 @@ export interface components {
             /** Recorded Variables */
             recorded_variables?: string[] | null;
             /** Turned Off Captures */
-            turned_off_captures?: ("variables" | "workspace_writes")[] | null;
+            turned_off_captures?: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[] | null;
+            /**
+             * Turned On Captures
+             * @description The captures off by default that the author's runs take.
+             */
+            turned_on_captures?: "file_access"[] | null;
         };
         /** ReeDefinition */
         "ReeDefinition-Output": {
@@ -3656,7 +3836,12 @@ export interface components {
             /** Recorded Variables */
             recorded_variables?: string[] | null;
             /** Turned Off Captures */
-            turned_off_captures?: ("variables" | "workspace_writes")[] | null;
+            turned_off_captures?: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[] | null;
+            /**
+             * Turned On Captures
+             * @description The captures off by default that the author's runs take.
+             */
+            turned_on_captures?: "file_access"[] | null;
         };
         /** ReeDefinitionReplacePayload */
         ReeDefinitionReplacePayload: {
@@ -3737,7 +3922,6 @@ export interface components {
         ReeReceipts: {
             acquire_source?: components["schemas"]["AcquireSourceReceipt"] | null;
             evaluate_reproducibility?: components["schemas"]["EvaluateReproducibilityReceipt"] | null;
-            observe_hardware?: components["schemas"]["ObserveHardwareReceipt"] | null;
             check_working_environment?: components["schemas"]["CheckWorkingEnvironmentReceipt"] | null;
             build_experiment_environment?: components["schemas"]["BuildExperimentEnvironmentReceipt"] | null;
             generate_sbom?: components["schemas"]["GenerateSbomReceipt"] | null;
@@ -3784,7 +3968,7 @@ export interface components {
             /** Steps */
             steps?: components["schemas"]["ReeStepCatalogEntry"][];
             /** Next */
-            next?: ("acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree") | null;
+            next?: ("acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree") | null;
         };
         /** ReeStepCatalogEntry */
         ReeStepCatalogEntry: {
@@ -3792,11 +3976,11 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree";
+            key: "acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree";
             /** Order */
             order: number;
             /** Requires */
-            requires?: ("acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
+            requires?: ("acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
             /** Commands */
             commands?: string[];
             /**
@@ -3813,11 +3997,11 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree";
+            key: "acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree";
             /** Order */
             order: number;
             /** Requires */
-            requires?: ("acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
+            requires?: ("acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
             /** Commands */
             commands?: string[];
             /**
@@ -3831,7 +4015,7 @@ export interface components {
             /** Steps */
             steps?: components["schemas"]["ReeStepState"][];
             /** Next */
-            next?: ("acquire_source" | "metadata" | "observe_hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree") | null;
+            next?: ("acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree") | null;
         };
         /** ReeSubject */
         ReeSubject: {
@@ -3958,7 +4142,12 @@ export interface components {
              * Turn Off Capture
              * @default []
              */
-            turn_off_capture: ("variables" | "workspace_writes")[];
+            turn_off_capture: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[];
+            /**
+             * Turn On Capture
+             * @default []
+             */
+            turn_on_capture: "file_access"[];
             launch?: components["schemas"]["ReviewLaunch"];
         };
         /** ReviewAcquireSourceReceipt */
@@ -4168,7 +4357,12 @@ export interface components {
              * Turned Off Captures
              * @default []
              */
-            turned_off_captures: ("variables" | "workspace_writes")[];
+            turned_off_captures: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[];
+            /**
+             * Turned On Captures
+             * @default []
+             */
+            turned_on_captures: "file_access"[];
             /** Steps */
             steps?: components["schemas"]["ReviewStepState"][];
             receipts?: components["schemas"]["ReviewReceipts"];
@@ -4333,6 +4527,14 @@ export interface components {
         };
         /** RunCaptures */
         RunCaptures: {
+            /** Hardware */
+            hardware: components["schemas"]["HardwareObservation"] | components["schemas"]["NotCaptured"];
+            /** Processes */
+            processes: components["schemas"]["ProcessesStarted"] | components["schemas"]["NotCaptured"];
+            /** Network */
+            network: components["schemas"]["NetworkAccess"] | components["schemas"]["NotCaptured"];
+            /** File Access */
+            file_access: components["schemas"]["FileAccess"] | components["schemas"]["NotCaptured"];
             /** Variables */
             variables: components["schemas"]["ObservedVariables"] | components["schemas"]["NotCaptured"];
             /** Workspace Writes */
@@ -4451,7 +4653,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "observe_hardware" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
+            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
             /**
              * Status
              * @enum {string}
@@ -4981,6 +5183,15 @@ export interface components {
             tool_version?: string | null;
             /** Detail */
             detail?: string | null;
+        };
+        /** TracedComparison */
+        TracedComparison: {
+            /** @description None when either run did not record them. */
+            programs?: components["schemas"]["ProgramsDifference"] | null;
+            /** @description None when either run did not record it. */
+            network?: components["schemas"]["NetworkDifference"] | null;
+            /** @description None when either run did not record the files it opened. */
+            files_changed?: components["schemas"]["FilesDifference"] | null;
         };
         /** TraversedEdge */
         TraversedEdge: {
@@ -7880,122 +8091,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LintReport"];
-                };
-            };
-            /** @description Invalid request or operation precondition */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description REE, run, file, or artifact not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Version or idempotency conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Upload exceeds the configured size limit */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Request body is not application/json */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Request validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Workbench returned an invalid upstream response */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Compute provider or workbench unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Upload staging capacity exhausted */
-            507: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    observeHardware: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ree_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ObserveHardwarePayload"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunSummary"];
                 };
             };
             /** @description Invalid request or operation precondition */

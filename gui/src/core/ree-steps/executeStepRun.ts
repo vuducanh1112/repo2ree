@@ -175,9 +175,6 @@ function getStepCommands(
       params as ReeStepRunParamsByKey["evaluate_reproducibility"],
     );
   }
-  if (key === "observe_hardware") {
-    return planners.observe_hardware(params as ReeStepRunParamsByKey["observe_hardware"]);
-  }
   if (key === "build_experiment_environment") {
     return planners.build_experiment_environment(
       params as ReeStepRunParamsByKey["build_experiment_environment"],

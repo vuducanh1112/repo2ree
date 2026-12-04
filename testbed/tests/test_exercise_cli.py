@@ -21,7 +21,6 @@ from repo2ree_testbed.exercise import (
     InitializeRee,
     LintScripts,
     LoadReeBundle,
-    ObserveHardware,
     RemoveSource,
     SealRee,
     SignRee,
@@ -74,7 +73,6 @@ def every_operation() -> list[Step]:
         SuggestScripts(ree=AUTHOR, targets=targets),
         LintScripts(ree=AUTHOR, targets=targets),
         EvaluateReproducibility(ree=AUTHOR, strict=True),
-        ObserveHardware(ree=AUTHOR),
         GenerateSbom(ree=AUTHOR),
         CrossCheckSbom(ree=AUTHOR),
         SealRee(ree=AUTHOR, source_included=False),
@@ -221,7 +219,8 @@ NO_RESULT = Problem(kind="answer", step=0, rule="no_result", subject="ree remove
 
 def test_a_case_expects_what_its_trace_showed_and_is_read_back_by_its_exercise(tmp_path: Path) -> None:
     conforming = case_of(trace_of(ALONE_EXERCISE), HandWritten())
-    showing = case_of(trace_of(Exercise(rees=(AUTHOR,), steps=(ObserveHardware(ree=AUTHOR),)), NO_EDGE), HandWritten())
+    evaluated = Exercise(rees=(AUTHOR,), steps=(EvaluateReproducibility(ree=AUTHOR),))
+    showing = case_of(trace_of(evaluated, NO_EDGE), HandWritten())
     assert conforming.expects == Conforms()
     assert showing.expects == Shows(problems=(NO_EDGE,))
     assert write(conforming, tmp_path).name == f"{digest(ALONE_EXERCISE)}.json"

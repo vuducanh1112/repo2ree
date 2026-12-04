@@ -74,9 +74,7 @@ def test_declared_hardware_experiment_environment_activation_and_experiments_com
 
     api.patch(ree_id, {"hbom": HARDWARE})
     api.patch(ree_id, {"hbom": {**HARDWARE, "extra_info": {"note": "any machine"}}})
-    api.succeed(ree_id, "observe-hardware")
     api.patch(ree_id, {"hbom": None})
-    assert api.audit(ree_id)["observe_hardware"]["evidence"] == "current"
 
     api.patch(ree_id, {"experiment_environment": {"artifact_path": None}})
     assert api.audit(ree_id)["build_experiment_environment"]["evidence"] == "stale"

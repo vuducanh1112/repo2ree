@@ -56,15 +56,8 @@ function activePageContent(page: AppShellPage, props: Omit<AppShellContentProps,
           commands={commands}
         />
       );
-    case PAGE.OBSERVE_HARDWARE:
-      return (
-        <HardwareBomPageContainer
-          ree={ree}
-          stepRuns={stepRuns}
-          uiChrome={uiChrome}
-          commands={commands}
-        />
-      );
+    case PAGE.HARDWARE:
+      return <HardwareBomPageContainer ree={ree} uiChrome={uiChrome} commands={commands} />;
     case PAGE.ARCHIVE:
       return (
         <ArchivePageContainer

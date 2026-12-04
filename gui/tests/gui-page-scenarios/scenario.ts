@@ -23,7 +23,7 @@ const visualSteps = {
       status: "complete",
     },
     { key: "metadata", order: 2, requires: [], status: "complete" },
-    { key: "observe_hardware", order: 3, requires: [], status: "complete" },
+    { key: "hardware", order: 3, requires: [], status: "complete" },
     {
       key: "evaluate_reproducibility",
       order: 4,
@@ -237,7 +237,6 @@ const visualRee = {
   audit: {
     acquire_source: auditStep,
     evaluate_reproducibility: auditStep,
-    observe_hardware: auditStep,
     build_experiment_environment: auditStep,
     generate_sbom: auditStep,
     cross_check_sbom: auditStep,

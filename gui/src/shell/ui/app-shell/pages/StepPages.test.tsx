@@ -194,23 +194,16 @@ describe("major step page workflows", () => {
     expect(onCancel).toHaveBeenCalledWith("activate_experiment_environment");
   });
 
-  it("adds hardware rows across categories and invokes profiling", async () => {
+  it("adds hardware rows across categories and offers no profiling run", async () => {
     const user = userEvent.setup();
     const onReeSpecChange = vi.fn();
-    const onRun = vi.fn();
     renderWithShell(
       <PageHardwareBom
         ree={exampleEditorRee}
         locked={false}
-        badges={{}}
-        log={null}
-        running={false}
-        runDone={false}
         focusedField={null}
         onReeSpecChange={onReeSpecChange}
-        onGoPage={vi.fn()}
         onFocusedFieldChange={vi.fn()}
-        onRun={onRun}
       />,
     );
     await user.click(screen.getByRole("button", { name: /Add CPU/ }));
@@ -222,9 +215,8 @@ describe("major step page workflows", () => {
     await user.click(screen.getByRole("button", { name: /Add storage/ }));
     await user.click(screen.getByRole("button", { name: /Network/ }));
     await user.click(screen.getByRole("button", { name: /Add network/ }));
-    await user.click(screen.getByRole("button", { name: "Profile machine" }));
     expect(onReeSpecChange).toHaveBeenCalledTimes(5);
-    expect(onRun).toHaveBeenCalledWith("observe_hardware", {});
+    expect(screen.queryByRole("button", { name: "Profile machine" })).toBeNull();
   });
 
   it("shows repository analysis prerequisites and starts Evaluate", async () => {

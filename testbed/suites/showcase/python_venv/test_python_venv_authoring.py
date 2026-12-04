@@ -5,7 +5,14 @@ import zipfile
 from system_client import RESULT
 from typed_client import Client, NewRee
 
-from repo2ree_testbed.api_models import InferenceDag, InferenceRule, ObservedVariables, WorkspaceWrites
+from repo2ree_testbed.api_models import (
+    InferenceDag,
+    InferenceRule,
+    ObservedHardware,
+    ObservedVariables,
+    ProcessesStarted,
+    WorkspaceWrites,
+)
 from repo2ree_testbed.showcases import PYTHON_VENV
 
 F = PYTHON_VENV
@@ -47,6 +54,12 @@ def test_a_pip_venv_is_inferred_built_run_sealed_and_released(client: Client, ne
     writes = captured.workspace_writes
     assert isinstance(writes, WorkspaceWrites), f"the run records what it wrote in the workspace: {writes}"
     assert writes.created + writes.modified > 0, "the experiment writes its output in the workspace"
+    hardware = captured.hardware
+    assert isinstance(hardware, ObservedHardware), f"the run records the hardware it ran on: {hardware}"
+    assert hardware.limits.usable_cpus >= 1
+    processes = captured.processes
+    assert isinstance(processes, ProcessesStarted), f"the run records the processes its script started: {processes}"
+    assert any(program.program.endswith("python") or "python3" in program.program for program in processes.programs)
     path = seen.named("PATH")
     assert path is not None
     assert path.set_by == "activation", "inside the activation, the venv changes PATH"

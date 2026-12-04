@@ -183,8 +183,6 @@ def evidence_svg(aggregate: Aggregate) -> str:
     for name, receipt in aggregate.receipts.items():
         label = [f"<B>{esc(name)}</B>" + (" (each)" if receipt.keyed else "")]
         label.append(f'<FONT POINT-SIZE="9" COLOR="#475569">by {esc(name)}</FONT>')
-        if receipt.applies_without_declaration:
-            label.append('<FONT POINT-SIZE="9" COLOR="#0f766e">applies undeclared</FONT>')
         if count := len(downstream[name]):
             label.append(f'<FONT POINT-SIZE="9" COLOR="#b45309">stales {count}</FONT>')
         lines.append(f"  {q(name)} [label=<{'<BR/>'.join(label)}>];")

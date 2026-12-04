@@ -4,7 +4,7 @@
 export const STEP_KEYS = [
   "acquire_source",
   "metadata",
-  "observe_hardware",
+  "hardware",
   "check_working_environment",
   "evaluate_reproducibility",
   "build_experiment_environment",
@@ -37,7 +37,6 @@ export const REE_RUN_OPERATIONS = [
   "suggest_scripts",
   "lint_scripts",
   "evaluate_reproducibility",
-  "observe_hardware",
   "check_working_environment",
   "build_experiment_environment",
   "generate_sbom",
@@ -60,7 +59,6 @@ export type ReeRunOperation = (typeof REE_RUN_OPERATIONS)[number];
 export const REE_AUDIT_KEYS = [
   "acquire_source",
   "evaluate_reproducibility",
-  "observe_hardware",
   "check_working_environment",
   "build_experiment_environment",
   "generate_sbom",
@@ -74,7 +72,6 @@ export type ReeAuditKey = (typeof REE_AUDIT_KEYS)[number];
 export const REE_RECEIPT_KEYS = [
   "acquire_source",
   "evaluate_reproducibility",
-  "observe_hardware",
   "check_working_environment",
   "build_experiment_environment",
   "generate_sbom",
@@ -89,7 +86,6 @@ export type ReeReceiptKey = (typeof REE_RECEIPT_KEYS)[number];
 export const RECEIPT_OPERATIONS = [
   "acquire_source",
   "evaluate_reproducibility",
-  "observe_hardware",
   "check_working_environment",
   "build_experiment_environment",
   "generate_sbom",
@@ -115,7 +111,7 @@ export type ScriptKind = (typeof SCRIPT_KINDS)[number];
 export const STEP = {
   ACQUIRE_SOURCE: "acquire_source",
   METADATA: "metadata",
-  OBSERVE_HARDWARE: "observe_hardware",
+  HARDWARE: "hardware",
   CHECK_WORKING_ENVIRONMENT: "check_working_environment",
   EVALUATE_REPRODUCIBILITY: "evaluate_reproducibility",
   BUILD_EXPERIMENT_ENVIRONMENT: "build_experiment_environment",
@@ -130,7 +126,7 @@ export const STEP = {
 export const STEP_NAMES = {
   acquire_source: "Acquire source",
   metadata: "Metadata",
-  observe_hardware: "Observe hardware",
+  hardware: "Hardware",
   check_working_environment: "Check working environment",
   evaluate_reproducibility: "Evaluate reproducibility",
   build_experiment_environment: "Build experiment environment",

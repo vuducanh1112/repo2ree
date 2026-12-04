@@ -24,10 +24,6 @@ interface SbomEffectPlan {
   successMessage: string;
 }
 
-interface HbomEffectPlan {
-  successMessage: string;
-}
-
 interface EvaluateEffectPlan {
   evaluationStatePatch: Partial<EvaluationState>;
   successMessage: string;
@@ -55,12 +51,6 @@ export function planBuildEffect(args: {
 
   return {
     successMessage: `Build complete${experimentEnvironmentTarget ? `; selected experiment environment remains ${experimentEnvironmentTarget}` : ""}`,
-  };
-}
-
-export function planHbomEffect(): HbomEffectPlan {
-  return {
-    successMessage: "HBOM profiled from the current machine",
   };
 }
 
@@ -93,10 +83,6 @@ export function planStepServiceEffect(args: {
 }): StepServiceEffectPlan {
   if (args.key === "build_experiment_environment") {
     return planBuildEffect({ ree: args.ree });
-  }
-
-  if (args.key === "observe_hardware") {
-    return planHbomEffect();
   }
 
   if (args.key === "generate_sbom") {

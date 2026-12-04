@@ -9,20 +9,16 @@ import {
   newStorageRow,
 } from "@core/hbom/hardwareBomDraft";
 import { Badge } from "@shell/ui/shared/components/Badge";
-import { Button } from "@shell/ui/shared/components/Button";
 import { Ic } from "@shell/ui/shared/components/Icon";
 import { useFocusScroll } from "@shell/ui/shared/hooks/useFocusScroll";
 import { stageTone } from "@shell/ui/theme/appearance";
 import { useState } from "react";
-import { CollapsibleLogCard } from "../../components/CollapsibleLogCard";
 import { GlassPageHeader } from "../../components/GlassPageHeader";
 import { GlassPageShell, GlassPanel, GlassSectionBody } from "../../components/GlassPageShell";
 import { GlassPanelFooter } from "../../components/GlassPanelFooter";
 import { GlassSectionHeader } from "../../components/GlassSectionHeader";
-import { RunActionButton } from "../../components/RunActionButton";
 import { useHardwareBomDraft } from "../../hooks/useHardwareBomDraft";
 import type { PageHardwareBomProps } from "../sharedStepUi";
-import styles from "./HardwareBomPage.module.css";
 import {
   type CategoryDescriptor,
   HardwareCategoryTabs,
@@ -36,7 +32,7 @@ import {
   createStorageColumns,
 } from "./hardwareBomColumns";
 
-const HBOM_ACCENT = stageTone(PAGE.OBSERVE_HARDWARE);
+const HBOM_ACCENT = stageTone(PAGE.HARDWARE);
 
 function generateRowId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random()}`;
@@ -88,16 +84,9 @@ const CATEGORIES: CategoryDescriptor[] = [
 export function PageHardwareBom({
   ree: reeIntent,
   locked,
-  badges: _badges,
-  log,
-  running,
-  runDone,
-  ts,
   focusedField,
   onReeSpecChange,
   onFocusedFieldChange,
-  onRun,
-  onCancel,
 }: PageHardwareBomProps) {
   const { draft, updateDraft } = useHardwareBomDraft({ ree: reeIntent, onReeSpecChange });
   const [activeCategory, setActiveCategory] = useState<CategoryDescriptor["key"]>("cpus");
@@ -162,7 +151,7 @@ export function PageHardwareBom({
   ).length;
 
   const statusReady = totalRows > 0;
-  const statusLabel = running ? "Profiling" : statusReady ? "Recorded" : "Empty";
+  const statusLabel = statusReady ? "Declared" : "Empty";
 
   const renderActiveCategory = () => {
     switch (activeCategory) {
@@ -233,42 +222,14 @@ export function PageHardwareBom({
     </>
   );
 
-  const runDisabled = running || locked;
-  const runLabel = running ? "Profiling…" : runDone ? "Re-profile" : "Profile machine";
-
-  const headerRight = (
-    <div className={styles.headerActions}>
-      {running && onCancel && (
-        <Button
-          variant="danger"
-          size="small"
-          aria-label="Cancel profiling"
-          onClick={() => onCancel("observe_hardware")}
-        >
-          {Ic.x(13)}
-        </Button>
-      )}
-      <RunActionButton
-        label={runLabel}
-        running={running}
-        disabled={runDisabled}
-        iconSize={13}
-        variant="accent"
-        tint={HBOM_ACCENT}
-        onRun={() => onRun("observe_hardware", {})}
-      />
-    </div>
-  );
-
   return (
     <GlassPageShell variant="docked">
       <GlassPageHeader
         icon={Ic.cpu(24)}
         tint={HBOM_ACCENT}
-        title={STEP_NAMES.observe_hardware}
-        subtitle="Document the machine assumptions that matter today — expand later to remote targets."
+        title={STEP_NAMES.hardware}
+        subtitle="Declare the machine the experiments need. Every run records the machine it actually ran on."
         badges={headerBadges}
-        right={headerRight}
       />
 
       <GlassPanel clipped>
@@ -288,17 +249,11 @@ export function PageHardwareBom({
           />
 
           {renderActiveCategory()}
-
-          <CollapsibleLogCard
-            log={log}
-            running={running}
-            title={ts ? "Profiling log" : "Profiling logs"}
-          />
         </GlassSectionBody>
 
         <GlassPanelFooter>
           {totalRows === 0
-            ? "Run Profile This Machine to prefill the tables, then adjust as needed."
+            ? "Add the devices the experiments need; each experiment run records the machine it ran on."
             : `${totalRows} ${totalRows === 1 ? "device" : "devices"} across ${categoriesWithRows} of 5 categories.`}
         </GlassPanelFooter>
       </GlassPanel>

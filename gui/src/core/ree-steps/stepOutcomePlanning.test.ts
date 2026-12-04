@@ -4,7 +4,6 @@ import {
   planActivationEffect,
   planBuildEffect,
   planEvaluateEffect,
-  planHbomEffect,
   planSbomEffect,
   planStepServiceEffect,
 } from "./stepOutcomePlanning";
@@ -22,11 +21,6 @@ describe("stepOutcomePlanning", () => {
       ree: { ...buildRee(), experimentEnvironmentPath: "runtime.tar.gz" },
     });
     expect(result.successMessage).toContain("runtime.tar.gz");
-  });
-
-  it("plans HBOM success messaging", () => {
-    const result = planHbomEffect();
-    expect(result.successMessage).toContain("current machine");
   });
 
   it("declares the SBOM at the REE's own artifact path, not a workspace file", () => {

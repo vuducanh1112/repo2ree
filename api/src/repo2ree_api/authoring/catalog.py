@@ -27,7 +27,7 @@ STEP_ACTIONS_EXTENSION = "x-repo2ree-step-actions"
 _STEP_ACTIONS: dict[ReeStepKey, list[str]] = {
     "acquire_source": ["acquireSource", "initializeSourceUpload", "completeSourceUpload"],
     "metadata": ["patchReeDefinition"],
-    "observe_hardware": ["observeHardware", "patchReeDefinition"],
+    "hardware": ["patchReeDefinition"],
     "check_working_environment": ["writeScript", "patchReeDefinition", "checkWorkingEnvironment"],
     "evaluate_reproducibility": ["evaluateReproducibility"],
     "build_experiment_environment": ["buildExperimentEnvironment", "suggestScripts", "writeScript"],

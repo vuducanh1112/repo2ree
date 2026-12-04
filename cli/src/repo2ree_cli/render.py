@@ -4,10 +4,13 @@ import difflib
 from collections.abc import Mapping, Sequence
 from typing import Any, get_args
 
-from repo2ree_core.analysis.hbom.requirements import describe_check
 from repo2ree_core.evidence.review.comparison import missing_sbom
+from repo2ree_core.execution.hardware import described as described_hardware
+from repo2ree_core.execution.hardware import described_comparison
+from repo2ree_core.execution.tracing import described_traced
 from repo2ree_core.execution.variables import described
 from repo2ree_core.execution.workspace_writes import described as described_writes
+from repo2ree_core.hardware.requirements import check_requirements, describe_check
 from repo2ree_protocol.audit import ReeAudit, StepAudit
 from repo2ree_protocol.catalog import (
     ReeStepKey,
@@ -26,7 +29,6 @@ from repo2ree_protocol.outputs import (
     EvaluateOutputs,
     GenerateSbomOutputs,
     LoadReeBundleOutputs,
-    ObserveHardwareOutputs,
     PatchReeDefinitionOutputs,
     RunnableOperationOutputs,
     SealOutputs,
@@ -36,6 +38,7 @@ from repo2ree_protocol.outputs import (
 )
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.deposit import Deposit, DoiReservation
+from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, RequirementCheck, requirements_verdict
 from repo2ree_ree.receipt import ReceiptEnvelope
 from repo2ree_ree.reproducibility import ReproducibilityReport, SbomCrossCheckSummary, Severity
 from repo2ree_ree.review import EvidenceBasis, ExperimentVerdict, ReviewRecord, ReviewSet
@@ -48,7 +51,7 @@ _EVIDENCE = {"current": "current", "stale": "STALE", "missing": "missing", "not_
 HINTS: dict[ReeStepKey, str] = {
     "acquire_source": "ree acquire-source --archive PATH, or ree acquire-source --origin-url URL",
     "metadata": "ree patch-ree-definition --name NAME --version VERSION --description TEXT",
-    "observe_hardware": "ree observe-hardware",
+    "hardware": "ree patch-ree-definition with hbom or hardware_requirements as JSON on stdin",
     "check_working_environment": "ree edit check_working_environment, then ree check-working-environment",
     "evaluate_reproducibility": "ree evaluate-reproducibility",
     "build_experiment_environment": (
@@ -147,11 +150,13 @@ def document(doc: WorkbenchReeDocument) -> str:
     if definition.turned_off_captures:
         turned_off = ", ".join(capture.replace("_", " ") for capture in definition.turned_off_captures)
         lines.append(f"captures the author's runs turn off: {turned_off}")
+    if definition.turned_on_captures:
+        turned_on = ", ".join(capture.replace("_", " ") for capture in definition.turned_on_captures)
+        lines.append(f"captures the author's runs turn on: {turned_on}")
     lines += ["", "evidence:"]
     named = (
         ("source", doc.audit.acquire_source),
         ("evaluation", doc.audit.evaluate_reproducibility),
-        ("hardware", doc.audit.observe_hardware),
         ("working environment check", doc.audit.check_working_environment),
         ("experiment environment", doc.audit.build_experiment_environment),
         ("sbom", doc.audit.generate_sbom),
@@ -177,17 +182,33 @@ def document(doc: WorkbenchReeDocument) -> str:
         for name, captured in told:
             lines.append(f"  {name}:")
             lines += [f"    {line}" for line in _captured(captured)]
+    machines = [
+        (name, receipt.captured.hardware)
+        for name, receipt in receipts.experiments.items()
+        if receipt.captured is not None and isinstance(receipt.captured.hardware, HardwareObservation)
+    ]
+    for name, observed in machines:
+        lines += ["", f"the machine experiment {name} ran on:"]
+        lines += [f"  {line}" for line in machine_lines(observed)]
+        lines += [
+            f"  {line}" for line in requirement_lines(check_requirements_of(definition.hardware_requirements, observed))
+        ]
     lines.append(f"\n{len(doc.ree_files)} files in the REE, {len(doc.workspace_files)} in its workspace")
     return "\n".join(lines)
 
 
 def _captured(captured: RunCaptures) -> list[str]:
+    hardware = captured.hardware
+    lines = [
+        f"hardware: {_not_captured(hardware) if isinstance(hardware, NotCaptured) else described_hardware(hardware)}"
+    ]
+    lines += _traced(captured)
     variables = captured.variables
     if isinstance(variables, NotCaptured):
-        lines = [f"variables: {_not_captured(variables)}"]
+        lines.append(f"variables: {_not_captured(variables)}")
     else:
         valued = sum(variable.value is not None for variable in variables.variables)
-        lines = [f"variables: {len(variables.variables)} names" + (f", {valued} with values" if valued else "")]
+        lines.append(f"variables: {len(variables.variables)} names" + (f", {valued} with values" if valued else ""))
     writes = captured.workspace_writes
     if isinstance(writes, NotCaptured):
         return [*lines, f"workspace writes: {_not_captured(writes)}"]
@@ -198,6 +219,37 @@ def _captured(captured: RunCaptures) -> list[str]:
         lines.append(f"  … and {writes.total - len(shown)} more")
     lines += [f"  unreadable {path}" for path in writes.unreadable]
     return lines
+
+
+def _traced(captured: RunCaptures) -> list[str]:
+    lines: list[str] = []
+    processes = captured.processes
+    if isinstance(processes, NotCaptured):
+        lines.append(f"processes: {_not_captured(processes)}")
+    else:
+        lines.append(f"processes: {processes.started} started, running {processes.programs_total} programs")
+        lines += [f"  {program.program} ({program.runs} times)" for program in processes.programs[:_SHOWN_WRITES]]
+    network = captured.network
+    if isinstance(network, NotCaptured):
+        lines.append(f"network: {_not_captured(network)}")
+    else:
+        lines.append(f"network: {network.uses_total} distinct calls" if network.uses_total else "network: none used")
+        lines += [
+            f"  {use.call} {use.address}{_port(use.port)} {use.outcome} ({use.times} times)"
+            for use in network.uses[:_SHOWN_WRITES]
+        ]
+    files = captured.file_access
+    if isinstance(files, NotCaptured):
+        lines.append(f"file access: {_not_captured(files)}")
+    else:
+        lines.append(f"file access: {files.written} paths changed, {files.read} more read")
+        changed = [access for access in files.accesses if access.access != "read"]
+        lines += [f"  {access.access.replace('_', ' ')} {access.file}" for access in changed[:_SHOWN_WRITES]]
+    return lines
+
+
+def _port(port: int | None) -> str:
+    return f":{port}" if port is not None else ""
 
 
 _CHANGE = {"created": "+", "modified": "~", "deleted": "-"}
@@ -286,12 +338,16 @@ def review(record: ReviewRecord) -> str:
         lines.append(f"  experiment environment: {environment.verdict} ({_BUILT[environment.basis]}; {evidence})")
         if environment.basis == "independent":
             lines.append(f"    variables: {described(environment.variables)}")
+            lines.append(f"    hardware: {described_comparison(environment.hardware)}")
+            lines += [f"    {line}" for line in described_traced(environment.traced)]
     if (activation := record.activation_outcome) is not None:
         lines.append(
             f"  activation: {activation.verdict} "
             f"({_bases(activation.source_basis, activation.experiment_environment_basis)})"
         )
         lines.append(f"    variables: {described(activation.variables)}")
+        lines.append(f"    hardware: {described_comparison(activation.hardware)}")
+        lines += [f"    {line}" for line in described_traced(activation.traced)]
     for item in record.experiment_comparisons:
         ran = (
             _bases(item.source_basis, item.experiment_environment_basis)
@@ -301,9 +357,19 @@ def review(record: ReviewRecord) -> str:
         lines.append(f"  experiment {item.experiment_name}: {item.verdict} ({ran})")
         if item.run_exit_code is not None:
             lines.append(f"    variables: {described(item.variables)}")
+            lines.append(f"    hardware: {described_comparison(item.hardware)}")
+            lines += [f"    {line}" for line in described_traced(item.traced)]
+            if item.requirements_verdict is not None:
+                lines.append(f"    the reviewer's machine against what the REE needs: {item.requirements_verdict}")
+                lines += [
+                    f"      {_REQUIREMENT_MARKS[check.verdict]} {check.requirement:<13} {describe_check(check)}"
+                    for check in item.requirement_checks
+                ]
         if (verification := item.verification) is not None:
             lines.append(f"    verification: {verification.verdict} ({_CHECKED[verification.outputs_basis]})")
             lines.append(f"      variables: {described(verification.variables)}")
+            lines.append(f"      hardware: {described_comparison(verification.hardware)}")
+            lines += [f"      {line}" for line in described_traced(verification.traced)]
     if record.failure:
         lines.append(f"  failure: {record.failure}")
     return "\n".join(lines)
@@ -390,8 +456,23 @@ def evaluation(outputs: EvaluateOutputs) -> str:
     return "\n".join(lines)
 
 
-def hardware(outputs: ObserveHardwareOutputs) -> str:
-    observed = outputs.receipt.observation
+def check_requirements_of(
+    requirements: HardwareRequirements | None, observed: HardwareObservation
+) -> tuple[RequirementCheck, ...]:
+    return check_requirements(requirements, observed) if requirements is not None else ()
+
+
+def requirement_lines(checks: tuple[RequirementCheck, ...]) -> list[str]:
+    verdict = requirements_verdict(checks)
+    if verdict is None:
+        return []
+    return [
+        f"needs    {verdict}",
+        *(f"  {_REQUIREMENT_MARKS[check.verdict]} {check.requirement:<13} {describe_check(check)}" for check in checks),
+    ]
+
+
+def machine_lines(observed: HardwareObservation) -> list[str]:
     host, cpu, limits, memory = observed.host, observed.cpu, observed.limits, observed.memory
     where = ", ".join(
         part
@@ -463,15 +544,7 @@ def hardware(outputs: ObserveHardwareOutputs) -> str:
         for probe in observed.probes
         if probe.status != "observed"
     ]
-    receipt = outputs.receipt
-    if receipt.requirements_verdict is not None:
-        lines.append(f"needs    {receipt.requirements_verdict}")
-        lines += [
-            f"  {_REQUIREMENT_MARKS[check.verdict]} {check.requirement:<13} {describe_check(check)}"
-            for check in receipt.requirement_checks
-        ]
-    lines.append(f"hbom     {outputs.hbom_relative_path}")
-    return "\n".join(lines)
+    return lines
 
 
 def ran(outputs: RunnableOperationOutputs) -> str:

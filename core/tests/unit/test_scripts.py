@@ -8,11 +8,14 @@ from repo2ree_core.digests import digest_file
 from repo2ree_core.execution import scripts
 from repo2ree_core.execution import workspace_writes as workspace_writes_module
 from repo2ree_core.execution.capture import CapturePolicy
+from repo2ree_core.execution.hardware import RECORD_PREFIX as HARDWARE_RECORD_PREFIX
 from repo2ree_core.execution.launch import RECORD_PREFIX, Launch, read_launched
 from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.execution.variables import RECORD_PREFIX as VARIABLES_RECORD_PREFIX
 from repo2ree_core.execution.variables import read_snapshot
+from repo2ree_core.hardware.observe import observe_hardware
 from repo2ree_ree.capture import NotCaptured, WorkspaceWrites
+from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.primitives import LaunchOption, VariableName
 from repo2ree_ree.reserved_paths import RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, RESERVED_LAUNCH_SCRIPT
 from repo2ree_ree.variables import ObservedVariable
@@ -284,6 +287,8 @@ def test_a_script_that_removes_the_records_still_succeeds(tmp_path: Path) -> Non
     assert outcome.status == "succeeded"
     assert outcome.captured is not None
     assert isinstance(outcome.captured.variables, NotCaptured)
+    assert isinstance(outcome.captured.hardware, NotCaptured)
+    assert outcome.captured.hardware.reason == "failed"
     assert outcome.launched is None
     assert {str(write.path) for write in _writes(outcome).listed} == {"order.txt"}
 
@@ -306,6 +311,7 @@ def test_a_workspace_the_recorders_cannot_write_to_still_runs_the_script(tmp_pat
     assert not any(".workspace-" in message for message in logged), "the recorders fail silently"
     assert outcome.captured is not None
     assert isinstance(outcome.captured.variables, NotCaptured)
+    assert isinstance(outcome.captured.hardware, NotCaptured)
     assert _writes(outcome).total == 0
 
 
@@ -318,13 +324,14 @@ def test_turned_off_captures_record_nothing_and_say_so(tmp_path: Path) -> None:
             "experiment",
             script=STEP,
             activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
-            capture=CapturePolicy(turned_off=frozenset({"variables", "workspace_writes"})),
+            capture=CapturePolicy(turned_off=frozenset({"hardware", "variables", "workspace_writes"})),
         ),
         log=lambda *_: None,
     )
 
     assert outcome.status == "succeeded"
     assert outcome.captured is not None
+    assert outcome.captured.hardware == NotCaptured(reason="turned_off")
     assert outcome.captured.variables == NotCaptured(reason="turned_off")
     assert outcome.captured.workspace_writes == NotCaptured(reason="turned_off")
     assert (workspace / "step.txt").read_text() == "inside\n"
@@ -371,3 +378,39 @@ def test_a_report_lists_the_first_writes_by_path_and_counts_them_all(
     assert [str(write.path) for write in writes.listed] == ["a", "b"]
     assert (writes.created, writes.written_bytes) == (3, 3)
     assert "the first 2 by path are listed" in workspace_writes_module.described(writes)
+
+
+def _hardware(outcome: scripts.ScriptOutcome) -> HardwareObservation:
+    assert outcome.captured is not None
+    hardware = outcome.captured.hardware
+    assert isinstance(hardware, HardwareObservation), hardware
+    return hardware
+
+
+def test_a_run_records_the_hardware_the_profilers_see_where_it_ran(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    logged: list[str] = []
+
+    outcome = run_script(
+        ScriptRun(workspace, "working", script=STEP, launch=Launch(script=RESERVED_LAUNCH_SCRIPT)),
+        log=lambda _stream, _level, message: logged.append(message),
+    )
+
+    recorded = _hardware(outcome)
+    here = observe_hardware(workspace)
+    free_space = {"filesystem": {"available_bytes"}}
+    assert recorded.model_dump(exclude=free_space) == here.model_dump(exclude=free_space)
+    assert any(message.startswith(f"ran on {here.host.hostname}") for message in logged)
+    assert not list(workspace.glob(f"{HARDWARE_RECORD_PREFIX}*"))
+
+
+def test_the_hardware_is_recorded_inside_the_activation(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    _activation(workspace, 'APPTAINER_CONTAINER=/images/experiment.sif\nexport APPTAINER_CONTAINER\nexec "$@"\n')
+
+    outcome = run_script(
+        ScriptRun(workspace, "experiment", script=STEP, activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT),
+        log=lambda *_: None,
+    )
+
+    assert _hardware(outcome).host.container == "apptainer"

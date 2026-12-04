@@ -9,7 +9,7 @@ from repo2ree_protocol.command import TargetKind
 ReeStepKey = Literal[
     "acquire_source",
     "metadata",
-    "observe_hardware",
+    "hardware",
     "check_working_environment",
     "evaluate_reproducibility",
     "build_experiment_environment",

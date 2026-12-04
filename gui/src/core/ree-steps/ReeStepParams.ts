@@ -3,7 +3,6 @@ import type { StepKey } from "@core/generated/vocabulary";
 export const REE_STEP_KEYS = [
   "evaluate_reproducibility",
   "build_experiment_environment",
-  "observe_hardware",
   "generate_sbom",
   "activate_experiment_environment",
 ] as const satisfies readonly StepKey[];
@@ -15,7 +14,6 @@ export interface ReeStepParamsByKey {
     strict: boolean;
   };
   build_experiment_environment: Record<string, never>;
-  observe_hardware: Record<string, never>;
   generate_sbom: Record<string, never>;
   activate_experiment_environment: Record<string, never>;
 }

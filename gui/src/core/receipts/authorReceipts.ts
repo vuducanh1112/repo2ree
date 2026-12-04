@@ -26,7 +26,6 @@ export interface ReceiptView {
 const OPERATION_LABELS: Record<ReceiptOperation, string> = {
   acquire_source: "Source acquired",
   evaluate_reproducibility: "Reproducibility evaluated",
-  observe_hardware: "Hardware observed",
   check_working_environment: "Working environment checked",
   build_experiment_environment: "Experiment environment built",
   generate_sbom: "SBOM generated",

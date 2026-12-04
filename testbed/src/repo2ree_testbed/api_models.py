@@ -158,11 +158,6 @@ class ObservedHardware(_Response):
     limits: ObservedLimits
 
 
-class ObserveHardwareReceipt(_Response):
-    hbom_path: str
-    observation: ObservedHardware
-
-
 class WorkingEnvironment(_Response):
     container: bool
 
@@ -205,7 +200,18 @@ class NotCaptured(_Response):
     detail: str | None = None
 
 
+class ExecutedProgram(_Response):
+    program: str
+
+
+class ProcessesStarted(_Response):
+    started: int
+    programs: list[ExecutedProgram] = Field(default_factory=list)
+
+
 class RunCaptures(_Response):
+    hardware: NotCaptured | ObservedHardware
+    processes: NotCaptured | ProcessesStarted
     variables: NotCaptured | ObservedVariables
     workspace_writes: NotCaptured | WorkspaceWrites
 
@@ -222,7 +228,6 @@ class Receipts(_Response):
     build_experiment_environment: BuildExperimentEnvironmentReceipt | None = None
     generate_sbom: GenerateSbomReceipt | None = None
     cross_check_sbom: CrossCheckSbomReceipt | None = None
-    observe_hardware: ObserveHardwareReceipt | None = None
     experiments: dict[str, RunExperimentReceipt] = Field(default_factory=dict)
 
 

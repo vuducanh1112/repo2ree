@@ -35,7 +35,6 @@ function harness() {
   };
   const runsApi = {
     buildExperimentEnvironment: vi.fn().mockResolvedValue(wireRun()),
-    observeHardware: vi.fn().mockResolvedValue(wireRun()),
     generateSbom: vi.fn().mockResolvedValue(wireRun()),
     crossCheckSbom: vi.fn().mockResolvedValue(wireRun()),
     activateExperimentEnvironment: vi.fn().mockResolvedValue(wireRun()),
@@ -97,7 +96,6 @@ describe("createReeRunsClient", () => {
   it("maps every named execution operation", async () => {
     const { client, runsApi } = harness();
     await client.startReeRun("ree-1", "build_experiment_environment", { idempotencyKey: "b-1" });
-    await client.startReeRun("ree-1", "observe_hardware", { idempotencyKey: "h-1" });
     await client.startReeRun("ree-1", "generate_sbom");
     await client.startReeRun("ree-1", "cross_check_sbom");
     await client.startReeRun("ree-1", "activate_experiment_environment");
@@ -105,9 +103,6 @@ describe("createReeRunsClient", () => {
 
     expect(runsApi.buildExperimentEnvironment).toHaveBeenCalledWith("ree-1", {
       idempotency_key: "b-1",
-    });
-    expect(runsApi.observeHardware).toHaveBeenCalledWith("ree-1", {
-      idempotency_key: "h-1",
     });
     expect(runsApi.generateSbom).toHaveBeenCalled();
     expect(runsApi.crossCheckSbom).toHaveBeenCalled();

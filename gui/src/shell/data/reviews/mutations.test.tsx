@@ -69,6 +69,7 @@ describe("review mutations", () => {
       basis: "bundled",
       record_value_of: [],
       turn_off_capture: [],
+      turn_on_capture: [],
     });
     expect(reviewBuildExperimentEnvironment).toHaveBeenCalledWith("ree-1", "review-1", {
       basis: "auto",

@@ -17,12 +17,15 @@ def standing(api: Api, ree_id: str) -> dict[str, str]:
     steps = (
         "acquire_source",
         "evaluate_reproducibility",
-        "observe_hardware",
         "build_experiment_environment",
         "activate_experiment_environment",
     )
     found = {step: str(audit[step]["evidence"]) for step in steps}
-    return found | {f"run_experiment:{item['name']}": str(item["run"]["evidence"]) for item in audit["experiments"]}
+    runs = {f"run_experiment:{item['name']}": str(item["run"]["evidence"]) for item in audit["experiments"]}
+    verifications = {
+        f"verify_experiment:{item['name']}": str(item["verify"]["evidence"]) for item in audit["experiments"]
+    }
+    return found | runs | verifications
 
 
 def test_rewriting_or_deleting_a_script_makes_what_it_ran_stale(api: Api, new_ree: Callable[..., str]) -> None:
@@ -58,14 +61,9 @@ def test_removing_the_source_clears_the_evidence_made_from_it(api: Api, new_ree:
     api.request("POST", f"/api/v1/rees/{ree_id}/remove-source")
     removed = standing(api, ree_id)
     assert (removed["acquire_source"], removed["evaluate_reproducibility"]) == ("not_applicable", "not_applicable")
-    assert (
-        removed["build_experiment_environment"],
-        removed["activate_experiment_environment"],
-        removed["observe_hardware"],
-    ) == (
+    assert (removed["build_experiment_environment"], removed["activate_experiment_environment"]) == (
         "missing",
         "missing",
-        "current",
     )
     assert api.ree(ree_id)["subject"]["definition"]["source"] is None
 

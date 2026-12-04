@@ -46,6 +46,7 @@ DEFINITION_FIELDS = (
     "recorded_variables",
     "source",
     "turned_off_captures",
+    "turned_on_captures",
 )
 
 
@@ -335,7 +336,7 @@ EDGES = (
     Edge("ree.receipts", WITHIN, ("operations",), ("experiments", "verifications")),
     Edge("ree.audit", WITHIN, ("ree.receipts",)),
     Edge("ree.receipts", WITHIN, ("ree.audit",), ("verifications",)),
-    Edge("protocol.step_key", WITHIN, ("operations",), ("experiments", "metadata")),
+    Edge("protocol.step_key", WITHIN, ("operations",), ("experiments", "hardware", "metadata")),
     Edge("steps", DERIVED, ("protocol.step_key",)),
     Edge("ree.receipts", WITHIN, ("steps",), ("verifications",)),
     Edge("ree.review_step_key", WITHIN, ("operations",), ("experiments", "verifications")),
@@ -345,7 +346,7 @@ EDGES = (
     Edge("spec.receipts", WITHIN, ("ree.receipts",), ("run_experiment", "verify_experiment")),
     Edge("ree.receipts", WITHIN, ("spec.receipts",), ("experiments", "verifications")),
     Edge("behaviour.receipt_kinds", DERIVED, ("spec.receipts",)),
-    Edge("spec.groups", WITHIN, ("spec.receipts",), ("bundle", "catalog", "launch")),
+    Edge("spec.groups", WITHIN, ("spec.receipts",), ("bundle", "catalog", "hardware", "launch")),
     Edge("ree.definition", WITHIN, ("operations",), DEFINITION_FIELDS),
     Edge("protocol.target_kind", WITHIN, ("operations",), ("experiment_run", "experiment_verify", "launch")),
     Edge("script.kinds", DERIVED, ("protocol.target_kind",)),

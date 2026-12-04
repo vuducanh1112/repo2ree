@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from pathlib import PurePosixPath
+
 from repo2ree_core.analysis.sbom.cyclonedx import ObservedPackage
 from repo2ree_core.analysis.sbom.equivalence import (
     PackageDelta,
     closure_verdict,
     compare_sbom_closures,
 )
+from repo2ree_ree.capture import RunCaptures
+from repo2ree_ree.hardware import HardwareComparison, HardwareObservation, compared_hardware
 from repo2ree_ree.primitives import GitRevision
 from repo2ree_ree.review import (
     ComparisonVerdict,
@@ -18,6 +22,18 @@ from repo2ree_ree.review import (
     PackageDeltaRecord,
     SourceComparison,
     VerificationVerdict,
+)
+from repo2ree_ree.tracing import (
+    FileAccess,
+    FilesDifference,
+    NetworkAccess,
+    NetworkCall,
+    NetworkDifference,
+    NetworkEndpoint,
+    NetworkFamily,
+    ProcessesStarted,
+    ProgramsDifference,
+    TracedComparison,
 )
 from repo2ree_ree.variables import ObservedVariables, VariableComparison, compared
 
@@ -166,6 +182,8 @@ def compare_verification(
     verified_output_digest: str | None,
     exit_code: int | None,
     variables: VariableComparison | None = None,
+    hardware: HardwareComparison | None = None,
+    traced: TracedComparison | None = None,
 ) -> ExperimentVerification:
     verdict: VerificationVerdict
     if (
@@ -187,6 +205,8 @@ def compare_verification(
         verified_output_digest=verified_output_digest,
         exit_code=exit_code,
         variables=variables,
+        hardware=hardware,
+        traced=traced,
     )
 
 
@@ -219,3 +239,73 @@ def compared_variables(
     if author is None or reviewer is None:
         return None
     return compared(author, reviewer)
+
+
+def compared_hardware_of(author: RunCaptures | None, reviewer: RunCaptures | None) -> HardwareComparison | None:
+    theirs = author.hardware if author is not None else None
+    ours = reviewer.hardware if reviewer is not None else None
+    if not isinstance(theirs, HardwareObservation) or not isinstance(ours, HardwareObservation):
+        return None
+    return compared_hardware(theirs, ours)
+
+
+SHOWN_TRACED = 100
+
+
+def compared_traces_of(author: RunCaptures | None, reviewer: RunCaptures | None) -> TracedComparison | None:
+    if author is None or reviewer is None:
+        return None
+    comparison = TracedComparison(
+        programs=_programs(author.processes, reviewer.processes),
+        network=_network(author.network, reviewer.network),
+        files_changed=_files(author.file_access, reviewer.file_access),
+    )
+    recorded = (comparison.programs, comparison.network, comparison.files_changed)
+    return comparison if recorded != (None, None, None) else None
+
+
+def _programs(theirs: object, ours: object) -> ProgramsDifference | None:
+    if not isinstance(theirs, ProcessesStarted) or not isinstance(ours, ProcessesStarted):
+        return None
+    author, reviewer = _program_names(theirs), _program_names(ours)
+    return ProgramsDifference(only_author=_first(author - reviewer), only_reviewer=_first(reviewer - author))
+
+
+def _program_names(processes: ProcessesStarted) -> set[str]:
+    return {PurePosixPath(program.program).name or program.program for program in processes.programs}
+
+
+def _network(theirs: object, ours: object) -> NetworkDifference | None:
+    if not isinstance(theirs, NetworkAccess) or not isinstance(ours, NetworkAccess):
+        return None
+    author, reviewer = _endpoints(theirs), _endpoints(ours)
+    return NetworkDifference(
+        only_author=tuple(_endpoint(*key) for key in sorted(author - reviewer)[:SHOWN_TRACED]),
+        only_reviewer=tuple(_endpoint(*key) for key in sorted(reviewer - author)[:SHOWN_TRACED]),
+    )
+
+
+_Endpoint = tuple[str, int, NetworkCall, NetworkFamily]
+
+
+def _endpoints(network: NetworkAccess) -> set[_Endpoint]:
+    return {(use.address, use.port if use.port is not None else -1, use.call, use.family) for use in network.uses}
+
+
+def _endpoint(address: str, port: int, call: NetworkCall, family: NetworkFamily) -> NetworkEndpoint:
+    return NetworkEndpoint(call=call, family=family, address=address, port=port if port >= 0 else None)
+
+
+def _files(theirs: object, ours: object) -> FilesDifference | None:
+    if not isinstance(theirs, FileAccess) or not isinstance(ours, FileAccess):
+        return None
+    author, reviewer = _changed(theirs), _changed(ours)
+    return FilesDifference(only_author=_first(author - reviewer), only_reviewer=_first(reviewer - author))
+
+
+def _changed(files: FileAccess) -> set[str]:
+    return {access.file for access in files.accesses if access.access != "read"}
+
+
+def _first(names: set[str]) -> tuple[str, ...]:
+    return tuple(sorted(names)[:SHOWN_TRACED])

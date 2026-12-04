@@ -9,6 +9,8 @@ from repo2ree_core.digests import digest_file_if_exists, digest_tree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.evidence.review.comparison import (
     compare_build_experiment_environments,
+    compared_hardware_of,
+    compared_traces_of,
     compared_variables,
     missing_sbom,
 )
@@ -25,6 +27,8 @@ from repo2ree_core.operations.steps.review import (
     review_capture,
     review_launch,
     stage_author_overlay,
+    tell_hardware,
+    tell_traced,
     tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -202,13 +206,13 @@ def handle_review_build_experiment_environment(
     if comparison is None:
         return stop("canceled", "certification canceled")
     author_build = ree.subject.receipts.build_experiment_environment
+    theirs = author_build.captured if author_build is not None else None
     if basis == "independent":
         comparison = comparison.model_copy(
             update={
-                "variables": compared_variables(
-                    observed_variables(author_build.captured if author_build is not None else None),
-                    observed_variables(captured),
-                )
+                "variables": compared_variables(observed_variables(theirs), observed_variables(captured)),
+                "hardware": compared_hardware_of(theirs, captured),
+                "traced": compared_traces_of(theirs, captured),
             }
         )
 
@@ -230,6 +234,8 @@ def handle_review_build_experiment_environment(
     _log_verdict(comparison, log=log)
     if basis == "independent":
         tell_variables(comparison.variables, log=log)
+        tell_hardware(comparison.hardware, log=log)
+        tell_traced(comparison.traced, log=log)
     step.settle(
         started.model_copy(
             update={

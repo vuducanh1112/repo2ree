@@ -13,7 +13,6 @@ from repo2ree_testbed.showcases import PYTHON_DOCKER
 
 F = PYTHON_DOCKER
 SBOM = "artifacts/sbom.json"
-HBOM = "artifacts/hbom.json"
 CPU_MODEL = "Intel Core i9-14900K"
 CPU = Cpu(vendor="Intel", cores_per_cpu=24)
 
@@ -45,11 +44,6 @@ def authored(client: Client, new_ree: NewRee) -> str:
     hardware = client.ree(ree_id).subject.definition.hbom
     assert hardware is not None
     assert hardware.cpus[CPU_MODEL] == CPU
-    assert client.observe_hardware(ree_id, watch=F.watch).status == "succeeded"
-    observed = client.ree(ree_id).subject.receipts.observe_hardware
-    assert observed is not None
-    assert observed.hbom_path == HBOM
-    assert observed.observation.limits.usable_cpus >= 1
 
     assert client.generate_sbom(ree_id, watch=F.watch).status == "succeeded"
     sbom = client.ree(ree_id).subject.receipts.generate_sbom
@@ -93,7 +87,6 @@ def test_provision_through_seal_offline_reproduction_and_release(client: Client,
     entries = zipfile.ZipFile(archive).namelist()
     assert f"ree/results/{F.experiment}/{RESULT}" in entries
     assert f"ree/{SBOM}" in entries
-    assert f"ree/{HBOM}" in entries
 
     output = reproduce_offline(archive)
     assert "Reusing sealed experiment environment" in output
@@ -114,7 +107,6 @@ def test_the_example_ree_is_sealed_without_its_experiment_environment(client: Cl
     entries = zipfile.ZipFile(client.archive(ree_id, "sealed")).namelist()
     assert f"ree/results/{F.experiment}/{RESULT}" in entries
     assert f"ree/{SBOM}" in entries
-    assert f"ree/{HBOM}" in entries
     assert f"ree/artifacts/{PurePosixPath(F.experiment_environment_path).name}" not in entries
 
     client.release(ree_id)

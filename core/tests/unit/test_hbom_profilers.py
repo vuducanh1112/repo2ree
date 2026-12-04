@@ -1,21 +1,18 @@
 from __future__ import annotations
 
-import json
 import os
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
-from repo2ree_core.analysis.hbom.cpu_profiler import profile_cpu
-from repo2ree_core.analysis.hbom.cyclonedx import hbom_document
-from repo2ree_core.analysis.hbom.generate_hbom import observe_hardware
-from repo2ree_core.analysis.hbom.gpu_profiler import profile_gpus
-from repo2ree_core.analysis.hbom.host_profiler import profile_host
-from repo2ree_core.analysis.hbom.limits_profiler import profile_limits
-from repo2ree_core.analysis.hbom.memory_profiler import parse_dmidecode_memory, profile_memory
-from repo2ree_core.analysis.hbom.network_profiler import profile_network
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, read_optional_int, read_optional_text, run_command
-from repo2ree_core.analysis.hbom.storage_profiler import profile_disks, profile_filesystem
+from repo2ree_core.hardware.cpu_profiler import profile_cpu
+from repo2ree_core.hardware.gpu_profiler import profile_gpus
+from repo2ree_core.hardware.host_profiler import profile_host
+from repo2ree_core.hardware.limits_profiler import profile_limits
+from repo2ree_core.hardware.memory_profiler import parse_dmidecode_memory, profile_memory
+from repo2ree_core.hardware.network_profiler import profile_network
+from repo2ree_core.hardware.observe import observe_hardware
+from repo2ree_core.hardware.profiler_utils import Machine, read_optional_int, read_optional_text, run_command
+from repo2ree_core.hardware.storage_profiler import profile_disks, profile_filesystem
 from repo2ree_protocol.tools import ToolRun
 from repo2ree_ree.hardware import HardwareObservation, ObservedCache, ProbeName
 
@@ -474,36 +471,3 @@ class TestObservation:
 
         assert HardwareObservation.model_validate_json(observation.model_dump_json()) == observation
         assert observation.limits.usable_cpus >= 1
-
-
-class TestCycloneDx:
-    _AT = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
-
-    def _observation(self, tmp_path: Path) -> HardwareObservation:
-        machine = _machine(tmp_path, {("dmidecode", "--type", "17"): (0, _DMIDECODE, "")})
-        _write(machine.proc / "cpuinfo", _X86_CPUINFO)
-        _write(machine.proc / "meminfo", "MemTotal: 1024 kB\n")
-        return observe_hardware(tmp_path, machine)
-
-    def test_the_document_is_the_observation_as_device_components(self, tmp_path: Path) -> None:
-        document = json.loads(hbom_document(self._observation(tmp_path), observed_at=self._AT))
-
-        assert (document["bomFormat"], document["specVersion"]) == ("CycloneDX", "1.6")
-        assert document["metadata"]["timestamp"] == "2026-01-02T03:04:05Z"
-        assert document["metadata"]["component"]["bom-ref"] == "host"
-        refs = [component["bom-ref"] for component in document["components"]]
-        assert refs == ["cpu", "memory", "memory:0", "memory:1"]
-        assert all(component["type"] == "device" for component in document["components"])
-        cpu = document["components"][0]
-        assert cpu["manufacturer"] == {"name": "GenuineIntel"}
-        properties = {entry["name"]: entry["value"] for entry in cpu["properties"]}
-        assert properties["cdx:device:quantity"] == "1"
-        assert properties["repo2ree:hbom:cpu:flags"] == "avx2 avx512f fpu hypervisor sse2"
-        assert "repo2ree:hbom:cpu:numa_nodes" not in properties
-        host = {entry["name"]: entry["value"] for entry in document["metadata"]["component"]["properties"]}
-        assert host["repo2ree:hbom:probe:gpus"].startswith("unavailable: ")
-
-    def test_the_same_observation_yields_the_same_bytes(self, tmp_path: Path) -> None:
-        observation = self._observation(tmp_path)
-
-        assert hbom_document(observation, observed_at=self._AT) == hbom_document(observation, observed_at=self._AT)

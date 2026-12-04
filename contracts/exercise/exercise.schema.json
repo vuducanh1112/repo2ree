@@ -670,27 +670,6 @@
       "title": "LoadReeBundle",
       "type": "object"
     },
-    "ObserveHardware": {
-      "additionalProperties": false,
-      "properties": {
-        "ree": {
-          "pattern": "^[a-z][a-z0-9-]{0,31}$",
-          "title": "Ree",
-          "type": "string"
-        },
-        "operation": {
-          "const": "observe_hardware",
-          "default": "observe_hardware",
-          "title": "Operation",
-          "type": "string"
-        }
-      },
-      "required": [
-        "ree"
-      ],
-      "title": "ObserveHardware",
-      "type": "object"
-    },
     "PatchReeDefinition": {
       "additionalProperties": false,
       "properties": {
@@ -1267,7 +1246,6 @@
           "initialize_ree": "#/$defs/InitializeRee",
           "lint_scripts": "#/$defs/LintScripts",
           "load_ree_bundle": "#/$defs/LoadReeBundle",
-          "observe_hardware": "#/$defs/ObserveHardware",
           "patch_ree_definition": "#/$defs/PatchReeDefinition",
           "remove_source": "#/$defs/RemoveSource",
           "review_acquire_source": "#/$defs/ReviewAcquireSource",
@@ -1312,9 +1290,6 @@
         },
         {
           "$ref": "#/$defs/EvaluateReproducibility"
-        },
-        {
-          "$ref": "#/$defs/ObserveHardware"
         },
         {
           "$ref": "#/$defs/CheckWorkingEnvironment"

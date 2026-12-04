@@ -9,7 +9,7 @@ from repo2ree_core.domain.ree.audit import _evidence_standing, _Subject, audit
 from repo2ree_core.domain.ree.transitions import commit_receipt, replace_definition
 from repo2ree_protocol.audit import _STEP_FIELDS, ReeAudit
 from repo2ree_ree.digest import digest_bytes
-from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, ObservedHost, ObservedLimits
+from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.hbom import HBOM
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
@@ -22,7 +22,6 @@ from repo2ree_ree.model import (
     SourceDefinition,
 )
 from repo2ree_ree.primitives import (
-    ArtifactPath,
     Digest,
     ExperimentEnvironmentPath,
     OverlayPath,
@@ -36,7 +35,6 @@ from repo2ree_ree.receipt import (
     CrossCheckSbomReceipt,
     EvaluateReproducibilityReceipt,
     GenerateSbomReceipt,
-    ObserveHardwareReceipt,
     RunExperimentReceipt,
 )
 from repo2ree_ree.reserved_paths import (
@@ -338,81 +336,17 @@ def test_evidence_standing_is_the_table_it_documents(
     assert _evidence_standing(applicable=applicable, has_receipt=has_receipt, complaints=complaints) == expected
 
 
-def test_an_observed_hardware_receipt_stands_without_a_declaration() -> None:
-    observed = commit_receipt(
-        _built_ree(),
-        ObserveHardwareReceipt(
-            run_id=RunId("hbom-1"),
-            started_at=_NOW,
-            finished_at=_NOW,
-            duration_ms=0,
-            recorded_at=_NOW,
-            observation=HardwareObservation(
-                host=ObservedHost(hostname="node-1", kernel="6.1.0", architecture="x86_64"),
-                limits=ObservedLimits(usable_cpus=1),
-                probes=(),
-            ),
-            hbom_path=ArtifactPath("artifacts/hbom.json"),
-            hbom_digest=Digest("sha256:" + "0" * 64),
-        ),
+def test_hardware_declarations_leave_every_receipt_as_current_as_it_was() -> None:
+    built = _built_ree()
+    before = audit(built)
+    needs = HardwareRequirements(cpus=8, memory_bytes=1 << 30)
+    declared = replace_definition(built, built.subject.definition.model_copy(update={"hardware_requirements": needs}))
+    described = replace_definition(
+        declared, declared.subject.definition.model_copy(update={"hbom": HBOM.model_validate({"cpus": {"Xeon": {}}})})
     )
 
-    result = audit(observed)
-
-    assert observed.subject.definition.hbom is None
-    assert result.observe_hardware.evidence == "current"
-    assert result.stale_steps() == ()
-
-
-def test_new_hardware_requirements_leave_the_check_against_the_old_ones_stale() -> None:
-    needs = HardwareRequirements(cpus=4)
-    declared = replace_definition(
-        _built_ree(), _built_ree().subject.definition.model_copy(update={"hardware_requirements": needs})
-    )
-    assert audit(declared).observe_hardware.evidence == "missing"
-    observed = commit_receipt(
-        declared,
-        ObserveHardwareReceipt(
-            run_id=RunId("hbom-1"),
-            started_at=_NOW,
-            finished_at=_NOW,
-            duration_ms=0,
-            recorded_at=_NOW,
-            observation=HardwareObservation(
-                host=ObservedHost(hostname="node-1", kernel="6.1.0", architecture="x86_64"),
-                limits=ObservedLimits(usable_cpus=1),
-                probes=(),
-            ),
-            hbom_path=ArtifactPath("artifacts/hbom.json"),
-            hbom_digest=Digest("sha256:" + "0" * 64),
-            hardware_requirements=needs,
-        ),
-    )
-    assert audit(observed).observe_hardware.evidence == "current"
-
-    raised = replace_definition(
-        observed,
-        observed.subject.definition.model_copy(update={"hardware_requirements": HardwareRequirements(cpus=8)}),
-    )
-    assert audit(raised).observe_hardware.evidence == "stale"
-    assert audit(raised).observe_hardware.reasons == (
-        "the hardware requirements changed since the hardware was checked against them",
-    )
-
-
-def test_hardware_is_not_applicable_when_neither_declared_nor_observed() -> None:
-    assert audit(_built_ree()).observe_hardware.evidence == "not_applicable"
-
-
-def test_only_declared_requirements_ask_for_an_observation() -> None:
-    def declaring(**fields: object) -> Ree:
-        return replace_definition(_built_ree(), _built_ree().subject.definition.model_copy(update=fields))
-
-    cpu = HBOM.model_validate({"cpus": {"Xeon": {"quantity": 2}}})
-    assert audit(declaring(hbom=cpu)).observe_hardware.evidence == "not_applicable"
-    assert audit(declaring(hardware_requirements=HardwareRequirements())).observe_hardware.evidence == "not_applicable"
-    needs = HardwareRequirements(cpus=2)
-    assert audit(declaring(hardware_requirements=needs)).observe_hardware.evidence == "missing"
+    assert audit(declared) == before
+    assert audit(described) == before
 
 
 def _sealed_with(*paths: str) -> Ree:

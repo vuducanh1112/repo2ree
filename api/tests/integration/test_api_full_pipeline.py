@@ -104,10 +104,6 @@ def test_full_authoring_pipeline(client: TestClient, ree: dict[str, Any], filmst
 
     filmstrip.frame(ree_id, "evaluate")
 
-    _stage(client, ree_id, "observe-hardware", {}, what="hbom")
-
-    filmstrip.frame(ree_id, "hbom")
-
     _put_file(client, ree_id, BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT_BODY)
     definition = _patch_definition(
         client, ree_id, {"experiment_environment": {"artifact_path": EXPERIMENT_ENVIRONMENT_ARTIFACT}}
@@ -208,7 +204,6 @@ def test_full_authoring_pipeline(client: TestClient, ree: dict[str, Any], filmst
     receipts = sealed["subject"]["receipts"]
     assert receipts["acquire_source"] is not None
     assert receipts["evaluate_reproducibility"] is not None
-    assert receipts["observe_hardware"] is not None
     assert receipts["build_experiment_environment"] is not None
     assert receipts["generate_sbom"] is not None
     assert receipts["cross_check_sbom"] is not None

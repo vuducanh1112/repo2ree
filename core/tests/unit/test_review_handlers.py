@@ -10,6 +10,7 @@ from ree_definitions import LAUNCH, ree_definition, with_fixed_scripts
 
 from repo2ree_authoring.templates import reserved_script_template
 from repo2ree_core.digests import digest_output_paths, digest_tree
+from repo2ree_core.domain.ree.transitions import commit_receipt, replace_definition
 from repo2ree_core.evidence.review.records import new_review_record, step_state, with_step
 from repo2ree_core.evidence.review.store import load_reviews, read_review_record, write_review_record
 from repo2ree_core.operations.handlers.review import (
@@ -20,6 +21,7 @@ from repo2ree_core.operations.handlers.review import (
     verify_experiment,
 )
 from repo2ree_core.operations.steps.review import (
+    on_and_off,
     review_capture,
     tell_recorded_variables,
     tell_turned_off,
@@ -38,7 +40,9 @@ from repo2ree_protocol.command import (
     ReviewRunExperimentArgs,
     ReviewVerifyExperimentArgs,
 )
+from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.digest import Digest, digest_bytes
+from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, ObservedHost, ObservedLimits
 from repo2ree_ree.instant import parse_utc_instant
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
@@ -72,6 +76,7 @@ from repo2ree_ree.reserved_paths import (
 )
 from repo2ree_ree.review import (
     EvidenceBasis,
+    ExperimentComparison,
     ExperimentEnvironmentComparison,
     ReviewAcquireSourceReceipt,
     ReviewBuildExperimentEnvironmentReceipt,
@@ -932,9 +937,74 @@ def test_a_reviewer_turns_off_captures_for_the_review_alone() -> None:
     assert told == [("info", "this review does not capture workspace writes: its receipts say they were turned off")]
 
 
+def test_a_reviewer_cannot_turn_a_capture_both_on_and_off_and_takes_what_they_turned_on() -> None:
+    record = new_review_record(_REVIEW_ID, subject=_SUBJECT, at=_NOW, turned_on_captures=("file_access",))
+
+    assert (
+        on_and_off(("file_access",), ("file_access", "network")) == "a capture is turned both on and off: file_access"
+    )
+    assert on_and_off(("file_access",), ("network",)) is None
+    assert review_capture(record, _author_ree(_DIRECT, None)).captures("file_access")
+    assert not review_capture(
+        new_review_record(_REVIEW_ID, subject=_SUBJECT, at=_NOW), _author_ree(_DIRECT, None)
+    ).captures("file_access")
+
+
 def test_a_reviewer_cannot_record_a_value_while_turning_off_variables() -> None:
     asked = (VariableName("PYTHONHASHSEED"),)
 
     assert values_without_variables(asked, ("variables",)) is not None
     assert values_without_variables(asked, ("workspace_writes",)) is None
     assert values_without_variables((), ("variables",)) is None
+
+
+def test_a_reviewed_run_reports_how_its_machine_differs_from_the_authors_and_checks_what_the_ree_needs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    layout = _workbench(tmp_path, monkeypatch)
+    store = ReeDirectory(layout)
+    ree = store.read_ree()
+    authors = HardwareObservation(
+        host=ObservedHost(hostname="author-node", kernel="5.14.0", architecture="riscv64"),
+        limits=ObservedLimits(usable_cpus=4096),
+        probes=(),
+    )
+    off = NotCaptured(reason="turned_off")
+    receipt = ree.subject.receipts.experiments[_EXPERIMENT_NAME].model_copy(
+        update={
+            "captured": RunCaptures(
+                hardware=authors, processes=off, network=off, file_access=off, variables=off, workspace_writes=off
+            )
+        }
+    )
+    needs = HardwareRequirements(architectures=("riscv64",))
+    store.write_ree(
+        replace_definition(
+            commit_receipt(ree, receipt), ree.subject.definition.model_copy(update={"hardware_requirements": needs})
+        )
+    )
+    assert _activate(layout).outputs["outcome"]["verdict"] == "passed"
+    logged: list[tuple[str, str]] = []
+
+    result = run_experiment.handle_review_run_experiment(
+        ReviewRunExperimentArgs(review_id=_REVIEW_ID, experiment_name=_EXPERIMENT_NAME),
+        run_id="review-experiment",
+        log=lambda _stream, level, message: logged.append((level, message)),
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+
+    comparison = ExperimentComparison.model_validate(result.outputs["comparison"])
+    assert comparison.hardware is not None
+    assert comparison.hardware.author_host == "author-node"
+    differing = {difference.aspect: difference for difference in comparison.hardware.differences}
+    assert differing["architecture"].author == "riscv64"
+    assert differing["usable_cpus"].author == 4096
+    assert comparison.verdict == "unverified", "a different machine is reported, not judged"
+    assert comparison.requirements_verdict == "unmet"
+    assert [check.requirement for check in comparison.requirement_checks] == ["architecture"]
+    assert any(message.startswith("hardware: ") and "architecture riscv64 →" in message for _, message in logged)
+    assert ("warn", "the reviewer's machine, architecture: unmet") in [
+        (level, message.split(" (")[0]) for level, message in logged
+    ]

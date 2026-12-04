@@ -35,7 +35,6 @@ pairs = [
     { digest = "receipts.acquire_source.history_digest", path = "source-history.bundle" },
     { digest = "receipts.evaluate_reproducibility.report_digest", path = "artifacts/reproducibility-report.json" },
     { digest = "receipts.generate_sbom.sbom_digest", path = "artifacts/sbom.json" },
-    { digest = "receipts.observe_hardware.hbom_digest", path = "artifacts/hbom.json" },
     { digest = "receipts.build_experiment_environment.produced_artifact_digest", file = "receipts.build_experiment_environment.artifact_path", root = "artifacts/" },
 ]
 

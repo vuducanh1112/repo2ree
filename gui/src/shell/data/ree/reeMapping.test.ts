@@ -30,7 +30,6 @@ function baseRee(overrides: Partial<ReeDocument> = {}): ReeDocument {
     audit: {
       acquire_source: { evidence: "missing", payload: "not_applicable", reasons: [] },
       evaluate_reproducibility: { evidence: "missing", payload: "not_applicable", reasons: [] },
-      observe_hardware: { evidence: "missing", payload: "not_applicable", reasons: [] },
       check_working_environment: {
         evidence: "not_applicable",
         payload: "not_applicable",

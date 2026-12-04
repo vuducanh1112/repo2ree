@@ -13,7 +13,9 @@ from repo2ree_core.evidence.review.store import read_review_record, write_review
 from repo2ree_core.execution.capture import CapturePolicy
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
+from repo2ree_core.execution.hardware import described_comparison
 from repo2ree_core.execution.launch import Launch, declared_launch
+from repo2ree_core.execution.tracing import described_traced
 from repo2ree_core.execution.variables import described
 from repo2ree_core.operations.steps.source_repository import lay_review_repository
 from repo2ree_core.persistence.directory import UNREADABLE_DOCUMENT, ReeDirectory
@@ -25,8 +27,9 @@ from repo2ree_core.time_utils import OperationTimer, OperationTiming, format_dur
 from repo2ree_core.workspace.attempt import environment_in_workspace, fresh, overlay_onto
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.capture import Capture
+from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.digest import Digest
+from repo2ree_ree.hardware import HardwareComparison
 from repo2ree_ree.model import Ree, ReeDefinition
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import (
@@ -42,6 +45,7 @@ from repo2ree_ree.review import (
     VerificationVerdict,
 )
 from repo2ree_ree.signature import review_signature_path
+from repo2ree_ree.tracing import TracedComparison
 from repo2ree_ree.variables import VariableComparison
 from repo2ree_telemetry.spans import ReviewStepAttrs
 
@@ -449,11 +453,21 @@ def tell_variables(comparison: VariableComparison | None, *, log: LogSink) -> No
     log("system", "info", f"variables: {described(comparison)}")
 
 
+def tell_hardware(comparison: HardwareComparison | None, *, log: LogSink) -> None:
+    log("system", "info", f"hardware: {described_comparison(comparison)}")
+
+
+def tell_traced(comparison: TracedComparison | None, *, log: LogSink) -> None:
+    for line in described_traced(comparison):
+        log("system", "info", line)
+
+
 def review_capture(record: ReviewRecord, ree: Ree) -> CapturePolicy:
     declared = set(ree.subject.definition.recorded_variables or ())
     return CapturePolicy(
         recorded_variables=tuple(name for name in record.recorded_variables if name in declared),
         turned_off=frozenset(record.turned_off_captures),
+        turned_on=frozenset(record.turned_on_captures),
     )
 
 
@@ -467,6 +481,17 @@ def tell_turned_off(turned_off: tuple[Capture, ...], *, log: LogSink) -> None:
     if turned_off:
         named = ", ".join(capture.replace("_", " ") for capture in turned_off)
         log("system", "info", f"this review does not capture {named}: its receipts say they were turned off")
+
+
+def tell_turned_on(turned_on: tuple[OptInCapture, ...], *, log: LogSink) -> None:
+    if turned_on:
+        named = ", ".join(capture.replace("_", " ") for capture in turned_on)
+        log("system", "info", f"this review also captures {named}, which runs do not capture by default")
+
+
+def on_and_off(turned_on: tuple[OptInCapture, ...], turned_off: tuple[Capture, ...]) -> str | None:
+    both = sorted(set(turned_on) & set(turned_off))
+    return f"a capture is turned both on and off: {', '.join(both)}" if both else None
 
 
 def undeclared_values(ree: Ree, asked: tuple[VariableName, ...]) -> str | None:

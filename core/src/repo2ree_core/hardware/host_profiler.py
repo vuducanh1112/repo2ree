@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, present, read_optional_text
+from repo2ree_core.hardware.profiler_utils import Machine, present, read_optional_text
 from repo2ree_ree.hardware import ContainerMarker, ObservedHost, Probe
 
 _X86 = frozenset({"x86_64", "amd64", "i386", "i686"})

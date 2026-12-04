@@ -87,7 +87,6 @@ class BasisPair(SpecModel):
 
 class ReceiptMachine(SpecModel):
     about: tuple[FieldPath, ...] = ()
-    applies_without_declaration: bool = False
     at: DocumentPath | None = None
     basis: tuple[BasisPair, ...] | None = None
     rests_on: tuple[FieldPath, ...] = ()
@@ -349,9 +348,9 @@ class AggregateSpec(SpecModel):
         moves[("not_applicable", "missing")] |= sets_about
         moves[("missing", "not_applicable")] |= clears_about
         moves[("missing", "current")].add(name)
-        if receipt.applies_without_declaration or name in sets_about:
+        if name in sets_about:
             moves[("not_applicable", "current")].add(name)
-        orphaning = set() if receipt.applies_without_declaration or receipt.keyed else clears_about
+        orphaning = set() if receipt.keyed else clears_about
         moves[("current", "stale")] |= (basis_moves | orphaning) - {name}
         reviving = sets_about if orphaning else set()
         moves[("stale", "current")] |= {name} | basis_moves | orphaning | reviving

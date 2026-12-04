@@ -7,6 +7,8 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.evidence.review.comparison import (
     compare_experiment_results,
     compare_verification,
+    compared_hardware_of,
+    compared_traces_of,
     compared_variables,
     settled,
 )
@@ -27,6 +29,8 @@ from repo2ree_core.operations.steps.review import (
     require_review_record,
     review_capture,
     review_launch,
+    tell_hardware,
+    tell_traced,
     tell_variables,
 )
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
@@ -117,6 +121,7 @@ def handle_review_verify_experiment(
         return step.stop("failed", "the verify script disappeared after it ran")
 
     author = ree.subject.receipts.verifications.get(experiment.name)
+    theirs = author.captured if author is not None else None
     verification = compare_verification(
         outputs_basis=args.outputs,
         verify_script_path=script,
@@ -125,9 +130,9 @@ def handle_review_verify_experiment(
         expected_output_digest=author.verified_output_digest if author is not None else None,
         verified_output_digest=verified,
         exit_code=outcome.exit_code,
-        variables=compared_variables(
-            observed_variables(author.captured) if author is not None else None, observed_variables(outcome.captured)
-        ),
+        variables=compared_variables(observed_variables(theirs), observed_variables(outcome.captured)),
+        hardware=compared_hardware_of(theirs, outcome.captured),
+        traced=compared_traces_of(theirs, outcome.captured),
     )
     comparison = _compared(ree, step.record, earlier, experiment.name, verification)
 
@@ -147,6 +152,8 @@ def handle_review_verify_experiment(
     write_review_verification_evidence(review_layout, receipt, comparison)
     _log_verification(verification, comparison, log=log)
     tell_variables(verification.variables, log=log)
+    tell_hardware(verification.hardware, log=log)
+    tell_traced(verification.traced, log=log)
     step.settle(with_verification(step.record, receipt, comparison), timing, verdict=verification.verdict)
     result = ReviewVerifyExperimentOutputs(
         review_id=args.review_id, experiment_name=experiment.name, receipt=receipt, comparison=comparison

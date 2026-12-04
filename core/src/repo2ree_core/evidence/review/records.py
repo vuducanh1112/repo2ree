@@ -7,7 +7,7 @@ from typing import TypedDict, get_args
 
 from repo2ree_core.time_utils import OperationTiming
 from repo2ree_protocol.command import ReviewBasis
-from repo2ree_ree.capture import Capture
+from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.model import Ree
 from repo2ree_ree.primitives import RunId, UtcInstant, VariableName
 from repo2ree_ree.review import (
@@ -60,6 +60,7 @@ def new_review_record(
     launch: ReviewLaunch | None = None,
     recorded_variables: tuple[VariableName, ...] = (),
     turned_off_captures: tuple[Capture, ...] = (),
+    turned_on_captures: tuple[OptInCapture, ...] = (),
 ) -> ReviewRecord:
     return ReviewRecord(
         review_id=review_id,
@@ -71,6 +72,7 @@ def new_review_record(
         launch=launch or ReviewLaunch(),
         recorded_variables=recorded_variables,
         turned_off_captures=turned_off_captures,
+        turned_on_captures=turned_on_captures,
     )
 
 

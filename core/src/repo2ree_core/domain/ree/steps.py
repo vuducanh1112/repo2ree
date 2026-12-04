@@ -14,7 +14,6 @@ from repo2ree_protocol.command import (
     CrossCheckSbomCommand,
     EvaluateReproducibilityCommand,
     GenerateSbomCommand,
-    ObserveHardwareCommand,
     PatchReeDefinitionCommand,
     RunExperimentCommand,
     SealReeCommand,
@@ -23,6 +22,7 @@ from repo2ree_protocol.command import (
     WriteScriptCommand,
 )
 from repo2ree_protocol.verbs import VERBS
+from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.model import Ree
 
 
@@ -33,11 +33,7 @@ def _commands(*commands: type[BaseModel]) -> list[str]:
 REE_STEPS: tuple[ReeStep, ...] = (
     ReeStep(key="acquire_source", order=1, commands=_commands(AcquireSourceCommand)),
     ReeStep(key="metadata", order=2, commands=_commands(PatchReeDefinitionCommand)),
-    ReeStep(
-        key="observe_hardware",
-        order=3,
-        commands=_commands(ObserveHardwareCommand, PatchReeDefinitionCommand),
-    ),
+    ReeStep(key="hardware", order=3, commands=_commands(PatchReeDefinitionCommand)),
     ReeStep(
         key="check_working_environment",
         order=4,
@@ -98,13 +94,24 @@ def _metadata_given(ree: Ree, _audit: ReeAudit) -> bool:
     return all(value.strip() for value in (definition.name, definition.catalog.version, definition.catalog.description))
 
 
-def _hardware_described(ree: Ree, audit: ReeAudit) -> bool:
-    if audit.observe_hardware.evidence == "current":
-        return True
-    hardware = ree.subject.definition.hbom
-    return hardware is not None and any(
+def _hardware_known(ree: Ree, _audit: ReeAudit) -> bool:
+    definition, receipts = ree.subject.definition, ree.subject.receipts
+    hardware, requirements = definition.hbom, definition.hardware_requirements
+    described = hardware is not None and any(
         (hardware.cpus, hardware.gpus, hardware.memory, hardware.storage, hardware.network)
     )
+    needed = requirements is not None and _declares_something(requirements.model_dump(mode="json"))
+    recorded = any(
+        receipt.captured is not None and isinstance(receipt.captured.hardware, HardwareObservation)
+        for receipt in receipts.experiments.values()
+    )
+    return described or needed or recorded
+
+
+def _declares_something(value: object) -> bool:
+    if isinstance(value, dict):
+        return any(_declares_something(inner) for inner in value.values())
+    return value not in (None, "", [])
 
 
 def _experiments_ran(ree: Ree, audit: ReeAudit) -> bool:
@@ -117,7 +124,7 @@ def _experiments_ran(ree: Ree, audit: ReeAudit) -> bool:
 _COMPLETE: dict[ReeStepKey, Callable[[Ree, ReeAudit], bool]] = {
     "acquire_source": _current(lambda audit: audit.acquire_source),
     "metadata": _metadata_given,
-    "observe_hardware": _hardware_described,
+    "hardware": _hardware_known,
     "check_working_environment": _current(lambda audit: audit.check_working_environment),
     "evaluate_reproducibility": _current(lambda audit: audit.evaluate_reproducibility),
     "build_experiment_environment": _current(lambda audit: audit.build_experiment_environment),

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, present, read_optional_int, read_optional_text
+from repo2ree_core.hardware.profiler_utils import Machine, present, read_optional_int, read_optional_text
 from repo2ree_ree.hardware import CacheKind, ObservedCache, ObservedCpu, Probe
 
 _CPU_DIR = re.compile(r"^cpu\d+$")

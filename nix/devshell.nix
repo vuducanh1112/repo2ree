@@ -75,6 +75,9 @@ devPkgs.mkShell {
     # static analyser for shell scripts
     shellcheck
 
+    # The tracing captures run under strace; the same static build ./tools.nix ships.
+    pkgs.pkgsStatic.strace
+
     # Runs the git hooks in .pre-commit-config.yaml; every hook there is a
     # local command, so this is a dispatcher, not a dependency of the code.
     # The hook nixpkgs' pre-commit installs runs it by its store path; .envrc

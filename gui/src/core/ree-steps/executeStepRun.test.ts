@@ -18,7 +18,6 @@ function buildHandlers(): StepCommandPlannerMap {
     build_experiment_environment: () => [
       { type: "toast", message: "Build complete", toastType: "success" },
     ],
-    observe_hardware: () => [{ type: "toast", message: "HBOM complete", toastType: "success" }],
     generate_sbom: () => [{ type: "toast", message: "SBOM complete", toastType: "success" }],
     activate_experiment_environment: () => [
       { type: "toast", message: "Activation complete", toastType: "success" },

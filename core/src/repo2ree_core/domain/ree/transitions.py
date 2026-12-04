@@ -67,7 +67,6 @@ def clear_source(ree: Ree) -> Ree:
         raise ReePreconditionError("a sealed REE cannot remove its source")
     definition = ree.subject.definition.model_copy(update={"source": None})
     receipts = ReeReceipts(
-        observe_hardware=ree.subject.receipts.observe_hardware,
         check_working_environment=ree.subject.receipts.check_working_environment,
     )
     contents = BundleContents()

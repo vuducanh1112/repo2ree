@@ -99,27 +99,6 @@ def _audit_evaluate_reproducibility(subject: _Subject) -> StepAudit:
     )
 
 
-def _audit_observe_hardware(subject: _Subject) -> StepAudit:
-    receipt = subject.receipts.observe_hardware
-    requirements = subject.definition.hardware_requirements
-    declared = requirements is not None and _declares_something(requirements.model_dump(mode="json"))
-    reasons: tuple[str, ...] = ("hardware has not been observed",)
-    if receipt is not None:
-        changed = receipt.hardware_requirements != requirements
-        reasons = ("the hardware requirements changed since the hardware was checked against them",) if changed else ()
-    return _step(
-        receipt.run_id if receipt else None,
-        reasons,
-        applicable=declared or receipt is not None,
-    )
-
-
-def _declares_something(value: object) -> bool:
-    if isinstance(value, dict):
-        return any(_declares_something(inner) for inner in value.values())
-    return value not in (None, "", [])
-
-
 def _audit_check_working_environment(subject: _Subject) -> StepAudit:
     declared, receipt = subject.definition.check_working_environment, subject.receipts.check_working_environment
     reasons: list[str] = []
@@ -296,7 +275,6 @@ def audit(ree: Ree) -> ReeAudit:
 
     acquire_source_audit = _audit_acquire_source(subject)
     evaluate_reproducibility_audit = _audit_evaluate_reproducibility(subject)
-    observe_hardware_audit = _audit_observe_hardware(subject)
     check_working_environment_audit = _audit_check_working_environment(subject)
     build_experiment_environment_audit = _audit_build_experiment_environment(subject)
     generate_sbom_audit = _audit_generate_sbom(subject)
@@ -307,7 +285,6 @@ def audit(ree: Ree) -> ReeAudit:
     return ReeAudit(
         acquire_source=acquire_source_audit,
         evaluate_reproducibility=evaluate_reproducibility_audit,
-        observe_hardware=observe_hardware_audit,
         check_working_environment=check_working_environment_audit,
         build_experiment_environment=build_experiment_environment_audit,
         generate_sbom=generate_sbom_audit,

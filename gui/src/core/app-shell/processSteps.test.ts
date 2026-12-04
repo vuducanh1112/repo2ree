@@ -21,7 +21,7 @@ describe("authoring step navCompleted", () => {
   const cases = [
     { page: PAGE.ACQUIRE_SOURCE, step: "acquire_source" },
     { page: PAGE.METADATA, step: "metadata" },
-    { page: PAGE.OBSERVE_HARDWARE, step: "observe_hardware" },
+    { page: PAGE.HARDWARE, step: "hardware" },
     { page: PAGE.EVALUATE_REPRODUCIBILITY, step: "evaluate_reproducibility" },
     { page: PAGE.BUILD_EXPERIMENT_ENVIRONMENT, step: "build_experiment_environment" },
     { page: PAGE.GENERATE_SBOM, step: "generate_sbom" },

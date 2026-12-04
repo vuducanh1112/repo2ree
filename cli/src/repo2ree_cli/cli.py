@@ -95,7 +95,6 @@ from repo2ree_protocol.outputs import (
     EvaluateOutputs,
     GenerateSbomOutputs,
     LoadReeBundleOutputs,
-    ObserveHardwareOutputs,
     PatchReeDefinitionOutputs,
     ReviewAcquireSourceOutputs,
     ReviewActivateExperimentEnvironmentOutputs,
@@ -124,7 +123,7 @@ from repo2ree_protocol.queries import (
 )
 from repo2ree_protocol.result import ActionResult, FailureCategory
 from repo2ree_protocol.verbs import REVIEW, SUMMARIES, VERBS
-from repo2ree_ree.capture import CAPTURES
+from repo2ree_ree.capture import CAPTURES, OPT_IN_CAPTURES
 from repo2ree_ree.deposit import Archive, DoiReservation
 from repo2ree_ree.deposit import Deposit as DepositReport
 from repo2ree_ree.layout import REE_MANIFEST, SIGNATURES
@@ -459,8 +458,6 @@ def _shown(outputs: BaseModel, layout: ReeLayout) -> str:
             return render.patched(outputs)
         case EvaluateOutputs():
             return render.evaluation(outputs)
-        case ObserveHardwareOutputs():
-            return render.hardware(outputs)
         case RunnableOperationOutputs():
             return render.ran(outputs)
         case VerifyExperimentOutputs():
@@ -666,10 +663,25 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
         ),
     ),
     click.Option(
+        ["--turn-on-capture", "turned_on_captures"],
+        multiple=True,
+        type=click.Choice(OPT_IN_CAPTURES),
+        help=(
+            "Something off by default that the author's runs capture: file_access, every file their scripts open, "
+            "at a cost on runs that open many; repeated, and together they replace the REE's."
+        ),
+    ),
+    click.Option(
         ["--capture-everything"],
         is_flag=True,
         default=None,
-        help="Turn every capture back on.",
+        help="Turn every capture on, those off by default included.",
+    ),
+    click.Option(
+        ["--default-captures"],
+        is_flag=True,
+        default=None,
+        help="Capture what runs capture by default: everything but file_access.",
     ),
     click.Option(
         ["--experiment"], help="Declare, or redeclare, the experiment NAME; a new one starts from default scripts."
@@ -690,10 +702,20 @@ _DEFINE_FIELDS = (
     "launch",
     "recorded_variables",
     "turned_off_captures",
+    "turned_on_captures",
     "capture_everything",
+    "default_captures",
     "experiment",
     "outputs",
     "remove_experiment",
+)
+
+
+_CAPTURE_FLAGS = (
+    ("--turn-off-capture", "turned_off_captures"),
+    ("--turn-on-capture", "turned_on_captures"),
+    ("--capture-everything", "capture_everything"),
+    ("--default-captures", "default_captures"),
 )
 
 
@@ -714,8 +736,9 @@ def _variable(given: str) -> str:
 def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | None:
     if all(params[name] in (None, ()) for name in _DEFINE_FIELDS):
         return None
-    if params["turned_off_captures"] and params["capture_everything"]:
-        raise click.UsageError("--capture-everything turns back on what --turn-off-capture turns off: give one")
+    chosen = [flag for flag, name in _CAPTURE_FLAGS if params[name]]
+    if len(chosen) > 1 and ("--capture-everything" in chosen or "--default-captures" in chosen):
+        raise click.UsageError(f"{' and '.join(chosen)} each say what runs capture: give one")
     if params["outputs"] and not params["experiment"]:
         raise click.UsageError("--output names a path of the --experiment it follows")
     current = ReeDirectory(layout).read_ree().subject.definition
@@ -742,8 +765,14 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
         patch["recorded_variables"] = [_variable(name) for name in params["recorded_variables"]]
     if params["turned_off_captures"]:
         patch["turned_off_captures"] = list(params["turned_off_captures"])
+    if params["turned_on_captures"]:
+        patch["turned_on_captures"] = list(params["turned_on_captures"])
     if params["capture_everything"]:
         patch["turned_off_captures"] = None
+        patch["turned_on_captures"] = list(OPT_IN_CAPTURES)
+    if params["default_captures"]:
+        patch["turned_off_captures"] = None
+        patch["turned_on_captures"] = None
     if params["experiment"] or params["remove_experiment"]:
         removed = {params["experiment"], *params["remove_experiment"]}
         experiments = [

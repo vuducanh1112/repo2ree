@@ -32,7 +32,6 @@ describe("shell/data/ree/mapping", () => {
       audit: {
         acquire_source: { evidence: "missing", payload: "not_applicable", reasons: [] },
         evaluate_reproducibility: { evidence: "missing", payload: "not_applicable", reasons: [] },
-        observe_hardware: { evidence: "missing", payload: "not_applicable", reasons: [] },
         check_working_environment: {
           evidence: "not_applicable",
           payload: "not_applicable",
@@ -105,7 +104,6 @@ describe("shell/data/ree/mapping", () => {
       audit: {
         acquire_source: { evidence: "current", payload: "not_applicable", reasons: [] },
         evaluate_reproducibility: { evidence: "missing", payload: "not_applicable", reasons: [] },
-        observe_hardware: { evidence: "missing", payload: "not_applicable", reasons: [] },
         check_working_environment: {
           evidence: "not_applicable",
           payload: "not_applicable",
@@ -137,7 +135,6 @@ describe("shell/data/ree/mapping", () => {
     expect(mapped.stepEvidence).toEqual({
       acquire_source: "current",
       evaluate_reproducibility: "missing",
-      observe_hardware: "missing",
       check_working_environment: "not_applicable",
       build_experiment_environment: "missing",
       generate_sbom: "missing",

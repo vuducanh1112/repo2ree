@@ -9,7 +9,6 @@ from system_client import BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, EXPERIMENT, RESUL
 AUTHORED_STEPS = (
     "acquire_source",
     "evaluate_reproducibility",
-    "observe_hardware",
     "build_experiment_environment",
     "activate_experiment_environment",
 )
@@ -31,7 +30,6 @@ def test_author_seal_and_download(api: Api, new_ree: Callable[..., str]) -> None
     for name in (
         "acquire_source",
         "evaluate_reproducibility",
-        "observe_hardware",
         "build_experiment_environment",
         "activate_experiment_environment",
     ):

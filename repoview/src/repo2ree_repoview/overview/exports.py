@@ -243,7 +243,6 @@ class SubMachine(Document):
 
 class AggregateReceipt(Document):
     about: tuple[str, ...] = ()
-    applies_without_declaration: bool = False
     rests_on: tuple[str, ...] = ()
     made_from: tuple[str, ...] = ()
     cleared_by: tuple[str, ...] = ()

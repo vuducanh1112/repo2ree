@@ -41,8 +41,8 @@ export const PROCESS_STEPS: ProcessStep[] = [
   },
   {
     n: 3,
-    key: PAGE.OBSERVE_HARDWARE,
-    label: STEP_NAMES[PAGE.OBSERVE_HARDWARE],
+    key: PAGE.HARDWARE,
+    label: STEP_NAMES[PAGE.HARDWARE],
     automation: null,
     desc: "Enter hardware bill of materials",
   },
@@ -99,7 +99,6 @@ export const PROCESS_STEPS: ProcessStep[] = [
 
 export const EVIDENCE_STEP_BY_PAGE: Readonly<Partial<Record<AppShellPage, EvidenceStep>>> = {
   [PAGE.ACQUIRE_SOURCE]: PAGE.ACQUIRE_SOURCE,
-  [PAGE.OBSERVE_HARDWARE]: PAGE.OBSERVE_HARDWARE,
   [PAGE.EVALUATE_REPRODUCIBILITY]: PAGE.EVALUATE_REPRODUCIBILITY,
   [PAGE.BUILD_EXPERIMENT_ENVIRONMENT]: PAGE.BUILD_EXPERIMENT_ENVIRONMENT,
   [PAGE.GENERATE_SBOM]: PAGE.GENERATE_SBOM,

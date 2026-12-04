@@ -21,7 +21,7 @@ from repo2ree_protocol.command import (
     ReviewVerifyExperimentArgs,
     ReviewVerifyExperimentCommand,
 )
-from repo2ree_ree.capture import Capture
+from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import EvidenceBasis, ReviewLaunch
 
@@ -32,6 +32,7 @@ class ReviewAcquireSourcePayload(CreateRunPayload):
     basis: ReviewBasis = "auto"
     record_value_of: tuple[VariableName, ...] = ()
     turn_off_capture: tuple[Capture, ...] = ()
+    turn_on_capture: tuple[OptInCapture, ...] = ()
     launch: ReviewLaunch = Field(default_factory=ReviewLaunch)
 
 
@@ -55,6 +56,7 @@ def review_acquire_source_route(ree_id: str, payload: ReviewAcquireSourcePayload
             launch=payload.launch,
             record_value_of=payload.record_value_of,
             turn_off_capture=payload.turn_off_capture,
+            turn_on_capture=payload.turn_on_capture,
         )
     )
     return RunSummary.model_validate(

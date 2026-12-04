@@ -65,7 +65,6 @@ class Client(Protocol):
     def infer(self, ree_id: str, kind: ScriptKind, *, experiment: str | None = ...) -> InferenceResult: ...
     def check_working_environment(self, ree_id: str, fixture: Project) -> Run: ...
     def build_experiment_environment(self, ree_id: str, fixture: Project, script: str | None = ...) -> Run: ...
-    def observe_hardware(self, ree_id: str, *, watch: RunWatch = ...) -> Run: ...
     def generate_sbom(self, ree_id: str, *, watch: RunWatch = ...) -> Run: ...
     def cross_check_sbom(self, ree_id: str, *, watch: RunWatch = ...) -> Run: ...
     def activate(self, ree_id: str, fixture: Project) -> Run: ...
@@ -167,9 +166,6 @@ class ApiClient:
             script = proposed.body_of(rule)
         return Run.model_validate(self.api.build_experiment_environment(ree_id, script, fixture=fixture))
 
-    def observe_hardware(self, ree_id: str, *, watch: RunWatch = INSTANT_RUN) -> Run:
-        return self._stage(ree_id, "observe-hardware", watch=watch)
-
     def generate_sbom(self, ree_id: str, *, watch: RunWatch = INSTANT_RUN) -> Run:
         return self._stage(ree_id, "generate-sbom", watch=watch)
 
@@ -191,7 +187,6 @@ class ApiClient:
     def author(self, ree_id: str, fixture: Project) -> None:
         self.api.acquire(ree_id, fixture)
         self.api.succeed(ree_id, "evaluate-reproducibility", watch=fixture.watch)
-        self.api.succeed(ree_id, "observe-hardware")
         for label, run in (
             ("build_experiment_environment", lambda: self.build_experiment_environment(ree_id, fixture)),
             ("activation", lambda: self.activate(ree_id, fixture)),

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from repo2ree_ree.capture import Capture, RunCaptures
+from repo2ree_ree.capture import Capture, OptInCapture, RunCaptures
 from repo2ree_ree.dependency import PackageEcosystem
+from repo2ree_ree.hardware import HardwareComparison, RequirementCheck, RequirementVerdict, requirements_verdict
 from repo2ree_ree.primitives import (
     Digest,
     GitRevision,
@@ -20,6 +21,7 @@ from repo2ree_ree.primitives import (
     WorkspacePath,
 )
 from repo2ree_ree.receipt import Launched, LfsFile, OverlayDigest
+from repo2ree_ree.tracing import TracedComparison
 from repo2ree_ree.variables import VariableComparison
 
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
@@ -168,6 +170,10 @@ class ExperimentEnvironmentComparison(_ReviewModel):
     version_mismatches: list[PackageDeltaRecord] = Field(default_factory=list)
     advisory: list[PackageDeltaRecord] = Field(default_factory=list)
     variables: VariableComparison | None = None
+    hardware: HardwareComparison | None = None
+    traced: TracedComparison | None = Field(
+        default=None, description="What the two runs did differently, for information: it decides no verdict."
+    )
 
 
 class ActivationOutcome(_ReviewModel):
@@ -178,6 +184,10 @@ class ActivationOutcome(_ReviewModel):
     experiment_environment_digest: str | None = None
     exit_code: int | None = None
     variables: VariableComparison | None = None
+    hardware: HardwareComparison | None = None
+    traced: TracedComparison | None = Field(
+        default=None, description="What the two runs did differently, for information: it decides no verdict."
+    )
 
 
 class ExperimentVerification(_ReviewModel):
@@ -191,6 +201,10 @@ class ExperimentVerification(_ReviewModel):
     verified_output_digest: str | None = None
     exit_code: int | None = None
     variables: VariableComparison | None = None
+    hardware: HardwareComparison | None = None
+    traced: TracedComparison | None = Field(
+        default=None, description="What the two runs did differently, for information: it decides no verdict."
+    )
 
 
 class ExperimentComparison(_ReviewModel):
@@ -208,7 +222,21 @@ class ExperimentComparison(_ReviewModel):
     observed_output_digest: str | None = None
     experiment_environment_digest: str | None = None
     variables: VariableComparison | None = None
+    hardware: HardwareComparison | None = None
+    traced: TracedComparison | None = Field(
+        default=None, description="What the two runs did differently, for information: it decides no verdict."
+    )
+    requirement_checks: tuple[RequirementCheck, ...] = Field(
+        default=(), description="The reviewer's machine, as its run recorded it, against what the REE needs."
+    )
+    requirements_verdict: RequirementVerdict | None = None
     verification: ExperimentVerification | None = None
+
+    @model_validator(mode="after")
+    def _verdict_of_checks(self) -> Self:
+        if self.requirements_verdict != requirements_verdict(self.requirement_checks):
+            raise ValueError("the requirements verdict is not the one its checks give")
+        return self
 
 
 class ReviewStepState(_ReviewModel):
@@ -249,6 +277,7 @@ class ReviewRecord(_ReviewModel):
     launch: ReviewLaunch = Field(default_factory=ReviewLaunch)
     recorded_variables: tuple[VariableName, ...] = ()
     turned_off_captures: tuple[Capture, ...] = ()
+    turned_on_captures: tuple[OptInCapture, ...] = ()
     steps: list[ReviewStepState] = Field(default_factory=list)
     receipts: ReviewReceipts = Field(default_factory=ReviewReceipts)
     source_comparison: SourceComparison | None = None

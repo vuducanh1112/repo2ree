@@ -153,8 +153,8 @@ const CANVAS_NODE_PLACEMENTS: CanvasNodePlacement[] = [
     iconKey: "grid",
   },
   {
-    key: PAGE.OBSERVE_HARDWARE,
-    label: STEP_NAMES[PAGE.OBSERVE_HARDWARE],
+    key: PAGE.HARDWARE,
+    label: STEP_NAMES[PAGE.HARDWARE],
     zone: "inner",
     angle: 342.4,
     standHeight: 100,
@@ -343,7 +343,7 @@ export function nodeSummary(
           value: ree.spec.catalogMetadata?.correspondingAuthorIdentifier || null,
         },
       ];
-    case PAGE.OBSERVE_HARDWARE: {
+    case PAGE.HARDWARE: {
       const hbom = ree.spec.hbom;
       const cpus = Object.values(hbom.cpus).reduce((total, cpu) => total + cpu.quantity, 0);
       const cores = Object.values(hbom.cpus).reduce(
@@ -452,7 +452,6 @@ const RECEIPT_OPERATIONS_BY_PAGE: Readonly<
   Partial<Record<AppShellPage, readonly ReceiptOperation[]>>
 > = {
   [PAGE.ACQUIRE_SOURCE]: ["acquire_source"],
-  [PAGE.OBSERVE_HARDWARE]: ["observe_hardware"],
   [PAGE.EVALUATE_REPRODUCIBILITY]: ["evaluate_reproducibility"],
   [PAGE.BUILD_EXPERIMENT_ENVIRONMENT]: ["build_experiment_environment"],
   [PAGE.GENERATE_SBOM]: ["generate_sbom", "cross_check_sbom"],

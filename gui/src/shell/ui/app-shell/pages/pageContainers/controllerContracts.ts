@@ -43,12 +43,8 @@ export interface ExperimentsPageContainerProps {
 
 export interface HardwareBomPageContainerProps {
   ree: ReeEditorViewModel;
-  stepRuns: StepRunState;
   uiChrome: UiChromeViewState;
-  commands: Pick<
-    ReeEditorCommands,
-    "setReeSpec" | "setPage" | "setFocusedField" | "onRunStep" | "onCancelAction"
-  >;
+  commands: Pick<ReeEditorCommands, "setReeSpec" | "setFocusedField">;
 }
 
 export interface StepPageContainerProps {

@@ -21,12 +21,6 @@ interface ReeStepRunRequestByKey {
       idempotencyKey?: string;
     };
   };
-  observe_hardware: {
-    scriptKey: "observe_hardware";
-    params: {
-      idempotencyKey?: string;
-    };
-  };
   generate_sbom: {
     scriptKey: "generate_sbom";
     params: {
@@ -60,15 +54,6 @@ export function buildBuildStepRunRequest(
 ): ReeStepRunRequestByKey["build_experiment_environment"] {
   return {
     scriptKey: "build_experiment_environment",
-    params: {},
-  };
-}
-
-function buildHbomStepRunRequest(
-  _params: ReeStepRunParamsByKey["observe_hardware"],
-): ReeStepRunRequestByKey["observe_hardware"] {
-  return {
-    scriptKey: "observe_hardware",
     params: {},
   };
 }
@@ -107,10 +92,6 @@ export function buildStepRunRequest<K extends ReeStepKey>(
       return buildBuildStepRunRequest(
         params as ReeStepRunParamsByKey["build_experiment_environment"],
         ree,
-      ) as ReeStepRunRequest<K>;
-    case "observe_hardware":
-      return buildHbomStepRunRequest(
-        params as ReeStepRunParamsByKey["observe_hardware"],
       ) as ReeStepRunRequest<K>;
     case "generate_sbom":
       return buildSbomStepRunRequest(

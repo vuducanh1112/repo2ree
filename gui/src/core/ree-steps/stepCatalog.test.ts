@@ -10,7 +10,6 @@ describe("mergeStepParams", () => {
     ).toEqual({
       evaluate_reproducibility: { strict: true },
       build_experiment_environment: {},
-      observe_hardware: {},
       generate_sbom: {},
       activate_experiment_environment: {},
     });

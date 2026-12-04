@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from repo2ree_ree.capture import Capture
+from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.digest import digest_json
 from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.hbom import HBOM
@@ -34,7 +34,6 @@ from repo2ree_ree.receipt import (
     EvaluateReproducibilityReceipt,
     GenerateSbomReceipt,
     LaunchScriptDigest,
-    ObserveHardwareReceipt,
     RunExperimentReceipt,
     RunScriptDigest,
     VerifyExperimentReceipt,
@@ -187,6 +186,9 @@ class ReeDefinition(_DomainModel):
     experiments: tuple[ExperimentDefinition, ...] = ()
     recorded_variables: tuple[VariableName, ...] | None = None
     turned_off_captures: tuple[Capture, ...] | None = None
+    turned_on_captures: tuple[OptInCapture, ...] | None = Field(
+        default=None, description="The captures off by default that the author's runs take."
+    )
 
     @field_validator("recorded_variables", mode="after")
     @classmethod
@@ -197,6 +199,19 @@ class ReeDefinition(_DomainModel):
     @classmethod
     def _turned_off_once_each_in_order(cls, captures: tuple[Capture, ...] | None) -> tuple[Capture, ...] | None:
         return tuple(sorted(set(captures))) or None if captures is not None else None
+
+    @field_validator("turned_on_captures", mode="after")
+    @classmethod
+    def _turned_on_once_each_in_order(
+        cls, captures: tuple[OptInCapture, ...] | None
+    ) -> tuple[OptInCapture, ...] | None:
+        return tuple(sorted(set(captures))) or None if captures is not None else None
+
+    @model_validator(mode="after")
+    def _neither_on_and_off(self) -> ReeDefinition:
+        if both := set(self.turned_on_captures or ()) & set(self.turned_off_captures or ()):
+            raise ValueError(f"a capture is turned both on and off: {', '.join(sorted(both))}")
+        return self
 
     @model_validator(mode="after")
     def _unique_experiments(self) -> ReeDefinition:
@@ -212,7 +227,6 @@ class ReeDefinition(_DomainModel):
 class ReeReceipts(_DomainModel):
     acquire_source: AcquireSourceReceipt | None = None
     evaluate_reproducibility: EvaluateReproducibilityReceipt | None = None
-    observe_hardware: ObserveHardwareReceipt | None = None
     check_working_environment: CheckWorkingEnvironmentReceipt | None = None
     build_experiment_environment: BuildExperimentEnvironmentReceipt | None = None
     generate_sbom: GenerateSbomReceipt | None = None

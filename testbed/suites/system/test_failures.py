@@ -50,7 +50,9 @@ def test_build_that_produces_no_experiment_environment_fails(api: Api, new_ree: 
     assert api.ree(ree_id)["subject"]["receipts"]["build_experiment_environment"] is None
 
 
-def test_failing_activation_and_unverified_experiment_leave_no_receipts(api: Api, new_ree: Callable[..., str]) -> None:
+def test_a_failing_activation_leaves_no_receipt_and_a_failing_verification_none_of_its_own(
+    api: Api, new_ree: Callable[..., str]
+) -> None:
     ree_id = new_ree()
     prepared(api, ree_id)
     assert api.build_experiment_environment(ree_id)["status"] == "succeeded"
@@ -63,7 +65,9 @@ def test_failing_activation_and_unverified_experiment_leave_no_receipts(api: Api
     assert api.activate(ree_id, recipe("activate_experiment_environment.sh"))["status"] == "succeeded"
     wrong_claim = recipe("experiment.verify.sh").replace("Hello, World!", "Goodbye, World!")
     assert api.experiment(ree_id, verify=wrong_claim)["status"] == "failed"
-    assert EXPERIMENT not in api.ree(ree_id)["subject"]["receipts"]["experiments"]
+    receipts = api.ree(ree_id)["subject"]["receipts"]
+    assert EXPERIMENT in receipts["experiments"], "the run succeeded, so it keeps its receipt"
+    assert EXPERIMENT not in receipts["verifications"], "the verification failed, so it has none"
 
     assert api.experiment(ree_id)["status"] == "succeeded"
 

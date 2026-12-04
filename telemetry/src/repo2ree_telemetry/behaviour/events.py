@@ -26,7 +26,6 @@ AuthorApiActionName = Literal[
     "suggest_scripts",
     "lint_scripts",
     "evaluate_reproducibility",
-    "observe_hardware",
     "build_experiment_environment",
     "generate_sbom",
     "cross_check_sbom",

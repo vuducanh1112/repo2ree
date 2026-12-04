@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, read_optional_text
+from repo2ree_core.hardware.profiler_utils import Machine, read_optional_text
 from repo2ree_ree.hardware import ObservedLimits, Probe
 
 _V1_UNLIMITED = 1 << 60

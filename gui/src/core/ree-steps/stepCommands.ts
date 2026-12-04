@@ -70,16 +70,6 @@ export function createStepCommandPlanners({
           namespaceSuffix: String(clock.nowMillis()),
         }),
       ),
-    observe_hardware: (runParams) =>
-      stepEffectPlanToCommands(
-        planStepServiceEffect({
-          key: "observe_hardware",
-          params: runParams as GenericReeStepParams,
-          ree,
-          timestamp: clock.nowIso(),
-          namespaceSuffix: String(clock.nowMillis()),
-        }),
-      ),
     generate_sbom: (runParams) =>
       stepEffectPlanToCommands(
         planStepServiceEffect({

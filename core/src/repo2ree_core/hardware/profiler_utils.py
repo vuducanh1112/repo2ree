@@ -78,3 +78,4 @@ class Machine:
     hostname: Callable[[], str] = field(default=lambda: os.uname().nodename)
     kernel: Callable[[], str] = field(default=lambda: os.uname().release)
     architecture: Callable[[], str] = field(default=lambda: os.uname().machine)
+    realpath: Callable[[Path], Path] = field(default=lambda path: path.resolve())

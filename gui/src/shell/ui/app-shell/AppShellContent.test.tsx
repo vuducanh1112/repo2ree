@@ -107,7 +107,7 @@ describe("AppShellContent", () => {
   it.each([
     [PAGE.METADATA, "Metadata"],
     [PAGE.EXPERIMENTS, "Experiments"],
-    [PAGE.OBSERVE_HARDWARE, "Observe hardware"],
+    [PAGE.HARDWARE, "Hardware"],
     [PAGE.EVALUATE_REPRODUCIBILITY, "Evaluate reproducibility"],
     [PAGE.BUILD_EXPERIMENT_ENVIRONMENT, "Build experiment environment"],
     [PAGE.GENERATE_SBOM, "Generate SBOM"],

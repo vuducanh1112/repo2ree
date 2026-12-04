@@ -5,12 +5,16 @@ from typing import Annotated, Literal, Self, get_args
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from repo2ree_ree.digest import Digest
+from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import WorkspacePath
+from repo2ree_ree.tracing import FileAccess, NetworkAccess, ProcessesStarted
 from repo2ree_ree.variables import ObservedVariables
 
-Capture = Literal["variables", "workspace_writes"]
+Capture = Literal["file_access", "hardware", "network", "processes", "variables", "workspace_writes"]
+OptInCapture = Literal["file_access"]
 CAPTURES: tuple[Capture, ...] = get_args(Capture)
+OPT_IN_CAPTURES: tuple[OptInCapture, ...] = get_args(OptInCapture)
 NotCapturedReason = Literal["turned_off", "failed"]
 WorkspaceChange = Literal["created", "modified", "deleted"]
 WorkspaceEntry = Literal["file", "symlink"]
@@ -77,6 +81,10 @@ class WorkspaceWrites(_CaptureModel):
 
 
 class RunCaptures(_CaptureModel):
+    hardware: HardwareObservation | NotCaptured
+    processes: ProcessesStarted | NotCaptured
+    network: NetworkAccess | NotCaptured
+    file_access: FileAccess | NotCaptured
     variables: ObservedVariables | NotCaptured
     workspace_writes: WorkspaceWrites | NotCaptured
 

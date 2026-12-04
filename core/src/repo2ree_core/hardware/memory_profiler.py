@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import get_args
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, first_line, present, read_optional_text
+from repo2ree_core.hardware.profiler_utils import Machine, first_line, present, read_optional_text
 from repo2ree_ree.hardware import MemoryType, ObservedMemory, ObservedMemoryModule, Probe
 
 _MEMORY_TYPES: dict[str, MemoryType] = {name: name for name in get_args(MemoryType)}
@@ -11,6 +11,7 @@ _SIZE = re.compile(r"^(\d+)\s*(bytes|kB|KB|MB|GB|TB)$")
 _SPEED = re.compile(r"^(\d+)\s*(MT/s|MHz)$")
 _UNITS = {"bytes": 1, "kB": 1024, "KB": 1024, "MB": 1024**2, "GB": 1024**3, "TB": 1024**4}
 _PLACEHOLDERS = frozenset({"", "unknown", "not specified", "not provided", "none", "undefined"})
+DMIDECODE = ("dmidecode", "--type", "17")
 
 
 def profile_memory(machine: Machine) -> tuple[ObservedMemory | None, list[Probe]]:
@@ -39,8 +40,8 @@ def _meminfo(text: str) -> dict[str, int]:
 
 
 def _modules(machine: Machine) -> tuple[tuple[ObservedMemoryModule, ...], Probe]:
-    source = "dmidecode --type 17"
-    completed = machine.run("dmidecode", "--type", "17")
+    source = " ".join(DMIDECODE)
+    completed = machine.run(*DMIDECODE)
     if completed is None:
         return (), Probe(
             name="memory_modules",

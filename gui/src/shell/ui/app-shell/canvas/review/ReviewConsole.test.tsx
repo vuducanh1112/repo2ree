@@ -53,6 +53,7 @@ describe("ReviewWorkflowPanel", () => {
         basis: "bundled",
         record_value_of: [],
         turn_off_capture: [],
+        turn_on_capture: [],
       }),
     );
   });

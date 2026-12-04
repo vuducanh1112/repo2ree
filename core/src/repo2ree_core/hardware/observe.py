@@ -2,14 +2,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from repo2ree_core.analysis.hbom.cpu_profiler import profile_cpu
-from repo2ree_core.analysis.hbom.gpu_profiler import profile_gpus
-from repo2ree_core.analysis.hbom.host_profiler import profile_host
-from repo2ree_core.analysis.hbom.limits_profiler import profile_limits
-from repo2ree_core.analysis.hbom.memory_profiler import profile_memory
-from repo2ree_core.analysis.hbom.network_profiler import profile_network
-from repo2ree_core.analysis.hbom.profiler_utils import Machine
-from repo2ree_core.analysis.hbom.storage_profiler import profile_disks, profile_filesystem
+from repo2ree_core.hardware.cpu_profiler import profile_cpu
+from repo2ree_core.hardware.gpu_profiler import profile_gpus
+from repo2ree_core.hardware.host_profiler import profile_host
+from repo2ree_core.hardware.limits_profiler import profile_limits
+from repo2ree_core.hardware.memory_profiler import profile_memory
+from repo2ree_core.hardware.network_profiler import profile_network
+from repo2ree_core.hardware.profiler_utils import Machine
+from repo2ree_core.hardware.storage_profiler import profile_disks, profile_filesystem
 from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_telemetry.bootstrap import get_tracer
 

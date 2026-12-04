@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from repo2ree_core.digests import digest_file_if_exists
-from repo2ree_core.evidence.review.comparison import compared_variables
+from repo2ree_core.evidence.review.comparison import compared_hardware_of, compared_traces_of, compared_variables
 from repo2ree_core.evidence.review.records import AttemptBases, bundled_caveat, review_receipt_envelope
 from repo2ree_core.evidence.review.store import write_review_activate_experiment_environment_evidence
 from repo2ree_core.execution.experiment.spec import RunnableSpec
@@ -9,6 +9,8 @@ from repo2ree_core.operations.steps.review import (
     CertifiedExperimentEnvironment,
     ReviewRunnableStep,
     open_review_run,
+    tell_hardware,
+    tell_traced,
     tell_variables,
 )
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -18,7 +20,7 @@ from repo2ree_protocol.command import ReviewActivateExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewActivateExperimentEnvironmentOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.capture import observed_variables
+from repo2ree_ree.capture import RunCaptures, observed_variables
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import WorkspacePath
 from repo2ree_ree.review import (
@@ -27,7 +29,6 @@ from repo2ree_ree.review import (
     ReviewActivateExperimentEnvironmentReceipt,
     ReviewRecord,
 )
-from repo2ree_ree.variables import ObservedVariables
 
 
 def _select(definition: ReeDefinition) -> tuple[RunnableSpec, str]:
@@ -94,17 +95,22 @@ def handle_review_activate_experiment_environment(
         launched=outcome.launched,
         captured=outcome.captured,
     )
+    author = _author_captured(opened.ree_layout)
     activation_outcome = ActivationOutcome(
         source_basis=certified.bases.source,
         experiment_environment_basis=certified.bases.experiment_environment,
         verdict=verdict,
         experiment_environment_digest=certified.experiment_environment_digest,
         exit_code=outcome.run_outputs.exit_code,
-        variables=compared_variables(_author_variables(opened.ree_layout), observed_variables(outcome.captured)),
+        variables=compared_variables(observed_variables(author), observed_variables(outcome.captured)),
+        hardware=compared_hardware_of(author, outcome.captured),
+        traced=compared_traces_of(author, outcome.captured),
     )
     write_review_activate_experiment_environment_evidence(opened.review_layout, receipt, activation_outcome)
     _log_outcome(activation_outcome, log=log)
     tell_variables(activation_outcome.variables, log=log)
+    tell_hardware(activation_outcome.hardware, log=log)
+    tell_traced(activation_outcome.traced, log=log)
     opened.step.settle(
         opened.step.record.model_copy(
             update={
@@ -142,6 +148,6 @@ def _log_outcome(outcome: ActivationOutcome, *, log: LogSink) -> None:
         log("system", "warn", caveat)
 
 
-def _author_variables(ree_layout: ReeLayout) -> ObservedVariables | None:
+def _author_captured(ree_layout: ReeLayout) -> RunCaptures | None:
     author = ReeDirectory(ree_layout).read_ree().subject.receipts.activate_experiment_environment
-    return observed_variables(author.captured) if author is not None else None
+    return author.captured if author is not None else None

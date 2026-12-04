@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, link_name, read_optional_int
+from repo2ree_core.hardware.profiler_utils import Machine, link_name, read_optional_int
 from repo2ree_ree.hardware import NetworkKind, ObservedNetworkInterface, Probe
 
 

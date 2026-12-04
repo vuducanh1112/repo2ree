@@ -57,12 +57,6 @@ export function createReeRunsClient(runtime: ReeRuntimeValue): ReeRunsClient {
               params.idempotencyKey == null ? undefined : String(params.idempotencyKey),
           });
           break;
-        case "observe_hardware":
-          run = await runtime.runsApi.observeHardware(reeId, {
-            idempotency_key:
-              params.idempotencyKey == null ? undefined : String(params.idempotencyKey),
-          });
-          break;
         case "generate_sbom":
           run = await runtime.runsApi.generateSbom(reeId, {});
           break;

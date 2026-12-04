@@ -73,17 +73,9 @@ export interface PageExperimentsProps {
 export interface PageHardwareBomProps {
   ree: ReeEditorViewModel;
   locked: boolean;
-  badges: Badges;
-  log: LogEntry | null;
-  running: boolean;
-  runDone: boolean;
-  ts?: string;
   focusedField: string | null;
   onReeSpecChange: React.Dispatch<React.SetStateAction<ReeSpec>>;
-  onGoPage: (key: AppShellPage) => void;
   onFocusedFieldChange: React.Dispatch<React.SetStateAction<string | null>>;
-  onRun: (key: ReeStepKey, params: ReeStepRunParams) => void;
-  onCancel?: (key: ReeStepKey) => void;
 }
 
 export interface StepPageProps {

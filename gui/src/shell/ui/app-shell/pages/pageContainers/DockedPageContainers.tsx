@@ -1,7 +1,5 @@
 import { type AppShellPage, PAGE } from "@core/app-shell/pages";
-import { isSuccessfulStepOutcome } from "@core/ree/ReeTypes";
 import { useReeId } from "@shell/data/apiRuntime";
-import { useStepRunLogEntry } from "@shell/state/ree-editor/step-runs/useStepRunLogEntry";
 import { type ComponentType, type LazyExoticComponent, lazy } from "react";
 import { useStepPageController } from "../../hooks/useStepPageController";
 import type { StepPageProps } from "../sharedStepUi";
@@ -111,37 +109,18 @@ export function ExperimentsPageContainer({
 
 export function HardwareBomPageContainer({
   ree,
-  stepRuns,
   uiChrome,
   commands,
 }: HardwareBomPageContainerProps) {
-  const reeId = useReeId();
   const { focusedField, locked } = uiChrome;
-  const badges = stepRuns.badges ?? {};
-  const actionStates = stepRuns.actionStates ?? {};
-  const timestamps = stepRuns.timestamps ?? {};
-  const activeRunIds = stepRuns.activeRunIds ?? {};
-  const hbomLog = useStepRunLogEntry({
-    reeId,
-    runId: activeRunIds.hbom,
-    fallbackTimestamp: timestamps.hbom,
-  });
 
   return (
     <PageHardwareBom
       ree={ree}
       locked={locked}
-      badges={badges}
-      log={hbomLog}
-      running={actionStates.hbom === "loading"}
-      runDone={isSuccessfulStepOutcome(badges.hbom)}
-      ts={timestamps.hbom}
       focusedField={focusedField}
       onReeSpecChange={commands.setReeSpec}
-      onGoPage={commands.setPage}
       onFocusedFieldChange={commands.setFocusedField}
-      onRun={commands.onRunStep}
-      onCancel={commands.onCancelAction}
     />
   );
 }

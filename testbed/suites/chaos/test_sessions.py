@@ -169,7 +169,6 @@ class Session:
         return {
             "source": (3, self.source),
             "evaluate": (3, lambda: self.stage("evaluate-reproducibility")),
-            "hbom": (2, lambda: self.stage("observe-hardware")),
             "build_experiment_environment": (
                 3,
                 lambda: self.build_experiment_environment(recipe("build_experiment_environment.sh")),

@@ -2,6 +2,42 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:repo2ree:ree:1",
   "$defs": {
+    "AccessedFile": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "The file as the process named it; a relative one is relative to that process's directory.",
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "access": {
+          "enum": [
+            "read",
+            "written",
+            "created_directory",
+            "renamed_from",
+            "renamed_to",
+            "deleted",
+            "truncated"
+          ],
+          "title": "Access",
+          "type": "string"
+        },
+        "times": {
+          "minimum": 1,
+          "title": "Times",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "access",
+        "times"
+      ],
+      "title": "AccessedFile",
+      "type": "object"
+    },
     "AcquireSourceReceipt": {
       "additionalProperties": false,
       "properties": {
@@ -359,53 +395,6 @@
         "launch_script_digest"
       ],
       "title": "ActivateExperimentEnvironmentReceipt",
-      "type": "object"
-    },
-    "ArchitectureCheck": {
-      "additionalProperties": false,
-      "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
-        },
-        "requirement": {
-          "const": "architecture",
-          "default": "architecture",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required": {
-          "items": {
-            "enum": [
-              "x86_64",
-              "aarch64",
-              "ppc64le",
-              "riscv64",
-              "s390x"
-            ],
-            "type": "string"
-          },
-          "title": "Required",
-          "type": "array"
-        },
-        "observed": {
-          "description": "The architecture the machine runs.",
-          "minLength": 1,
-          "title": "Observed",
-          "type": "string"
-        }
-      },
-      "required": [
-        "verdict",
-        "required",
-        "observed"
-      ],
-      "title": "ArchitectureCheck",
       "type": "object"
     },
     "BuildExperimentEnvironmentReceipt": {
@@ -855,95 +844,6 @@
       "title": "Contributor",
       "type": "object"
     },
-    "CpuFlagsCheck": {
-      "additionalProperties": false,
-      "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
-        },
-        "requirement": {
-          "const": "cpu_flags",
-          "default": "cpu_flags",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required": {
-          "items": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "title": "Required",
-          "type": "array"
-        },
-        "observed": {
-          "anyOf": [
-            {
-              "items": {
-                "minLength": 1,
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The required flags the CPU reports; none when it reported no flags.",
-          "title": "Observed"
-        }
-      },
-      "required": [
-        "verdict",
-        "required",
-        "observed"
-      ],
-      "title": "CpuFlagsCheck",
-      "type": "object"
-    },
-    "CpusCheck": {
-      "additionalProperties": false,
-      "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
-        },
-        "requirement": {
-          "const": "cpus",
-          "default": "cpus",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required_millicpus": {
-          "minimum": 1,
-          "title": "Required Millicpus",
-          "type": "integer"
-        },
-        "observed_millicpus": {
-          "description": "The CPUs the process may use, capped by the control group's quota, in thousandths.",
-          "minimum": 1,
-          "title": "Observed Millicpus",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "verdict",
-        "required_millicpus",
-        "observed_millicpus"
-      ],
-      "title": "CpusCheck",
-      "type": "object"
-    },
     "CrossCheckSbomReceipt": {
       "additionalProperties": false,
       "properties": {
@@ -1185,6 +1085,28 @@
       "title": "EvaluateReproducibilityReceipt",
       "type": "object"
     },
+    "ExecutedProgram": {
+      "additionalProperties": false,
+      "properties": {
+        "program": {
+          "description": "The program as the script's processes executed it.",
+          "minLength": 1,
+          "title": "Program",
+          "type": "string"
+        },
+        "runs": {
+          "minimum": 1,
+          "title": "Runs",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "program",
+        "runs"
+      ],
+      "title": "ExecutedProgram",
+      "type": "object"
+    },
     "ExperimentDefinition": {
       "additionalProperties": false,
       "properties": {
@@ -1312,49 +1234,43 @@
       "title": "ExperimentEnvironmentDefinition",
       "type": "object"
     },
-    "FreeDiskCheck": {
+    "FileAccess": {
       "additionalProperties": false,
       "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
-        },
-        "requirement": {
-          "const": "free_disk",
-          "default": "free_disk",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required_bytes": {
-          "minimum": 1,
-          "title": "Required Bytes",
+        "accesses_total": {
+          "description": "The distinct paths and kinds of access.",
+          "minimum": 0,
+          "title": "Accesses Total",
           "type": "integer"
         },
-        "observed_bytes": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The free space where the REE lives; none when not observed.",
-          "title": "Observed Bytes"
+        "written": {
+          "description": "The distinct paths changed in any way.",
+          "minimum": 0,
+          "title": "Written",
+          "type": "integer"
+        },
+        "read": {
+          "description": "The distinct paths opened for reading only.",
+          "minimum": 0,
+          "title": "Read",
+          "type": "integer"
+        },
+        "accesses": {
+          "default": [],
+          "description": "The first of them by path.",
+          "items": {
+            "$ref": "#/$defs/AccessedFile"
+          },
+          "title": "Accesses",
+          "type": "array"
         }
       },
       "required": [
-        "verdict",
-        "required_bytes",
-        "observed_bytes"
+        "accesses_total",
+        "written",
+        "read"
       ],
-      "title": "FreeDiskCheck",
+      "title": "FileAccess",
       "type": "object"
     },
     "GPUDefinition": {
@@ -1579,56 +1495,6 @@
         }
       },
       "title": "GpuRequirement",
-      "type": "object"
-    },
-    "GpusCheck": {
-      "additionalProperties": false,
-      "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
-        },
-        "requirement": {
-          "const": "gpus",
-          "default": "gpus",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required": {
-          "$ref": "#/$defs/GpuRequirement"
-        },
-        "observed": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The GPUs that fit; none when GPUs were not observed.",
-          "title": "Observed"
-        },
-        "undetermined": {
-          "default": 0,
-          "description": "The GPUs that might fit, whose memory or compute capability was not read.",
-          "minimum": 0,
-          "title": "Undetermined",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "verdict",
-        "required",
-        "observed"
-      ],
-      "title": "GpusCheck",
       "type": "object"
     },
     "HardwareDefinition": {
@@ -2028,51 +1894,6 @@
       "title": "LfsFile",
       "type": "object"
     },
-    "MemoryCheck": {
-      "additionalProperties": false,
-      "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
-        },
-        "requirement": {
-          "const": "memory",
-          "default": "memory",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required_bytes": {
-          "minimum": 1,
-          "title": "Required Bytes",
-          "type": "integer"
-        },
-        "observed_bytes": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The memory installed, capped by the control group's limit; none when not observed.",
-          "title": "Observed Bytes"
-        }
-      },
-      "required": [
-        "verdict",
-        "required_bytes",
-        "observed_bytes"
-      ],
-      "title": "MemoryCheck",
-      "type": "object"
-    },
     "MemoryDefinition": {
       "additionalProperties": false,
       "properties": {
@@ -2144,65 +1965,29 @@
       "title": "MemoryDefinition",
       "type": "object"
     },
-    "NetworkCheck": {
+    "NetworkAccess": {
       "additionalProperties": false,
       "properties": {
-        "verdict": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ],
-          "title": "Verdict",
-          "type": "string"
+        "uses_total": {
+          "description": "The distinct calls, addresses, ports and outcomes.",
+          "minimum": 0,
+          "title": "Uses Total",
+          "type": "integer"
         },
-        "requirement": {
-          "const": "network",
-          "default": "network",
-          "title": "Requirement",
-          "type": "string"
-        },
-        "required": {
+        "uses": {
+          "default": [],
+          "description": "The first of them by address.",
           "items": {
-            "enum": [
-              "ethernet",
-              "wifi",
-              "infiniband",
-              "other"
-            ],
-            "type": "string"
+            "$ref": "#/$defs/NetworkUse"
           },
-          "title": "Required",
+          "title": "Uses",
           "type": "array"
-        },
-        "observed": {
-          "anyOf": [
-            {
-              "items": {
-                "enum": [
-                  "ethernet",
-                  "wifi",
-                  "infiniband",
-                  "other"
-                ],
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The kinds of network present; none when the network was not observed.",
-          "title": "Observed"
         }
       },
       "required": [
-        "verdict",
-        "required",
-        "observed"
+        "uses_total"
       ],
-      "title": "NetworkCheck",
+      "title": "NetworkAccess",
       "type": "object"
     },
     "NetworkDefinition": {
@@ -2271,6 +2056,73 @@
       "title": "NetworkDefinition",
       "type": "object"
     },
+    "NetworkUse": {
+      "additionalProperties": false,
+      "properties": {
+        "call": {
+          "enum": [
+            "connect",
+            "bind",
+            "sendto"
+          ],
+          "title": "Call",
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "inet",
+            "inet6",
+            "unix"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "address": {
+          "description": "The IP address, or the socket's path for a local socket.",
+          "minLength": 1,
+          "title": "Address",
+          "type": "string"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None for a local socket.",
+          "title": "Port"
+        },
+        "outcome": {
+          "enum": [
+            "succeeded",
+            "in_progress",
+            "failed"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "times": {
+          "minimum": 1,
+          "title": "Times",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "call",
+        "family",
+        "address",
+        "outcome",
+        "times"
+      ],
+      "title": "NetworkUse",
+      "type": "object"
+    },
     "NotCaptured": {
       "additionalProperties": false,
       "properties": {
@@ -2300,151 +2152,6 @@
         "reason"
       ],
       "title": "NotCaptured",
-      "type": "object"
-    },
-    "ObserveHardwareReceipt": {
-      "additionalProperties": false,
-      "properties": {
-        "schema_version": {
-          "const": 1,
-          "default": 1,
-          "title": "Schema Version",
-          "type": "integer"
-        },
-        "run_id": {
-          "title": "Run Id",
-          "type": "string"
-        },
-        "started_at": {
-          "format": "date-time",
-          "title": "Started At",
-          "type": "string"
-        },
-        "finished_at": {
-          "format": "date-time",
-          "title": "Finished At",
-          "type": "string"
-        },
-        "duration_ms": {
-          "minimum": 0,
-          "title": "Duration Ms",
-          "type": "integer"
-        },
-        "recorded_at": {
-          "format": "date-time",
-          "title": "Recorded At",
-          "type": "string"
-        },
-        "operation": {
-          "const": "observe_hardware",
-          "default": "observe_hardware",
-          "title": "Operation",
-          "type": "string"
-        },
-        "observation": {
-          "$ref": "#/$defs/HardwareObservation"
-        },
-        "hbom_path": {
-          "title": "Hbom Path",
-          "type": "string",
-          "x-relative-to": [
-            "."
-          ]
-        },
-        "hbom_digest": {
-          "title": "Hbom Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "artifacts/hbom.json"
-            ]
-          }
-        },
-        "hardware_requirements": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HardwareRequirements"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The requirements the observation was checked against, as declared then."
-        },
-        "requirement_checks": {
-          "default": [],
-          "items": {
-            "discriminator": {
-              "mapping": {
-                "architecture": "#/$defs/ArchitectureCheck",
-                "cpu_flags": "#/$defs/CpuFlagsCheck",
-                "cpus": "#/$defs/CpusCheck",
-                "free_disk": "#/$defs/FreeDiskCheck",
-                "gpus": "#/$defs/GpusCheck",
-                "memory": "#/$defs/MemoryCheck",
-                "network": "#/$defs/NetworkCheck"
-              },
-              "propertyName": "requirement"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/$defs/ArchitectureCheck"
-              },
-              {
-                "$ref": "#/$defs/CpuFlagsCheck"
-              },
-              {
-                "$ref": "#/$defs/CpusCheck"
-              },
-              {
-                "$ref": "#/$defs/MemoryCheck"
-              },
-              {
-                "$ref": "#/$defs/GpusCheck"
-              },
-              {
-                "$ref": "#/$defs/FreeDiskCheck"
-              },
-              {
-                "$ref": "#/$defs/NetworkCheck"
-              }
-            ]
-          },
-          "title": "Requirement Checks",
-          "type": "array"
-        },
-        "requirements_verdict": {
-          "anyOf": [
-            {
-              "enum": [
-                "met",
-                "unmet",
-                "unknown"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "unmet if any check is, else unknown if any is, else met; none without checks.",
-          "title": "Requirements Verdict"
-        }
-      },
-      "required": [
-        "run_id",
-        "started_at",
-        "finished_at",
-        "duration_ms",
-        "recorded_at",
-        "observation",
-        "hbom_path",
-        "hbom_digest"
-      ],
-      "title": "ObserveHardwareReceipt",
       "type": "object"
     },
     "ObservedCache": {
@@ -3263,6 +2970,38 @@
       "title": "Probe",
       "type": "object"
     },
+    "ProcessesStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "started": {
+          "description": "The processes the script started, its own not counted; threads are not.",
+          "minimum": 0,
+          "title": "Started",
+          "type": "integer"
+        },
+        "programs_total": {
+          "description": "The distinct programs they executed.",
+          "minimum": 0,
+          "title": "Programs Total",
+          "type": "integer"
+        },
+        "programs": {
+          "default": [],
+          "description": "The first of them by path.",
+          "items": {
+            "$ref": "#/$defs/ExecutedProgram"
+          },
+          "title": "Programs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "started",
+        "programs_total"
+      ],
+      "title": "ProcessesStarted",
+      "type": "object"
+    },
     "ReeCatalogMetadata": {
       "additionalProperties": false,
       "properties": {
@@ -3417,6 +3156,10 @@
             {
               "items": {
                 "enum": [
+                  "file_access",
+                  "hardware",
+                  "network",
+                  "processes",
                   "variables",
                   "workspace_writes"
                 ],
@@ -3430,6 +3173,23 @@
           ],
           "default": null,
           "title": "Turned Off Captures"
+        },
+        "turned_on_captures": {
+          "anyOf": [
+            {
+              "items": {
+                "const": "file_access",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The captures off by default that the author's runs take.",
+          "title": "Turned On Captures"
         }
       },
       "required": [
@@ -3459,17 +3219,6 @@
           "anyOf": [
             {
               "$ref": "#/$defs/EvaluateReproducibilityReceipt"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "observe_hardware": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ObserveHardwareReceipt"
             },
             {
               "type": "null"
@@ -3604,6 +3353,50 @@
     "RunCaptures": {
       "additionalProperties": false,
       "properties": {
+        "hardware": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HardwareObservation"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Hardware"
+        },
+        "processes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessesStarted"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Processes"
+        },
+        "network": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NetworkAccess"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Network"
+        },
+        "file_access": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileAccess"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "File Access"
+        },
         "variables": {
           "anyOf": [
             {
@@ -3628,6 +3421,10 @@
         }
       },
       "required": [
+        "hardware",
+        "processes",
+        "network",
+        "file_access",
         "variables",
         "workspace_writes"
       ],

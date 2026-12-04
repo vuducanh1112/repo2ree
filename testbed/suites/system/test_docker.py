@@ -32,7 +32,6 @@ def test_author_seal_and_download_on_a_docker_bench(api: Api, new_ree: Callable[
     for step in (
         "acquire_source",
         "evaluate_reproducibility",
-        "observe_hardware",
         "build_experiment_environment",
         "activate_experiment_environment",
     ):

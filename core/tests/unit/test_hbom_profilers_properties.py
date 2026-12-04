@@ -4,9 +4,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from repo2ree_core.analysis.hbom.cpu_profiler import parse_cache_size, parse_cpuinfo
-from repo2ree_core.analysis.hbom.gpu_profiler import parse_lspci_mm, parse_nvidia_smi
-from repo2ree_core.analysis.hbom.memory_profiler import parse_dmidecode_memory
+from repo2ree_core.hardware.cpu_profiler import parse_cache_size, parse_cpuinfo
+from repo2ree_core.hardware.gpu_profiler import parse_lspci_mm, parse_nvidia_smi
+from repo2ree_core.hardware.memory_profiler import parse_dmidecode_memory
 
 pytestmark = pytest.mark.property
 

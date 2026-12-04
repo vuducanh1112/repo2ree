@@ -32,7 +32,6 @@ required = true
 [facts.kind.values]
 acquire_source = "The frozen source."
 evaluate_reproducibility = "The reproducibility evaluation."
-observe_hardware = "The observed hardware."
 check_working_environment = "The author's check of the working environment."
 build_experiment_environment = "The built experiment environment."
 generate_sbom = "The experiment environment's SBOM."

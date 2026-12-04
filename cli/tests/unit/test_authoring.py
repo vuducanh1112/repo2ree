@@ -427,9 +427,28 @@ def test_the_author_turns_captures_off_and_back_on(root: Path) -> None:
 
     back_on = ree(root, "patch-ree-definition", "--capture-everything")
     assert back_on.exit_code == 0, back_on.output
-    assert ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition.turned_off_captures is None
+    everything = ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition
+    assert (everything.turned_off_captures, everything.turned_on_captures) == (None, ("file_access",))
+    assert "captures the author's runs turn on: file access" in ree(root, "show").stdout
+
+    defaults = ree(root, "patch-ree-definition", "--default-captures")
+    assert defaults.exit_code == 0, defaults.output
+    reset = ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition
+    assert (reset.turned_off_captures, reset.turned_on_captures) == (None, None)
 
     both = ree(root, "patch-ree-definition", "--turn-off-capture", "variables", "--capture-everything")
     assert both.exit_code == REFUSED
-    unknown = ree(root, "patch-ree-definition", "--turn-off-capture", "network")
+    unknown = ree(root, "patch-ree-definition", "--turn-off-capture", "telemetry")
     assert unknown.exit_code == REFUSED
+    not_opt_in = ree(root, "patch-ree-definition", "--turn-on-capture", "network")
+    assert not_opt_in.exit_code == REFUSED
+
+
+def test_the_author_turns_on_file_access_and_cannot_also_turn_it_off(root: Path) -> None:
+    turned_on = ree(root, "patch-ree-definition", "--turn-on-capture", "file_access")
+    assert turned_on.exit_code == 0, turned_on.output
+    assert ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition.turned_on_captures == ("file_access",)
+
+    contradicting = ree(root, "patch-ree-definition", "--turn-off-capture", "file_access")
+    assert contradicting.exit_code != 0
+    assert "turned both on and off: file_access" in contradicting.output

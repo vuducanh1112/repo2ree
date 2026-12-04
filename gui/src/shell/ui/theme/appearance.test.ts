@@ -34,7 +34,7 @@ describe("appearance", () => {
     for (const stage of [
       PAGE.EVALUATE_REPRODUCIBILITY,
       PAGE.BUILD_EXPERIMENT_ENVIRONMENT,
-      PAGE.OBSERVE_HARDWARE,
+      PAGE.HARDWARE,
       PAGE.GENERATE_SBOM,
       PAGE.ACTIVATE_EXPERIMENT_ENVIRONMENT,
     ]) {

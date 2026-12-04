@@ -36,7 +36,14 @@ def test_listed_writes_are_ordered_and_within_their_counts() -> None:
 
 def test_every_capture_is_observed_or_says_why_not() -> None:
     captured = RunCaptures.model_validate(
-        {"variables": {"reason": "turned_off"}, "workspace_writes": {"reason": "failed", "detail": "unreadable"}}
+        {
+            "hardware": {"reason": "turned_off"},
+            "processes": {"reason": "turned_off"},
+            "network": {"reason": "turned_off"},
+            "file_access": {"reason": "turned_off"},
+            "variables": {"reason": "turned_off"},
+            "workspace_writes": {"reason": "failed", "detail": "unreadable"},
+        }
     )
 
     assert observed_variables(captured) is None

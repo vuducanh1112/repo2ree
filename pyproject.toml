@@ -458,7 +458,7 @@ layers = [
     "bundle",
     "evidence",
     "analysis : execution : reproduction : source_repo",
-    "workspace",
+    "workspace : hardware",
     "persistence",
     "author_recipes",
     "domain",

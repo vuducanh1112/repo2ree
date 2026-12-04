@@ -66,7 +66,6 @@ def test_author_receipts_cross_as_a_typed_document(
     assert payload == {
         "acquire_source": None,
         "evaluate_reproducibility": None,
-        "observe_hardware": None,
         "check_working_environment": None,
         "build_experiment_environment": None,
         "generate_sbom": None,

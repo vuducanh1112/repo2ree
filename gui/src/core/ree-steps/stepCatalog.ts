@@ -35,14 +35,6 @@ export const REE_STEPS: ReeStep[] = [
     params: [],
   },
   {
-    key: "observe_hardware",
-    label: STEP_NAMES.observe_hardware,
-    iconKey: "chip",
-    outcomeLabel: "HBOM profiled",
-    desc: "Inspect the current machine and prefill the HBOM with detected CPU, GPU, memory, storage, and network details.",
-    params: [],
-  },
-  {
     key: "generate_sbom",
     label: STEP_NAMES.generate_sbom,
     iconKey: "package",
@@ -63,7 +55,6 @@ export const REE_STEPS: ReeStep[] = [
 const DEFAULT_REE_STEP_PARAMS: ReeStepParams = {
   evaluate_reproducibility: { strict: false },
   build_experiment_environment: {},
-  observe_hardware: {},
   generate_sbom: {},
   activate_experiment_environment: {},
 };

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from repo2ree_core.analysis.hbom.profiler_utils import Machine, present, read_optional_int, read_optional_text
+from repo2ree_core.hardware.profiler_utils import Machine, present, read_optional_int, read_optional_text
 from repo2ree_ree.hardware import ObservedDisk, ObservedFilesystem, Probe
 
 _SECTOR_BYTES = 512
@@ -42,7 +42,7 @@ def _vendor_name(text: str) -> str | None:
 def profile_filesystem(machine: Machine, workspace: Path) -> tuple[ObservedFilesystem | None, Probe]:
     mountinfo = machine.proc / "self" / "mountinfo"
     source = f"statvfs, {mountinfo}"
-    mount = _mount_of(read_optional_text(mountinfo), workspace.resolve())
+    mount = _mount_of(read_optional_text(mountinfo), machine.realpath(workspace))
     try:
         stats = machine.statvfs(workspace)
     except OSError as exc:

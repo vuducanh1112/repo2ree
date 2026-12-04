@@ -30,7 +30,6 @@ class ExperimentAudit(_AuditModel):
 class ReeAudit(_AuditModel):
     acquire_source: StepAudit
     evaluate_reproducibility: StepAudit
-    observe_hardware: StepAudit
     check_working_environment: StepAudit
     build_experiment_environment: StepAudit
     generate_sbom: StepAudit

@@ -41,7 +41,6 @@ from repo2ree_testbed.exercise import (
     Label,
     LintScripts,
     LoadReeBundle,
-    ObserveHardware,
     PatchReeDefinition,
     ReflogDrift,
     RemoveSource,
@@ -206,8 +205,7 @@ def command_of(step: Step, staged: Path | None = None) -> Command:
         case EvaluateReproducibility(strict=strict):
             return Command(("evaluate-reproducibility", _switch("strict", strict)))
         case (
-            ObserveHardware()
-            | CheckWorkingEnvironment()
+            CheckWorkingEnvironment()
             | BuildExperimentEnvironment()
             | GenerateSbom()
             | CrossCheckSbom()

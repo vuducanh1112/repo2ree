@@ -15,6 +15,7 @@ from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
 from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
+from repo2ree_core.hardware.requirements import run_checks, tell_checks
 from repo2ree_core.operations.steps.source_repository import lay_out_run
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
@@ -142,6 +143,8 @@ def handle_runnable_operation(
         return failed_from_exception(exc, f"failed to commit {kind} receipt: {exc}")
 
     outputs.receipt = receipt
+    if kind == "run_experiment":
+        tell_checks(run_checks(ree.subject.definition.hardware_requirements, outcome.captured), log=log, whose="the")
     log(
         "system",
         "info",

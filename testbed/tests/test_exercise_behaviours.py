@@ -59,7 +59,7 @@ REPORT = {
                 {
                     "kind": "field",
                     "machine": "definition.hbom",
-                    "operation": "observe_hardware",
+                    "operation": "patch_ree_definition",
                     "source": "unset",
                     "target": "set",
                     "count": 0,

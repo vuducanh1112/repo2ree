@@ -21,7 +21,6 @@ from repo2ree_protocol.command import (
     EvaluateReproducibilityArgs,
     EvaluateReproducibilityCommand,
     GenerateSbomCommand,
-    ObserveHardwareCommand,
     RunExperimentArgs,
     RunExperimentCommand,
     VerifyExperimentArgs,
@@ -31,32 +30,6 @@ from repo2ree_ree.reproducibility import ReproducibilityReport
 from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
 
 stages_router = APIRouter(tags=["runs"])
-
-
-class ObserveHardwarePayload(CreateRunPayload):
-    pass
-
-
-@stages_router.post(
-    "/api/v1/rees/{ree_id}/observe-hardware",
-    operation_id="observeHardware",
-    openapi_extra=runs("observe_hardware"),
-    response_model=RunSummary,
-    responses=ERROR_RESPONSES,
-)
-def observe_hardware_route(ree_id: str, payload: ObserveHardwarePayload) -> RunSummary:
-    return RunSummary.model_validate(
-        run_summary(
-            start_single_command_run(
-                ree_id,
-                action="observe_hardware",
-                command=ObserveHardwareCommand(),
-                request_payload={},
-                canceled_message="HBOM run canceled",
-                idempotency_key=payload.idempotency_key,
-            )
-        )
-    )
 
 
 class EvaluateReproducibilityPayload(CreateRunPayload):

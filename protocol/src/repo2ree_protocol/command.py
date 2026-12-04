@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from repo2ree_protocol.argv import POSITIONAL, STDIN, Positional
-from repo2ree_ree.capture import Capture
+from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.review import EvidenceBasis, ReviewLaunch
 from repo2ree_ree.signature import SignatureClaim
@@ -20,7 +20,6 @@ OperationName = Literal[
     "suggest_scripts",
     "lint_scripts",
     "evaluate_reproducibility",
-    "observe_hardware",
     "check_working_environment",
     "build_experiment_environment",
     "generate_sbom",
@@ -57,8 +56,13 @@ class ReviewAcquireSourceArgs(BaseModel):
     )
     turn_off_capture: tuple[Capture, ...] = Field(
         default=(),
-        description="Something every run of this review would capture that it does not: variables, or "
-        "workspace_writes; repeated. Its receipts say it was turned off.",
+        description="Something every run of this review would capture that it does not: hardware, processes, "
+        "network, variables, or workspace_writes; repeated. Its receipts say it was turned off.",
+    )
+    turn_on_capture: tuple[OptInCapture, ...] = Field(
+        default=(),
+        description="Something off by default that every run of this review captures: file_access, every file "
+        "its scripts open; repeated.",
     )
     launch: ReviewLaunch = Field(
         default_factory=ReviewLaunch,
@@ -319,17 +323,6 @@ class VerifyExperimentCommand(BaseModel):
     args: VerifyExperimentArgs
 
 
-class ObserveHardwareArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class ObserveHardwareCommand(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    operation: Literal["observe_hardware"] = "observe_hardware"
-    args: ObserveHardwareArgs = ObserveHardwareArgs()
-
-
 class ActivateExperimentEnvironmentArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -484,7 +477,6 @@ Command = Annotated[
     | EvaluateReproducibilityCommand
     | RunExperimentCommand
     | VerifyExperimentCommand
-    | ObserveHardwareCommand
     | ActivateExperimentEnvironmentCommand
     | CheckWorkingEnvironmentCommand
     | SuggestScriptsCommand

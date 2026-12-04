@@ -15,7 +15,6 @@ from repo2ree_ree.receipt import (
     CheckWorkingEnvironmentReceipt,
     CrossCheckSbomReceipt,
     GenerateSbomReceipt,
-    ObserveHardwareReceipt,
     RunExperimentReceipt,
     VerifyExperimentReceipt,
 )
@@ -181,13 +180,6 @@ class VerifyExperimentOutputs(BaseModel):
     receipt: VerifyExperimentReceipt | None = None
 
 
-class ObserveHardwareOutputs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    hbom_relative_path: str
-    receipt: ObserveHardwareReceipt
-
-
 class SealOutputs(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -251,7 +243,6 @@ OUTPUTS: dict[str, Any] = {
     "evaluate_reproducibility": EvaluateOutputs,
     "run_experiment": RunnableOperationOutputs,
     "verify_experiment": VerifyExperimentOutputs,
-    "observe_hardware": ObserveHardwareOutputs,
     "activate_experiment_environment": RunnableOperationOutputs,
     "check_working_environment": RunnableOperationOutputs,
     "suggest_scripts": InferenceReport,

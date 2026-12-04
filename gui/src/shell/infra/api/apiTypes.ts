@@ -88,8 +88,6 @@ export type BuildExperimentEnvironmentPayload = Schema<"BuildExperimentEnvironme
 
 export type GenerateSbomPayload = Schema<"GenerateSbomPayload">;
 
-export type ObserveHardwarePayload = Schema<"ObserveHardwarePayload">;
-
 export type CrossCheckSbomPayload = Schema<"CrossCheckSbomPayload">;
 
 export type ActivateExperimentEnvironmentPayload = Schema<"ActivateExperimentEnvironmentPayload">;

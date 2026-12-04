@@ -19,7 +19,6 @@ from repo2ree_core.operations.handlers.author.evaluate_reproducibility import (
 from repo2ree_core.operations.handlers.author.generate_sbom import handle_generate_sbom
 from repo2ree_core.operations.handlers.author.lint_scripts import handle_lint_scripts
 from repo2ree_core.operations.handlers.author.load_ree_bundle import handle_load_ree_bundle
-from repo2ree_core.operations.handlers.author.observe_hardware import handle_observe_hardware
 from repo2ree_core.operations.handlers.author.patch_ree_definition import handle_patch_ree_definition
 from repo2ree_core.operations.handlers.author.remove_source import handle_remove_source
 from repo2ree_core.operations.handlers.author.run_experiment import handle_run_experiment
@@ -53,7 +52,6 @@ from repo2ree_protocol.command import (
     GenerateSbomCommand,
     LintScriptsCommand,
     LoadReeBundleCommand,
-    ObserveHardwareCommand,
     PatchReeDefinitionCommand,
     RemoveSourceCommand,
     ReviewAcquireSourceCommand,
@@ -188,8 +186,6 @@ def _dispatch(
         return handle_run_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, VerifyExperimentCommand):
         return handle_verify_experiment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
-    if isinstance(cmd, ObserveHardwareCommand):
-        return handle_observe_hardware(layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, GenerateSbomCommand):
         return handle_generate_sbom(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, CrossCheckSbomCommand):

@@ -42,10 +42,6 @@
       },
       {
         "ree": "author",
-        "operation": "observe_hardware"
-      },
-      {
-        "ree": "author",
         "operation": "write_script",
         "script": "build_experiment_environment",
         "content": {

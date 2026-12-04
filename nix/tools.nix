@@ -62,6 +62,13 @@ let
       pkg = pkgs.shellcheck;
       bin = "shellcheck";
     };
+    # The tracing captures (processes, network, file access) wrap a run in
+    # strace. Static, so ree can copy it next to the workspace for a launch
+    # that runs the script on a node without this store.
+    strace = {
+      pkg = pkgs.pkgsStatic.strace;
+      bin = "strace";
+    };
   };
 
   bins = pkgs.lib.mapAttrs (_name: t: "${t.pkg}/bin/${t.bin}") toolPkgs;

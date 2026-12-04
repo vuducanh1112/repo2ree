@@ -54,12 +54,6 @@ export const RUN_HUD_TABS = [
     operations: ["evaluate_reproducibility"],
   },
   {
-    key: "hbom",
-    abbrev: "HBOM",
-    label: STEP_NAMES.observe_hardware,
-    operations: ["observe_hardware"],
-  },
-  {
     key: "seal",
     abbrev: "SEAL",
     label: "Seal",

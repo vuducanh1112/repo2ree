@@ -8,6 +8,7 @@ from repo2ree_protocol.audit import EvidenceStatus, ExperimentAudit, ReeAudit, S
 from repo2ree_protocol.catalog import ReeStepStatus
 from repo2ree_protocol.verbs import VERBS
 from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.hbom import CPUDefinition
 from repo2ree_ree.model import (
     ExperimentDefinition,
@@ -38,7 +39,6 @@ def _audit_with(**current: bool) -> ReeAudit:
     return ReeAudit(
         acquire_source=step("acquire_source"),
         evaluate_reproducibility=step("evaluate_reproducibility"),
-        observe_hardware=step("observe_hardware"),
         check_working_environment=step("check_working_environment"),
         build_experiment_environment=step("build_experiment_environment"),
         generate_sbom=step("generate_sbom"),
@@ -108,12 +108,15 @@ def test_metadata_needs_a_name_a_version_and_a_description() -> None:
 def test_hardware_is_described_once_it_names_a_component() -> None:
     described = ree_definition(hbom=HardwareDefinition(cpus={"Xeon": CPUDefinition(quantity=2)}))
 
-    assert _statuses(_with(ree_definition(hbom=HardwareDefinition())))["observe_hardware"] == "ready"
-    assert _statuses(_with(described))["observe_hardware"] == "complete"
+    assert _statuses(_with(ree_definition(hbom=HardwareDefinition())))["hardware"] == "ready"
+    assert _statuses(_with(described))["hardware"] == "complete"
 
 
-def test_hardware_is_described_once_it_is_observed() -> None:
-    assert _statuses(bare_ree(), _audit_with(observe_hardware=True))["observe_hardware"] == "complete"
+def test_hardware_is_known_once_the_ree_says_what_it_needs() -> None:
+    needs = ree_definition(hardware_requirements=HardwareRequirements(cpus=2))
+
+    assert _statuses(_with(ree_definition(hardware_requirements=HardwareRequirements())))["hardware"] == "ready"
+    assert _statuses(_with(needs))["hardware"] == "complete"
 
 
 def _experiment() -> ExperimentDefinition:
