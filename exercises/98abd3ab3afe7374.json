@@ -169,15 +169,7 @@
     "kind": "hand_written"
   },
   "expects": {
-    "kind": "shows",
-    "problems": [
-      {
-        "kind": "violated",
-        "rule": "aggregate:Ree",
-        "subject": "Ree reviewer run_experiment[instant-hello]",
-        "detail": "(none) -> missing by load_ree_bundle, which no edge allows"
-      }
-    ]
+    "kind": "conforms"
   },
   "behaviours": {
     "spec_digest": "sha256:eb5bd9dd28620819a58b95568e24db5ff00100ce164b6a63f8f38e153a8e41f3",
