@@ -15,6 +15,7 @@ from repo2ree_core.persistence.files import write_json_atomic
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
+from repo2ree_protocol.build import current_build
 from repo2ree_protocol.command import Command, PatchReeDefinitionArgs, PatchReeDefinitionCommand
 from repo2ree_protocol.execution import ExecutionContext
 from repo2ree_protocol.result import ActionResult
@@ -61,6 +62,7 @@ def test_patch_captures_files_parent_and_run(ree):
     metadata = json.loads(git(ree, "log", "-1", "--format=%b"))
     assert metadata["kind"] == "operation.completed"
     assert metadata["schema_version"] == 2
+    assert metadata["build"] == current_build("repo2ree-core").model_dump()
     assert metadata["record"]["context"] == result.context.model_dump(mode="json")
     assert metadata["record"]["result"]["outputs"] == result.outputs
     assert metadata["record"]["result"]["history"] is None

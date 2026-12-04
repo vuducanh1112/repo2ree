@@ -4,6 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
+from repo2ree_protocol.build import BuildInfo
 from repo2ree_protocol.execution import ExecutionContext
 from repo2ree_protocol.result import ActionResult, DriftedFile, Failure, OperationStatus
 
@@ -74,6 +75,7 @@ class _HistoryCommit(BaseModel):
     selection_version: int = SELECTION_VERSION
     parent: str | None
     tree: str
+    build: BuildInfo
 
 
 class SnapshotCommit(_HistoryCommit):

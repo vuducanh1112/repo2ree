@@ -22,6 +22,7 @@ from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.persistence.lfs import LfsPointer, store_payload
 from repo2ree_core.persistence.ree_manifest import parse_ree_manifest
 from repo2ree_core.processes import run_tool
+from repo2ree_protocol.build import current_build
 from repo2ree_protocol.history import (
     CompletedOperation,
     HistoryCommit,
@@ -35,6 +36,7 @@ from repo2ree_protocol.tools import ToolRun, find_tool
 INITIAL_REF = "refs/repo2ree/initial"
 HISTORY_REF = "refs/heads/ree-history"
 REFLOG_MARK = "repo2ree"
+BUILT_AS = "repo2ree-core"
 REPOSITORY_CONFIG = (
     ("core.logAllRefUpdates", "always"),
     ("gc.reflogExpire", "never"),
@@ -364,6 +366,7 @@ class GitHistory:
             OperationCommit(
                 parent=before,
                 tree=tree,
+                build=current_build(BUILT_AS),
                 run_id=record.run_id,
                 outcome=record.operation_status,
                 attempt_id=record.attempt_id,
@@ -401,7 +404,7 @@ class GitHistory:
             previous_tree = self.git("rev-parse", f"{parent_id}^{{tree}}").stdout.decode().strip()
             if tree == previous_tree:
                 return parent_id
-        return self._commit(operation, SnapshotCommit(parent=parent_id, tree=tree))
+        return self._commit(operation, SnapshotCommit(parent=parent_id, tree=tree, build=current_build(BUILT_AS)))
 
     def capture_initial(self, *, existing: bool) -> str:
         if snapshot := self.initial_snapshot():

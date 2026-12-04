@@ -7735,6 +7735,9 @@
           "title": "Tree",
           "type": "string"
         },
+        "build": {
+          "$ref": "#/$defs/BuildInfo"
+        },
         "kind": {
           "const": "operation.completed",
           "default": "operation.completed",
@@ -7773,6 +7776,7 @@
       "required": [
         "parent",
         "tree",
+        "build",
         "run_id",
         "outcome",
         "attempt_id",
@@ -11676,6 +11680,9 @@
           "title": "Tree",
           "type": "string"
         },
+        "build": {
+          "$ref": "#/$defs/BuildInfo"
+        },
         "kind": {
           "const": "snapshot",
           "default": "snapshot",
@@ -11700,7 +11707,8 @@
       },
       "required": [
         "parent",
-        "tree"
+        "tree",
+        "build"
       ],
       "title": "SnapshotCommit",
       "type": "object"
