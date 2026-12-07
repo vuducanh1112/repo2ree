@@ -142,23 +142,6 @@ def check_requires(
     return finding("inconclusive", occurrence.subject, why, occurrence.event)
 
 
-def check_response(model: Model, eventually: tuple[str, ...], occurrence: Occurrence) -> Finding | None:
-    instance = occurrence.instance
-    if instance is None:
-        return finding("inconclusive", occurrence.subject, "not an entity transition", occurrence.event)
-    later = instance.reached[occurrence.index + 1 :]
-    if any(item.state in eventually for item in later):
-        return None
-    last = instance.reached[-1].event
-    if instance.settled:
-        return finding("violated", occurrence.subject, f"settled in {instance.current}", occurrence.event, last)
-    source = model.evidence.source(last.source)
-    if model.spec.entities[instance.subject].settles_at(source.closed, source.final):
-        reason = f"still {instance.current} when {source.id} closed{' for good' if source.final else ''}"
-        return finding("violated", occurrence.subject, reason, occurrence.event, last)
-    return finding("inconclusive", occurrence.subject, f"still {instance.current}", occurrence.event, last)
-
-
 def check_guard(require: GuardRequirement, occurrence: Occurrence) -> Finding | None:
     if matches(require.where, occurrence.facts):
         return None
@@ -274,10 +257,8 @@ def judge(model: Model, invariant: Invariant, occurrence: Occurrence) -> list[Fi
         found = check_next(model, require, occurrence)
     elif isinstance(require, EntityRequirement | MessageRequirement):
         found = check_requires(model, require, occurrence)
-    elif isinstance(require, GuardRequirement):
-        found = check_guard(require, occurrence)
     else:
-        found = check_response(model, invariant.eventually, occurrence)
+        found = check_guard(require, occurrence)
     return [found] if found is not None else []
 
 

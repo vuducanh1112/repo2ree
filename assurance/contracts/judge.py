@@ -348,8 +348,8 @@ def main() -> int:
     if args.declared:
         sys.stdout.write("".join(f"{claim}\n" for claim in declared_claims()))
         return 0
-    if not args.roots or args.output is None:
-        parser.error("judging needs roots and an output directory")
+    if args.output is None:
+        parser.error("judging needs an output directory")
     report = judge(args.roots)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "contracts.json").write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")

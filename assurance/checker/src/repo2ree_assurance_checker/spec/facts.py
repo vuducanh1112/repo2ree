@@ -19,13 +19,6 @@ def matches(where: Condition, facts: dict[str, JsonValue], trigger: dict[str, Js
                 if not isinstance(value, list) or needle is None or needle not in value:
                     return False
                 continue
-            if "per" in condition:
-                key = (facts if trigger is None else trigger).get(str(condition["per"]))
-                table = condition["in"]
-                options = table.get(key) if isinstance(table, dict) and isinstance(key, str) else None
-                if not isinstance(options, list) or value not in options:
-                    return False
-                continue
             if "not" in condition and value == condition["not"]:
                 return False
             options = condition.get("in")
@@ -39,8 +32,8 @@ def matches(where: Condition, facts: dict[str, JsonValue], trigger: dict[str, Js
 def absent(where: Condition, facts: dict[str, JsonValue], trigger: dict[str, JsonValue] | None = None) -> list[str]:
     missing = [name for name in where if facts.get(name) is None]
     for condition in where.values():
-        if isinstance(condition, dict) and ("per" in condition or "has" in condition):
-            key = str(condition.get("per", condition.get("has")))
+        if isinstance(condition, dict) and "has" in condition:
+            key = str(condition["has"])
             if (facts if trigger is None else trigger).get(key) is None:
                 missing.append(key)
     return missing

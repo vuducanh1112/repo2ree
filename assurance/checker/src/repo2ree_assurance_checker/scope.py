@@ -45,7 +45,7 @@ def _named(invariant: Invariant) -> Iterator[tuple[bool, str]]:
             yield True, entity
         case MessageRequirement(boundary=boundary):
             yield False, boundary
-        case GuardRequirement() | None:
+        case GuardRequirement():
             pass
 
 

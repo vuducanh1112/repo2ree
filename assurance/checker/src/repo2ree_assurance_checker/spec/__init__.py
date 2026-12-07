@@ -153,8 +153,6 @@ class Spec(SpecModel):
                 raise ValueError(f"{invariant.id}: unknown trigger {when.entity}.{list(when.to)}")
             if unknown := set(when.source) - set(entity.states) - {CREATED}:
                 raise ValueError(f"{invariant.id}: unknown trigger source states {sorted(unknown)}")
-            if unknown := set(invariant.eventually) - set(entity.states):
-                raise ValueError(f"{invariant.id}: unknown 'eventually' states {sorted(unknown)}")
         else:
             boundary = self.boundaries.get(when.boundary)
             if boundary is None or when.message not in boundary.messages:
@@ -167,7 +165,7 @@ class Spec(SpecModel):
         if unknown := set(conditions) - set(trigger_facts):
             raise ValueError(f"{invariant.id}: 'where' names undeclared facts {sorted(unknown)}")
         for fact, condition in conditions.items():
-            check_condition(invariant.id, fact, condition, trigger_allowed, trigger_allowed, trigger_facts)
+            check_condition(invariant.id, fact, condition, trigger_allowed, trigger_facts)
         require = invariant.require
         if isinstance(require, NextRequirement):
             following = self.entities.get(require.entity)
@@ -176,14 +174,14 @@ class Spec(SpecModel):
             if unknown := set(require.where) - set(following.facts):
                 raise ValueError(f"{invariant.id}: requirement 'where' names undeclared facts {sorted(unknown)}")
             for fact, condition in require.where.items():
-                check_condition(invariant.id, fact, condition, following.allowed, trigger_allowed, trigger_facts)
+                check_condition(invariant.id, fact, condition, following.allowed, trigger_facts)
             if require.beside is not None:
                 if not set(require.beside.reached) <= set(following.states):
                     raise ValueError(f"{invariant.id}: unknown 'beside' states {list(require.beside.reached)}")
                 if unknown := set(require.beside.where) - set(following.facts):
                     raise ValueError(f"{invariant.id}: 'beside' names undeclared facts {sorted(unknown)}")
                 for fact, condition in require.beside.where.items():
-                    check_condition(invariant.id, fact, condition, following.allowed, trigger_allowed, trigger_facts)
+                    check_condition(invariant.id, fact, condition, following.allowed, trigger_facts)
             if following.partition != self.trigger_partition(when):
                 raise ValueError(f"{invariant.id}: trigger and requirement are partitioned differently")
         if isinstance(require, EachRequirement):
@@ -213,7 +211,7 @@ class Spec(SpecModel):
             if unknown := set(require.where) - set(entity_target.facts):
                 raise ValueError(f"{invariant.id}: requirement 'where' names undeclared facts {sorted(unknown)}")
             for fact, condition in require.where.items():
-                check_condition(invariant.id, fact, condition, entity_target.allowed, trigger_allowed, trigger_facts)
+                check_condition(invariant.id, fact, condition, entity_target.allowed, trigger_facts)
             partition = entity_target.partition
         else:
             boundary = self.boundaries.get(require.boundary)

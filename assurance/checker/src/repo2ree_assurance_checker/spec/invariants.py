@@ -96,11 +96,10 @@ type Requirement = (
 
 class Invariant(SpecModel):
     id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]*$")]
-    pattern: Literal["requires", "response", "guard", "excludes", "next", "each"]
+    pattern: Literal["requires", "guard", "excludes", "next", "each"]
     summary: str
     when: EntityTrigger | MessageTrigger
-    require: Requirement | None = None
-    eventually: tuple[Name, ...] = ()
+    require: Requirement
 
     @model_validator(mode="after")
     def pattern_fields(self) -> Self:
@@ -110,13 +109,10 @@ class Invariant(SpecModel):
             "excludes": (ExclusionRequirement,),
             "next": (NextRequirement,),
             "each": (EachRequirement,),
-            "response": (type(None),),
         }
         if not isinstance(self.require, expected[self.pattern]):
             raise ValueError(f"{self.id}: '{self.pattern}' does not take this 'require'")
-        if (self.pattern == "response") != bool(self.eventually):
-            raise ValueError(f"{self.id}: only 'response' takes 'eventually'")
-        if self.pattern in {"response", "guard", "excludes", "next"} and not isinstance(self.when, EntityTrigger):
+        if self.pattern in {"guard", "excludes", "next"} and not isinstance(self.when, EntityTrigger):
             raise ValueError(f"{self.id}: '{self.pattern}' takes an entity trigger")
         return self
 
@@ -126,41 +122,23 @@ def check_condition(
     fact: str,
     condition: JsonValue,
     listed: Mapping[str, tuple[str, ...]],
-    trigger_listed: Mapping[str, tuple[str, ...]],
     trigger_facts: Collection[str],
 ) -> None:
     values = listed.get(fact)
 
-    def named(items: list[JsonValue], context: str = "") -> None:
+    def named(items: list[JsonValue]) -> None:
         if values is not None and (unknown := [item for item in items if item not in values]):
-            raise ValueError(f"{owner}: {fact}{context} names values its declaration does not list: {unknown}")
+            raise ValueError(f"{owner}: {fact} names values its declaration does not list: {unknown}")
 
     if isinstance(condition, dict):
         if set(condition) == {"has"}:
             if not isinstance(condition["has"], str) or condition["has"] not in trigger_facts:
                 raise ValueError(f"{owner}: 'has' names {condition['has']!r}, which is not a trigger fact")
             return
-        if set(condition) == {"per", "in"}:
-            by, table = condition["per"], condition["in"]
-            if not isinstance(by, str) or by not in trigger_facts:
-                raise ValueError(f"{owner}: 'per' names {by!r}, which is not a trigger fact")
-            if not isinstance(table, dict) or not all(isinstance(items, list) for items in table.values()):
-                raise ValueError(f"{owner}: with 'per', 'in' takes a list of values for each value of {by}")
-            keys = trigger_listed.get(by)
-            if keys is None:
-                raise ValueError(f"{owner}: 'per' needs {by} to list its values")
-            if set(table) != set(keys):
-                missing, extra = sorted(set(keys) - set(table)), sorted(set(table) - set(keys))
-                raise ValueError(
-                    f"{owner}: 'in' must give a list for each value of {by}: missing {missing}, unlisted {extra}"
-                )
-            for key, items in table.items():
-                named(items, f" for {by} {key}")  # type: ignore[arg-type]
-            return
         if len(condition) != 1 or next(iter(condition)) not in {"not", "in"}:
             raise ValueError(
                 f"{owner}: a condition is a value, {{not = value}}, {{in = [values]}}, {{group = ...}}, "
-                "{has = fact}, or {per = fact, in = {value = [values]}}"
+                "or {has = fact}"
             )
         if "in" in condition:
             if not isinstance(condition["in"], list):

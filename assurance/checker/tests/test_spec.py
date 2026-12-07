@@ -230,7 +230,6 @@ def test_a_revision_with_vocabulary_and_rules_in_one_file_still_reads() -> None:
         ({"when": {"entity": "AuthorApiAction", "to": "succeeded", "where": {"colour": "red"}}}, "undeclared facts"),
         ({"require": {"entity": "Attempt", "key_from": "outcome", "reached": "captured"}}, "not a trigger fact"),
         ({"require": {"entity": "Attempt", "key_from": "attempt_id", "reached": "done"}}, "unknown requirement"),
-        ({"pattern": "response"}, "'response' does not take this 'require'"),
         ({"pattern": "guard"}, "'guard' does not take this 'require'"),
         (
             {"require": {"entity": "Receipt", "in_states": ["stale"]}, "pattern": "excludes"},

@@ -62,7 +62,7 @@ def export_spec(spec: Spec, sources: tuple[Source, ...]) -> dict[str, Any]:
         _dump(invariant)
         | {
             "when": _tagged(invariant.when),
-            "require": None if invariant.require is None else _tagged(invariant.require),
+            "require": _tagged(invariant.require),
         }
         for invariant in spec.invariants
     ]
