@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Mapping
+from pathlib import PurePosixPath
 
 from pydantic import BaseModel, ConfigDict
 
@@ -94,7 +95,7 @@ def the_environment_held_is_the_one_built(ree: Ree, files: Mapping[str, Held]) -
     receipt = ree.subject.receipts.build_experiment_environment
     if receipt is None:
         return True
-    environment = files.get(f"{ARTIFACTS}/{receipt.artifact_path}")
+    environment = files.get(f"{ARTIFACTS}/{PurePosixPath(receipt.artifact_path).name}")
     if environment is None:
         return True
     return environment.digest == receipt.produced_artifact_digest

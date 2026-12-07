@@ -190,11 +190,10 @@ fails, or checks outputs by a review's verify-experiment."""
 items = [
   "claim:sealed_ree_invariants.no_receipt_is_about_an_undeclared_source",
   "claim:sealed_ree_invariants.the_cross_check_checked_the_current_sbom_and_report",
-  "claim:evidence_invariants.the_environment_held_is_the_one_built",
   "claim:review_acquire_source.the_review_expects_the_source_the_author_acquired#1",
 ]
-reason = """Every gated sealed REE declares and acquired its source, carries no experiment environment, and was \
-sealed without a cross-check of its SBOM."""
+reason = """Every gated sealed REE declares and acquired its source, and was sealed without a cross-check of \
+its SBOM."""
 
 [[unreached]]
 items = [
