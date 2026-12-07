@@ -543,7 +543,26 @@ def test_a_current_step_runs_nothing_unless_asked_again(
     assert receipt.run_id == "activation-2"
 
 
-def _ran(layout: ReeLayout, monkeypatch: pytest.MonkeyPatch, content: bytes = b"result") -> None:
+def test_a_current_experiment_reports_the_experiment_environment_its_run_reported(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    layout, _store = _workbench(tmp_path, monkeypatch)
+    ran = _ran(layout, monkeypatch)
+
+    current = run_experiment.handle_run_experiment(
+        RunExperimentArgs(experiment_name=_EXPERIMENT_NAME),
+        run_id="experiment-current",
+        log=lambda *args: None,
+        is_canceled=lambda: False,
+        layout=layout,
+    )
+
+    assert current.status == "succeeded"
+    assert current.outputs["experiment_environment_path"] == ran.outputs["experiment_environment_path"] == "runtime.tar"
+
+
+def _ran(layout: ReeLayout, monkeypatch: pytest.MonkeyPatch, content: bytes = b"result") -> ActionResult:
     def runs(**kwargs: object) -> ExperimentRunOutcome:
         workspace = kwargs["workspace"]
         assert isinstance(workspace, Path)
@@ -561,6 +580,7 @@ def _ran(layout: ReeLayout, monkeypatch: pytest.MonkeyPatch, content: bytes = b"
         layout=layout,
     )
     assert ran.status == "succeeded", ran.failure
+    return ran
 
 
 def _verified(layout: ReeLayout, run_id: str = "verification-1", *, again: bool = False) -> ActionResult:

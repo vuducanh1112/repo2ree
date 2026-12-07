@@ -58,7 +58,8 @@ def handle_runnable_operation(
         ree = load_ree(layout, store)
         definition = _select_definition(ree, kind, experiment_name)
         if not again and (current := _current_receipt(ree, definition)) is not None:
-            return _already_current(definition, current, log)
+            declared = ree.subject.definition.experiment_environment.artifact_path
+            return _already_current(definition, current, declared, log)
         experiment_environment_path, experiment_environment_digest = _check_preconditions(ree, definition)
         workspace = lay_out_run(layout, ree, run_id, environment=True)
         activation = _check_activation(ree, workspace)
@@ -174,6 +175,7 @@ def _current_receipt(
 def _already_current(
     definition: RunnableDefinition,
     receipt: ActivateExperimentEnvironmentReceipt | RunExperimentReceipt,
+    experiment_environment_path: ExperimentEnvironmentPath | None,
     log: LogSink,
 ) -> ActionResult:
     label = definition.name if isinstance(definition, ExperimentDefinition) else "activation"
@@ -181,7 +183,7 @@ def _already_current(
     outputs = RunnableOperationOutputs(
         subject_name=label,
         exit_code=0,
-        experiment_environment_path=str(getattr(receipt, "experiment_environment_path", None) or ""),
+        experiment_environment_path=str(experiment_environment_path or ""),
         receipt=receipt,
     )
     return ActionResult(status="succeeded", exit_code=0, outputs=outputs.model_dump(mode="json", exclude_none=True))
