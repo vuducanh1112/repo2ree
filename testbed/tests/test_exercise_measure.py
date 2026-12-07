@@ -40,7 +40,7 @@ def test_each_case_is_measured_on_a_machine_of_its_own_with_its_workdir_mounted(
         yield Machine(MEASURED.name, name, mounted)
 
     def measured(
-        case: ExerciseCase, workdir: Path, directory: Path, measuring: Measuring
+        case: ExerciseCase, workdir: Path, directory: Path, measuring: Measuring, origin_host: str
     ) -> tuple[ExerciseCase, list[str]]:
         return case, []
 

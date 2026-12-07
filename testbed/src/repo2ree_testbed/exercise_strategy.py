@@ -23,11 +23,13 @@ from repo2ree_testbed.exercise import (
     Drift,
     EvaluateReproducibility,
     Exercise,
+    Fetched,
     FileChange,
     FileDrift,
     FilePart,
     FromRecipe,
     GenerateSbom,
+    GitHistory,
     HistoryChange,
     HistoryDrift,
     InitializeRee,
@@ -49,6 +51,7 @@ from repo2ree_testbed.exercise import (
     SealSignature,
     SignRee,
     SignReview,
+    Source,
     Step,
     SuggestScripts,
     Text,
@@ -114,9 +117,23 @@ REVIEW: Final[tuple[Stage, ...]] = (
     lambda ree: ReviewVerifyExperiment(ree=ree, review=REVIEWS[0], experiment=EXPERIMENT),
     lambda ree: SignReview(ree=ree, review=REVIEWS[0]),
 )
+UPLOADED: Final = Uploaded(project=INSTANT.name)
+SOURCES: Final[st.SearchStrategy[Source]] = st.one_of(
+    st.just(UPLOADED),
+    st.builds(Fetched, origin=st.just("tarball")),
+    st.builds(
+        Fetched, origin=st.just("git"), pinned=st.booleans(), history=st.sampled_from((None, *get_args(GitHistory)))
+    ),
+)
+
+
+def authoring(source: Source) -> tuple[Stage, ...]:
+    return (AUTHORING[0], lambda ree: AcquireSource(ree=ree, source=source), *AUTHORING[2:])
+
+
 AUTHORING: Final[tuple[Stage, ...]] = (
     lambda ree: InitializeRee(ree=ree),
-    lambda ree: AcquireSource(ree=ree, source=Uploaded(project=INSTANT.name)),
+    lambda ree: AcquireSource(ree=ree, source=UPLOADED),
     _recipe("check_working_environment"),
     lambda ree: CheckWorkingEnvironment(ree=ree),
     lambda ree: PatchReeDefinition(ree=ree, patch=DECLARE_ENVIRONMENT),
@@ -184,7 +201,7 @@ def _deviation(ree: Label, others: tuple[Label, ...]) -> st.SearchStrategy[Step]
     experiments = st.sampled_from((EXPERIMENT, UNDECLARED))
     operations: list[st.SearchStrategy[Step]] = [
         st.just(InitializeRee(ree=ree)),
-        st.just(AcquireSource(ree=ree, source=Uploaded(project=INSTANT.name))),
+        SOURCES.map(lambda source: AcquireSource(ree=ree, source=source)),
         st.just(RemoveSource(ree=ree)),
         _patch(ree),
         _script(ree),
@@ -281,7 +298,8 @@ def _drifts(steps: tuple[Step, ...]) -> st.SearchStrategy[tuple[Drift, ...]]:
 @st.composite
 def exercises(draw: st.DrawFn, max_steps: int = 30) -> Exercise:
     rees: tuple[Label, ...] = draw(st.sampled_from(((AUTHOR,), (AUTHOR, REVIEWER))))
-    pipelines = {AUTHOR: ALONE if len(rees) == 1 else AUTHORING, REVIEWER: REVIEWING}
+    authored = authoring(draw(SOURCES))
+    pipelines = {AUTHOR: (*authored, *REVIEW) if len(rees) == 1 else authored, REVIEWER: REVIEWING}
     stage = dict.fromkeys(rees, 0)
     steps: list[Step] = []
     for _ in range(draw(st.integers(min_value=1, max_value=max_steps))):

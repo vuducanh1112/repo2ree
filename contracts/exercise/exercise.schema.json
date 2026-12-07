@@ -346,29 +346,38 @@
           "title": "Kind",
           "type": "string"
         },
-        "origin_url": {
-          "minLength": 1,
-          "title": "Origin Url",
-          "type": "string"
-        },
-        "source_type": {
+        "origin": {
           "enum": [
             "git",
-            "tarball",
-            "zip"
+            "tarball"
           ],
-          "title": "Source Type",
+          "title": "Origin",
           "type": "string"
         },
-        "revision": {
-          "default": "",
-          "title": "Revision",
-          "type": "string"
+        "pinned": {
+          "default": false,
+          "title": "Pinned",
+          "type": "boolean"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "enum": [
+                "full",
+                "tip"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "History"
         }
       },
       "required": [
-        "origin_url",
-        "source_type"
+        "origin"
       ],
       "title": "Fetched",
       "type": "object"

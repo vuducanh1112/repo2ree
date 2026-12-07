@@ -44,7 +44,8 @@ from repo2ree_testbed.exercise_case import (
     unmet,
     write,
 )
-from repo2ree_testbed.exercise_cli import Answer, CliReplay, Ran, Replayed, command_of
+from repo2ree_testbed.exercise_cli import Answer, CliReplay, Ran, Replayed, UnreplayableError, command_of
+from repo2ree_testbed.exercise_origins import ServedOrigins
 from repo2ree_testbed.exercise_signing import OTHER_SEAL, REVIEW_PREDICATE, SEAL_PREDICATE, review_bundle, seal_bundle
 from repo2ree_testbed.exercise_strategy import ALONE, AUTHOR, EXPERIMENT, REVIEWER, REVIEWING, exercises
 from repo2ree_testbed.exercise_verdict import (
@@ -61,6 +62,9 @@ from repo2ree_testbed.exercise_verdict import (
 )
 
 SEAL = "sha256:" + "a" * 64
+SERVED = ServedOrigins(
+    git_url="http://origin/instant.git", tarball_url="http://origin/instant.tar.gz", first_commit="a" * 40
+)
 OPERATIONS = {kind.model_fields["operation"].default for kind in get_args(get_args(Step.__value__)[0])}
 
 
@@ -69,7 +73,7 @@ def every_operation() -> list[Step]:
     steps = [stage(AUTHOR) for stage in ALONE] + [stage(REVIEWER) for stage in REVIEWING]
     return [
         *steps,
-        AcquireSource(ree=AUTHOR, source=Fetched(origin_url="https://example.org/a.git", source_type="git")),
+        AcquireSource(ree=AUTHOR, source=Fetched(origin="git", pinned=True, history="tip")),
         RemoveSource(ree=AUTHOR),
         SuggestScripts(ree=AUTHOR, targets=targets),
         LintScripts(ree=AUTHOR, targets=targets),
@@ -89,7 +93,7 @@ def test_the_samples_hold_every_operation() -> None:
 
 @pytest.mark.parametrize("step", every_operation(), ids=lambda step: step.operation)
 def test_a_step_runs_the_command_ree_schema_gives_its_operation_with_options_it_has(step: Step) -> None:
-    command = command_of(step, Path("/staged/file"))
+    command = command_of(step, Path("/staged/file"), SERVED)
     described = schema_command(command.words)
     assert step.operation in described["operations"]
     spelled = {word.split("=")[0] for word in command.words if word.startswith("--")}
@@ -349,3 +353,29 @@ def test_a_case_s_coverage_is_kept_apart_and_read_back_with_it(tmp_path: Path) -
     assert read == case
     assert unmeasured(read) is None
     assert unmeasured(read.model_copy(update={"coverage": None})) == f"{case.digest} has no coverage measured yet"
+
+
+def test_a_fetch_names_the_served_origin_and_the_commit_it_pins() -> None:
+    pinned = command_of(
+        AcquireSource(ree=AUTHOR, source=Fetched(origin="git", pinned=True, history="tip")), None, SERVED
+    )
+    assert pinned.words == (
+        "acquire-source",
+        "--origin-url",
+        SERVED.git_url,
+        "--source-type",
+        "git",
+        "--revision",
+        SERVED.first_commit,
+        "--history",
+        "tip",
+    )
+    tarball = command_of(AcquireSource(ree=AUTHOR, source=Fetched(origin="tarball")), None, SERVED)
+    assert tarball.words == ("acquire-source", "--origin-url", SERVED.tarball_url, "--source-type", "tarball")
+    with pytest.raises(UnreplayableError):
+        command_of(AcquireSource(ree=AUTHOR, source=Fetched(origin="tarball")), None)
+
+
+def test_only_a_git_origin_pins_a_commit_or_keeps_a_history() -> None:
+    with pytest.raises(ValueError, match="only a git origin"):
+        Fetched(origin="tarball", pinned=True)

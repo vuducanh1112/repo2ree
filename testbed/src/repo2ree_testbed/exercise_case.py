@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.exercise import Exercise
 from repo2ree_testbed.exercise_behaviours import Behaviour, ordered
-from repo2ree_testbed.exercise_cli import Measuring, covered_ree
+from repo2ree_testbed.exercise_cli import LOCAL_HOST, Measuring, covered_ree
 from repo2ree_testbed.exercise_verdict import (
     Arcs,
     Problem,
@@ -171,9 +171,13 @@ def cases(directory: Path = CASES) -> tuple[ExerciseCase, ...]:
 
 
 def measure(
-    case: ExerciseCase, workdir: Path, directory: Path = CASES, measuring: Measuring = covered_ree
+    case: ExerciseCase,
+    workdir: Path,
+    directory: Path = CASES,
+    measuring: Measuring = covered_ree,
+    origin_host: str = LOCAL_HOST,
 ) -> tuple[ExerciseCase, list[str]]:
-    trace = judge(case.exercise, workdir, measured=True, measuring=measuring)
+    trace = judge(case.exercise, workdir, measured=True, measuring=measuring, origin_host=origin_host)
     keep(workdir, trace)
     behaviours = CaseBehaviours(spec_digest=trace.spec_digest, behaviours=trace.behaviours)
     measured = case.model_copy(update={"behaviours": behaviours, "coverage": coverage_of(trace.arcs or {})})

@@ -66,7 +66,12 @@ def machine_for(name: str, mounted: Path) -> Iterator[Machine]:
 def on_machine(machine: Machine) -> Callable[[Exercise, Path, bool], Trace]:
     def judged(exercise: Exercise, workdir: Path, measured: bool) -> Trace:
         return judge(
-            exercise, workdir, measured=measured, run=machine_ree(machine), measuring=covered_machine_ree(machine)
+            exercise,
+            workdir,
+            measured=measured,
+            run=machine_ree(machine),
+            measuring=covered_machine_ree(machine),
+            origin_host=workbench_host()[0],
         )
 
     return judged
@@ -75,7 +80,9 @@ def on_machine(machine: Machine) -> Callable[[Exercise, Path, bool], Trace]:
 def _measure(case: ExerciseCase, workdir: Path, directory: Path) -> Measured:
     shutil.rmtree(workdir, ignore_errors=True)
     with machine_for(f"measure-{case.digest}", workdir) as machine:
-        measured, differences = measure(case, workdir, directory, covered_machine_ree(machine))
+        measured, differences = measure(
+            case, workdir, directory, covered_machine_ree(machine), origin_host=workbench_host()[0]
+        )
     files = measured.coverage.files if measured.coverage else {}
     return Measured(
         case=measured,

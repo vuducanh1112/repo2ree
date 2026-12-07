@@ -15,6 +15,8 @@ ExperimentName = Annotated[str, Field(min_length=1)]
 SealSignature = Literal["valid", "foreign_key", "other_seal", "other_claim", "tampered"]
 ReviewSignature = Literal["valid", "foreign_key", "other_seal", "other_record", "tampered"]
 BundleCorruption = Literal["intact", "truncated", "unknown_head", "objects_removed", "file_changed", "foreign_commit"]
+ServedOrigin = Literal["git", "tarball"]
+GitHistory = Literal["full", "tip"]
 FaultKind = Literal["kill", "no_space", "history_locked"]
 FaultPoint = Literal["pending", "executing", "completed"]
 
@@ -30,9 +32,15 @@ class Uploaded(_Model):
 
 class Fetched(_Model):
     kind: Literal["fetched"] = "fetched"
-    origin_url: Annotated[str, Field(min_length=1)]
-    source_type: Literal["git", "tarball", "zip"]
-    revision: str = ""
+    origin: ServedOrigin
+    pinned: bool = Field(default=False, exclude_if=lambda pinned: not pinned)
+    history: GitHistory | None = Field(default=None, exclude_if=lambda history: history is None)
+
+    @model_validator(mode="after")
+    def _a_tarball_has_no_commits(self) -> Self:
+        if self.origin != "git" and (self.pinned or self.history is not None):
+            raise ValueError("only a git origin pins a commit or keeps a history")
+        return self
 
 
 class FromRecipe(_Model):

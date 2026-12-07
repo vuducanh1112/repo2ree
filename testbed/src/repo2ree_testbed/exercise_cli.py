@@ -62,10 +62,12 @@ from repo2ree_testbed.exercise import (
     WriteScript,
 )
 from repo2ree_testbed.exercise_bundle import corrupted
+from repo2ree_testbed.exercise_origins import ServedOrigins, served
 from repo2ree_testbed.exercise_signing import review_bundle, seal_bundle
 from repo2ree_testbed.showcases import ALL_PROJECTS, Project, ProjectName
 
 STEP_SECONDS: Final = 900
+LOCAL_HOST: Final = "127.0.0.1"
 LOG_LINES: Final = 30
 PROJECTS: Final[dict[ProjectName, Project]] = {project.name: project for project in ALL_PROJECTS}
 
@@ -179,22 +181,26 @@ def _switch(name: str, on: bool) -> str:
     return f"--{name}" if on else f"--no-{name}"
 
 
-def command_of(step: Step, staged: Path | None = None) -> Command:
+def command_of(step: Step, staged: Path | None = None, served: ServedOrigins | None = None) -> Command:
     match step:
         case InitializeRee(name=name):
             return Command(("initialize-ree", "--name", name or step.ree))
         case AcquireSource(source=Uploaded()):
             return Command(("acquire-source", "--archive", str(staged)))
-        case AcquireSource(source=Fetched(origin_url=url, source_type=kind, revision=revision)):
-            pinned = ("--revision", revision) if revision else ()
-            return Command(("acquire-source", "--origin-url", url, "--source-type", kind, *pinned))
+        case AcquireSource(source=Fetched(origin=origin, pinned=pinned, history=history)):
+            if served is None:
+                raise UnreplayableError("a fetch needs the origins served")
+            url = served.git_url if origin == "git" else served.tarball_url
+            revision = ("--revision", served.first_commit) if pinned else ()
+            kept = ("--history", history) if history else ()
+            return Command(("acquire-source", "--origin-url", url, "--source-type", origin, *revision, *kept))
         case RemoveSource():
             return Command(("remove-source",))
         case LoadReeBundle():
             return Command(("load-ree-bundle", "--archive", str(staged)))
         case PatchReeDefinition(patch=patch, expected_version=expected):
-            pinned = ("--expected-version", expected) if expected else ()
-            return Command(("patch-ree-definition", *pinned), patch.model_dump_json(exclude_none=True).encode())
+            expecting = ("--expected-version", expected) if expected else ()
+            return Command(("patch-ree-definition", *expecting), patch.model_dump_json(exclude_none=True).encode())
         case WriteScript(script=script, experiment=experiment, content=content):
             target = f"{script}:{experiment}" if experiment else script
             text = content.text if isinstance(content, Text) else PROJECTS[content.project].recipe(content.file)
@@ -272,6 +278,7 @@ def _outputs(ran: Ran) -> dict[str, JsonValue]:
 class CliReplay:
     run: RunRee
     workdir: Path
+    origin_host: str = LOCAL_HOST
 
     def root(self, label: Label) -> Path:
         return self.workdir / "rees" / label
@@ -395,6 +402,13 @@ class CliReplay:
     def replay(self, exercise: Exercise) -> tuple[Replayed, ...]:
         if exercise.faults:
             raise UnreplayableError("the CLI replay lands no faults yet")
+        fetches = any(isinstance(step, AcquireSource) and isinstance(step.source, Fetched) for step in exercise.steps)
+        if not fetches:
+            return self._replay(exercise, None)
+        with served(self.workdir / "origins", self.origin_host, self.workdir / "logs" / "origins.log") as origins:
+            return self._replay(exercise, origins)
+
+    def _replay(self, exercise: Exercise, origins: ServedOrigins | None) -> tuple[Replayed, ...]:
         self.root(exercise.rees[0]).parent.mkdir(parents=True, exist_ok=True)
         journal = EnvironmentJournal(self.journals)
         drifts = list(enumerate(exercise.drifts))
@@ -408,7 +422,7 @@ class CliReplay:
             prepared = self._prepare(journal, index, step)
             ran = None
             if prepared.made:
-                ran = self._command(journal, step.ree, command_of(step, prepared.staged))
+                ran = self._command(journal, step.ree, command_of(step, prepared.staged, origins))
             replayed.append(
                 Replayed(step=index, ree=step.ree, operation=step.operation, prepared=prepared.ran, ran=ran)
             )

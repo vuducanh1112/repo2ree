@@ -10,8 +10,9 @@ import pytest
 from repo2ree_testbed.artifacts import execution_id, run_dir
 from repo2ree_testbed.cli_machine import Machine, keep_histories
 from repo2ree_testbed.exercise_case import CASES, ExerciseCase, cases, drifted, unmeasured, unmet
-from repo2ree_testbed.exercise_cli import CliReplay, RunRee, local_ree, machine_ree
+from repo2ree_testbed.exercise_cli import LOCAL_HOST, CliReplay, RunRee, local_ree, machine_ree
 from repo2ree_testbed.exercise_verdict import judge, keep
+from repo2ree_testbed.stack.services import workbench_host
 
 DIRECTORY = Path(os.environ.get("EXERCISE_CASES", str(CASES)))
 KEPT = os.environ.get("E2E_KEPT_REE_DIR")
@@ -29,7 +30,7 @@ def test_a_case_shows_what_it_expects(case: ExerciseCase) -> None:
         else machine.workdir / case.digest
     )
     shutil.rmtree(workdir, ignore_errors=True)
-    trace = judge(case.exercise, workdir, run=run)
+    trace = judge(case.exercise, workdir, run=run, origin_host=LOCAL_HOST if machine is None else workbench_host()[0])
     if KEPT:
         for root in CliReplay(run, workdir).histories(case.exercise):
             keep_histories(root, Path(KEPT) / root.name)

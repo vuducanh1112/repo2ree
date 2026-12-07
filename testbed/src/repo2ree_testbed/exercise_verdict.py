@@ -18,7 +18,16 @@ from pydantic import BaseModel, ConfigDict
 from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.exercise import Exercise
 from repo2ree_testbed.exercise_behaviours import Behaviour, from_report, ordered, outcomes
-from repo2ree_testbed.exercise_cli import CliReplay, Measuring, Ran, Replayed, RunRee, covered_ree, local_ree
+from repo2ree_testbed.exercise_cli import (
+    LOCAL_HOST,
+    CliReplay,
+    Measuring,
+    Ran,
+    Replayed,
+    RunRee,
+    covered_ree,
+    local_ree,
+)
 
 CLI_SCHEMA: Final = ROOT / "contracts/cli/cli.schema.json"
 
@@ -237,9 +246,10 @@ def judge(
     measured: bool = False,
     run: RunRee = local_ree,
     measuring: Measuring = covered_ree,
+    origin_host: str = LOCAL_HOST,
 ) -> Trace:
     data = workdir / "coverage"
-    replay = CliReplay(measuring(data) if measured else run, workdir)
+    replay = CliReplay(measuring(data) if measured else run, workdir, origin_host)
     replayed = replay.replay(exercise)
     checked = behaviour(replay.histories(exercise), workdir / "check", replay.journals)
     problems = (*answer_problems(replayed), *checked.problems)

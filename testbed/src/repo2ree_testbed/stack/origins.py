@@ -118,7 +118,7 @@ class Origins:
                     stderr=subprocess.STDOUT,
                 )
             )
-        _wait_listening(port)
+        wait_listening(port)
         return Served(
             git_url=f"http://{self.host}:{port}/{REPOSITORY}",
             tarball_url=f"http://{self.host}:{port}/{TARBALL}",
@@ -137,7 +137,7 @@ class Origins:
         self.processes = []
 
 
-def _wait_listening(port: int, attempts: int = 50) -> None:
+def wait_listening(port: int, attempts: int = 50) -> None:
     for _ in range(attempts):
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
