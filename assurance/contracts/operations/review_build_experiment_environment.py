@@ -22,9 +22,12 @@ def a_certification_is_refused_unless_the_source_is_reproduced_and_the_environme
     attempt: CompletedOperation,
 ) -> bool:
     declared = reviewed.subject.definition.experiment_environment.artifact_path
-    bundled = declared is not None and f"{ARTIFACTS}/{PurePosixPath(declared).name}" in {
-        entry.path for entry in reviewed.subject.contents.entries
-    }
+    if reviewed.seal is None:
+        bundled = declared is not None and reviewed.subject.receipts.build_experiment_environment is not None
+    else:
+        bundled = declared is not None and f"{ARTIFACTS}/{PurePosixPath(declared).name}" in {
+            entry.path for entry in reviewed.subject.contents.entries
+        }
     acquired = before is not None and any(
         step.step == "acquire_source" and step.status == "completed" for step in before.steps
     )

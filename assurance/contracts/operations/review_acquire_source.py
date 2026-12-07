@@ -19,7 +19,10 @@ from repo2ree_ree.review import (
 def bases_the_ree_holds(reviewed: Ree) -> set[EvidenceBasis]:
     source = reviewed.subject.definition.source
     fetchable = source is not None and bool(source.origin_url) and source.source_type in ("git", "tarball", "zip")
-    bundled = SNAPSHOT in {entry.path for entry in reviewed.subject.contents.entries}
+    if reviewed.seal is None:
+        bundled = reviewed.subject.receipts.acquire_source is not None
+    else:
+        bundled = SNAPSHOT in {entry.path for entry in reviewed.subject.contents.entries}
     held: set[EvidenceBasis] = set()
     if fetchable:
         held.add("independent")
@@ -62,13 +65,15 @@ def the_review_is_opened_as_asked(after: ReviewRecord, args: ReviewAcquireSource
 
 
 def the_review_names_the_ree_it_reviews(after: ReviewRecord, reviewed: Ree) -> bool:
-    definition, seal = reviewed.subject.definition, reviewed.seal
-    return seal is not None and after.subject == ReviewSubject(
+    definition = reviewed.subject.definition
+    named = ReviewSubject(
         name=definition.name,
         version=definition.catalog.version,
-        ree_digest=seal.ree_digest,
         experiments=tuple(experiment.name for experiment in definition.experiments),
     )
+    if reviewed.seal is None:
+        return after.subject == named
+    return after.subject == named.model_copy(update={"ree_digest": reviewed.seal.ree_digest})
 
 
 def an_acquisition_starts_the_review_afresh(after: ReviewRecord, receipt: ReviewAcquireSourceReceipt) -> bool:
