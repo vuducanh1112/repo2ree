@@ -6,6 +6,7 @@ from scripts.vocabulary.readers import (
     CommandsRunByName,
     ContractSet,
     GuiVocabularySet,
+    OperationContracts,
     OperationsNamed,
     RoutedOperations,
     SourceSet,
@@ -66,6 +67,7 @@ VOCABULARIES = (
     Vocabulary("operations", SPEC, CatalogueTable("operations"), "Every operation core runs on an REE."),
     Vocabulary("review_operations", SPEC, CatalogueTable("review_operations"), "Every operation on a review."),
     Vocabulary("spec.receipts", SPEC, SpecReceipts(), "The Ree aggregate's receipts."),
+    Vocabulary("spec.operation_contracts", SPEC, OperationContracts(), "The operations a contract is written for."),
     Vocabulary("spec.groups", SPEC, SpecFieldGroups(), "The groups the aggregate's fields are drawn in."),
     Vocabulary(
         "spec.attempt_unsettled",
@@ -322,6 +324,7 @@ VOCABULARIES = (
 )
 
 EDGES = (
+    Edge("spec.operation_contracts", EQUALS, OPERATIONS),
     Edge("contracts.operation_names", WITHIN, OPERATIONS),
     Edge("exercise.operations", EQUALS, OPERATIONS),
     Edge("exercise.fault_points", EQUALS, ("spec.attempt_unsettled",)),

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import fnmatch
 import re
 from dataclasses import dataclass
@@ -43,6 +44,30 @@ class CatalogueTable(Reader):
 
     def read(self, context: Context) -> tuple[Located, ...]:
         return (Located(f"spec:{self.table}", frozenset(getattr(context.spec(), self.table))),)
+
+
+OPERATION_CONTRACTS = "assurance/contracts/operation_contracts.py"
+CONTRACT_TABLES = ("OPERATION_CONTRACTS", "REVIEW_OPERATION_CONTRACTS")
+
+
+@dataclass(frozen=True)
+class OperationContracts(Reader):
+    def describe(self) -> str:
+        return f"the operations a contract is run for ({OPERATION_CONTRACTS}::{'|'.join(CONTRACT_TABLES)})"
+
+    def read(self, context: Context) -> tuple[Located, ...]:
+        tree = ast.parse((ROOT / OPERATION_CONTRACTS).read_text(encoding="utf-8"))
+        keys = (
+            key.value
+            for node in tree.body
+            if isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id in CONTRACT_TABLES
+            and isinstance(node.value, ast.Dict)
+            for key in node.value.keys
+            if isinstance(key, ast.Constant)
+        )
+        return (Located(self.describe(), frozenset(key for key in keys if isinstance(key, str))),)
 
 
 @dataclass(frozen=True)
