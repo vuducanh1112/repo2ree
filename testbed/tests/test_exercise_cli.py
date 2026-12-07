@@ -10,7 +10,7 @@ from hypothesis import given, settings
 from pydantic import JsonValue
 
 from repo2ree_ree.signature import UnverifiedSignatureError, signed_statement
-from repo2ree_testbed.api_models import ScriptTarget
+from repo2ree_testbed.api_models import DefinitionPatch, ScriptTarget
 from repo2ree_testbed.exercise import (
     AcquireSource,
     CrossCheckSbom,
@@ -21,6 +21,7 @@ from repo2ree_testbed.exercise import (
     InitializeRee,
     LintScripts,
     LoadReeBundle,
+    PatchReeDefinition,
     RemoveSource,
     SealRee,
     SignRee,
@@ -72,6 +73,9 @@ def every_operation() -> list[Step]:
         RemoveSource(ree=AUTHOR),
         SuggestScripts(ree=AUTHOR, targets=targets),
         LintScripts(ree=AUTHOR, targets=targets),
+        SuggestScripts(ree=AUTHOR),
+        LintScripts(ree=AUTHOR),
+        PatchReeDefinition(ree=AUTHOR, patch=DefinitionPatch(name="pinned"), expected_version=SEAL),
         EvaluateReproducibility(ree=AUTHOR, strict=True),
         GenerateSbom(ree=AUTHOR),
         CrossCheckSbom(ree=AUTHOR),
@@ -93,6 +97,12 @@ def test_a_step_runs_the_command_ree_schema_gives_its_operation_with_options_it_
     negated = {f"--no-{name.removeprefix('--')}" for name in declared}
     assert spelled <= declared | negated
     assert (command.stdin is not None) == (described["stdin"] is not None)
+
+
+def test_a_patch_names_the_revision_it_expects_and_a_lint_may_name_no_target() -> None:
+    patched = command_of(PatchReeDefinition(ree=AUTHOR, patch=DefinitionPatch(name="x"), expected_version=SEAL), None)
+    assert patched.words == ("patch-ree-definition", "--expected-version", SEAL)
+    assert command_of(LintScripts(ree=AUTHOR), None).words == ("lint-scripts",)
 
 
 def test_a_valid_seal_signature_is_read_as_the_seal_s_approval() -> None:

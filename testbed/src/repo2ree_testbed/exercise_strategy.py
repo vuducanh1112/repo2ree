@@ -66,6 +66,7 @@ UNDECLARED: Final = "undeclared"
 TEXTS: Final = ("exit 0\n", "exit 1\n")
 PER_EXPERIMENT: Final = frozenset({"experiment_run", "experiment_verify"})
 FOLLOWED: Final = 8
+ANOTHER_REVISION: Final = "sha256:" + "0" * 64
 
 type Stage = Callable[[Label], Step]
 
@@ -145,7 +146,7 @@ TARGETS: Final = st.lists(
             for kind in get_args(ScriptKind)
         ]
     ),
-    min_size=1,
+    min_size=0,
     max_size=2,
     unique=True,
 ).map(tuple)
@@ -173,7 +174,8 @@ def _patch(ree: Label) -> st.SearchStrategy[Step]:
             DefinitionPatch(experiments=(ExperimentPatch(name=UNDECLARED, output_paths=(RESULT,)),)),
         )
     )
-    return patches.map(lambda patch: PatchReeDefinition(ree=ree, patch=patch))
+    versions = st.sampled_from(("", ANOTHER_REVISION))
+    return st.builds(PatchReeDefinition, ree=st.just(ree), patch=patches, expected_version=versions)
 
 
 def _deviation(ree: Label, others: tuple[Label, ...]) -> st.SearchStrategy[Step]:

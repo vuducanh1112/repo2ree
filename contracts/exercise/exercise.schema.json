@@ -615,17 +615,16 @@
           "type": "string"
         },
         "targets": {
+          "default": [],
           "items": {
             "$ref": "#/$defs/ScriptTarget"
           },
-          "minItems": 1,
           "title": "Targets",
           "type": "array"
         }
       },
       "required": [
-        "ree",
-        "targets"
+        "ree"
       ],
       "title": "LintScripts",
       "type": "object"
@@ -686,6 +685,11 @@
         },
         "patch": {
           "$ref": "#/$defs/DefinitionPatch"
+        },
+        "expected_version": {
+          "default": "",
+          "title": "Expected Version",
+          "type": "string"
         }
       },
       "required": [
@@ -1353,17 +1357,16 @@
           "type": "string"
         },
         "targets": {
+          "default": [],
           "items": {
             "$ref": "#/$defs/ScriptTarget"
           },
-          "minItems": 1,
           "title": "Targets",
           "type": "array"
         }
       },
       "required": [
-        "ree",
-        "targets"
+        "ree"
       ],
       "title": "SuggestScripts",
       "type": "object"

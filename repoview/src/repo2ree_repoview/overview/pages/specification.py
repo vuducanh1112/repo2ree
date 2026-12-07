@@ -20,7 +20,6 @@ from repo2ree_repoview.overview.exports import (
     NextRequirement,
     NotEqual,
     OneOf,
-    PerFact,
     Scalar,
     Spec,
 )
@@ -49,9 +48,6 @@ def condition(name: str, value: Condition, groups: Groups) -> str:
             return f"{name} ≠ {literal(excluded)}"
         case Holds(fact=fact):
             return f"{name} holds the trigger's {fact}"
-        case PerFact(fact=fact, cases=cases):
-            listed = "; ".join(f"{key}: {', '.join(map(literal, items))}" for key, items in cases.items())
-            return f"{name} by the trigger's {fact} ({listed})"
         case OneOf(values=values):
             if named := whole_groups(values, groups.get(name, {})):
                 return f"{name} ∈ {' ∪ '.join(named)}"  # noqa: RUF001
@@ -86,8 +82,6 @@ def keyed(key_from: str) -> str:
 
 def requirement_text(spec: Spec, invariant: Invariant) -> str:
     match invariant.require:
-        case None:
-            return f"eventually {' | '.join(invariant.eventually)}"
         case GuardRequirement() as guard:
             trigger = invariant.when.entity if isinstance(invariant.when, EntityTrigger) else ""
             return where(guard.where, entity_groups(spec, trigger)).removeprefix(" where ")
@@ -129,8 +123,6 @@ def rule_values(spec: Spec) -> tuple[dict[tuple[str, str, Scalar], list[str]], d
             facts.add(fact)
             values: set[Scalar]
             match value:
-                case PerFact(cases=cases):
-                    values = {item for items in cases.values() for item in items}
                 case OneOf(values=listed_values):
                     values = set(listed_values)
                 case NotEqual(value=excluded):

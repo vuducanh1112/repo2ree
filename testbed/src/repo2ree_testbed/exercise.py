@@ -77,6 +77,7 @@ class LoadReeBundle(_Step):
 class PatchReeDefinition(_Step):
     operation: Literal["patch_ree_definition"] = "patch_ree_definition"
     patch: DefinitionPatch
+    expected_version: str = Field(default="", exclude_if=lambda version: not version)
 
 
 class WriteScript(_Step):
@@ -95,12 +96,12 @@ class WriteScript(_Step):
 
 class SuggestScripts(_Step):
     operation: Literal["suggest_scripts"] = "suggest_scripts"
-    targets: tuple[ScriptTarget, ...] = Field(min_length=1)
+    targets: tuple[ScriptTarget, ...] = ()
 
 
 class LintScripts(_Step):
     operation: Literal["lint_scripts"] = "lint_scripts"
-    targets: tuple[ScriptTarget, ...] = Field(min_length=1)
+    targets: tuple[ScriptTarget, ...] = ()
 
 
 class EvaluateReproducibility(_Step):

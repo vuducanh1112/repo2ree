@@ -192,8 +192,9 @@ def command_of(step: Step, staged: Path | None = None) -> Command:
             return Command(("remove-source",))
         case LoadReeBundle():
             return Command(("load-ree-bundle", "--archive", str(staged)))
-        case PatchReeDefinition(patch=patch):
-            return Command(("patch-ree-definition",), patch.model_dump_json(exclude_none=True).encode())
+        case PatchReeDefinition(patch=patch, expected_version=expected):
+            pinned = ("--expected-version", expected) if expected else ()
+            return Command(("patch-ree-definition", *pinned), patch.model_dump_json(exclude_none=True).encode())
         case WriteScript(script=script, experiment=experiment, content=content):
             target = f"{script}:{experiment}" if experiment else script
             text = content.text if isinstance(content, Text) else PROJECTS[content.project].recipe(content.file)

@@ -51,7 +51,8 @@ def spec(*invariants: dict[str, Any]) -> Spec:
 
 
 def rule(when: dict[str, Any], require: dict[str, Any] | None = None, rule_id: str = "r") -> dict[str, Any]:
-    return {"id": rule_id, "pattern": "requires", "summary": "", "when": when, "require": require}
+    required = require if require is not None else {"kind": "guard", "where": {}}
+    return {"id": rule_id, "pattern": "requires", "summary": "", "when": when, "require": required}
 
 
 def stated(value: object) -> str:
@@ -66,17 +67,13 @@ def test_a_value_list_that_is_whole_groups_reads_as_those_groups() -> None:
 
 def test_other_conditions_read_as_written() -> None:
     assert stated({"not": "ok"}) == "result ≠ ok"
-    assert stated({"per": "mode", "in": {"fast": ["ok"], "slow": ["ok", ""]}}) == (
-        'result by the trigger\'s mode (fast: ok; slow: ok, "")'
-    )
     assert stated(False) == "result = false"
     assert stated("ok") == "result = ok"
 
 
 def test_each_kind_of_rule_reads_as_a_sentence() -> None:
     entity = {"kind": "entity", "entity": "Job", "from": ["queued"], "to": ["running"], "where": {}}
-    cases = {
-        "eventually done": None,
+    cases: dict[str, dict[str, Any]] = {
         "result ∈ failure": {"kind": "guard", "where": {"result": {"in": ["error", "timeout"]}}},
         "no Job in running with the same queue": {"kind": "exclusion", "entity": "Job", "in_states": ["running"]},
         "Job keyed by its own key reached done, before it": {
@@ -94,7 +91,7 @@ def test_each_kind_of_rule_reads_as_a_sentence() -> None:
         },
     }
     for expected, require in cases.items():
-        invariant = Invariant.model_validate(rule(entity, require) | {"eventually": ["done"]})
+        invariant = Invariant.model_validate(rule(entity, require))
         assert trigger_text(spec(), invariant) == "Job from queued → running"
         assert requirement_text(spec(), invariant) == expected
 

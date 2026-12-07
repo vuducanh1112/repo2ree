@@ -56,16 +56,11 @@ class NotEqual(_Condition):
     value: Scalar = Field(alias="not")
 
 
-class PerFact(_Condition):
-    fact: str = Field(alias="per")
-    cases: dict[str, tuple[Scalar, ...]] = Field(alias="in")
-
-
 class Holds(_Condition):
     fact: str = Field(alias="has")
 
 
-type Condition = PerFact | OneOf | NotEqual | Holds | Scalar
+type Condition = OneOf | NotEqual | Holds | Scalar
 type Conditions = dict[str, Condition]
 
 
@@ -221,8 +216,7 @@ class Invariant(Document):
     pattern: str
     summary: str
     when: Trigger
-    require: Requirement | None = None
-    eventually: tuple[str, ...] = ()
+    require: Requirement
 
 
 type SourceKind = Literal["vocabulary", "entities", "boundaries", "invariants", "components"]
