@@ -158,6 +158,9 @@ def answer_problems(replayed: Sequence[Replayed]) -> list[Problem]:
     ]
 
 
+CONTRACTS = ROOT / "assurance" / "contracts" / "judge.py"
+
+
 def behaviour(histories: Sequence[Path], output: Path, journals: Path | None = None) -> Judged:
     gits = [word for history in histories for word in ("--git", str(history))]
     journaled = ["--journal", str(journals)] if journals is not None and journals.is_dir() else []
@@ -166,8 +169,25 @@ def behaviour(histories: Sequence[Path], output: Path, journals: Path | None = N
     report = output / "assurance.json"
     if not report.is_file():
         raise RuntimeError(f"the checker wrote no report (exit {done.returncode}):\n{done.stderr}")
-    result = json.loads(report.read_text())
-    return Judged(problems=checked_problems(result), behaviours=from_report(result), spec_digest=result["spec_digest"])
+    judged = subprocess.run(
+        [sys.executable, str(CONTRACTS), *map(str, histories), "-o", str(output)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    contracts_report = output / "contracts.json"
+    if not contracts_report.is_file():
+        raise RuntimeError(f"the contracts wrote no report (exit {judged.returncode}):\n{judged.stderr}")
+    checked, contracts = json.loads(report.read_text()), json.loads(contracts_report.read_text())
+    return Judged(
+        problems=(*checked_problems(checked), *contract_problems(contracts)),
+        behaviours=from_report(checked, contracts),
+        spec_digest=specification_digest(checked["spec_digest"], contracts["contracts_digest"]),
+    )
+
+
+def specification_digest(spec_digest: str, contracts_digest: str) -> str:
+    return f"sha256:{hashlib.sha256(f'{spec_digest}\0{contracts_digest}'.encode()).hexdigest()}"
 
 
 _CHECKED: dict[str, CheckedKind] = {"violated": "violated", "inconclusive": "inconclusive"}
@@ -179,6 +199,15 @@ def checked_problems(report: dict[str, Any]) -> tuple[Problem, ...]:
         for rule in report["rules"]
         for finding in rule["findings"]
         if (kind := _CHECKED.get(finding["verdict"])) is not None
+    )
+
+
+def contract_problems(report: dict[str, Any]) -> tuple[Problem, ...]:
+    return tuple(
+        Problem(kind=kind, rule=rule["rule"], subject=finding["subject"], detail=finding["reason"])
+        for rule in report["rules"]
+        if (kind := _CHECKED.get(rule["verdict"])) is not None
+        for finding in rule["findings"]
     )
 
 

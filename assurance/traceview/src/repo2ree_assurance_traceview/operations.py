@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from repo2ree_assurance_checker.evidence import Event
 from repo2ree_assurance_checker.verification import Judgement, VerifiedModel
 from repo2ree_assurance_traceview import terms
-from repo2ree_assurance_traceview.history import change_history
 from repo2ree_assurance_traceview.model import (
     Attempt,
     AuthoringFold,
@@ -412,7 +411,6 @@ def build_trace(
     standing = timeline.standing
     steps = [s for s in terms.STEP_ORDER if s in standing] + sorted(s for s in standing if s not in terms.STEP_ORDER)
     instance = model.instances.get(terms.REE, {}).get(ree)
-    replayed = model.history(terms.REE, ree)
     result = model.result
     return BehaviourTrace(
         dossier=dossier,
@@ -425,7 +423,6 @@ def build_trace(
         entries=tuple(timeline.entries),
         steps=tuple(steps),
         baseline=timeline.baseline or {},
-        history=change_history(replayed) if replayed else None,
         lifecycle=_lifecycle(evidence, timeline),
         reviews=evidence.reviews,
         unreadable_spans=spans.unreadable,

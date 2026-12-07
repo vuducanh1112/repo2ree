@@ -1,15 +1,13 @@
 from __future__ import annotations
 
 import argparse
-import re
 from pathlib import Path
 
-from repo2ree_repoview.overview.drawing import evidence_svg, machine_svg, submachine_svg, system_svg
+from repo2ree_repoview.overview.drawing import machine_svg, system_svg
 from repo2ree_repoview.overview.exports import EXPORTS, ShowcaseRuns, Spec
 from repo2ree_repoview.overview.figures import DIAGRAMS
 from repo2ree_repoview.overview.receipt import (
     REPORTS,
-    AggregateMoves,
     Evidence,
     Exercised,
     gate_runs,
@@ -32,14 +30,6 @@ def showcase_coverage_drawing(entity: str) -> str:
     return f"spec/showcase-coverage/{entity}.svg"
 
 
-def part_drawing(aggregate: str, part: str) -> str:
-    return f"spec/aggregates/{aggregate}/{re.sub(r'[^A-Za-z0-9._-]+', '-', part).strip('-.')}.svg"
-
-
-def evidence_drawing(aggregate: str) -> str:
-    return f"spec/evidence/{aggregate}.svg"
-
-
 def drawings(spec: Spec, evidence: Evidence, excused: dict[str, str], showcases: Evidence) -> dict[str, str]:
     edges = Exercised.over(evidence).edges
     showcase_edges = Exercised.over(showcases).edges
@@ -49,13 +39,6 @@ def drawings(spec: Spec, evidence: Evidence, excused: dict[str, str], showcases:
             drawn[machine_drawing(name)] = machine_svg(spec, name)
             drawn[coverage_drawing(name)] = machine_svg(spec, name, edges, excused)
             drawn[showcase_coverage_drawing(name)] = machine_svg(spec, name, showcase_edges, {})
-    for name, aggregate in spec.aggregates.items():
-        moves = AggregateMoves.over(evidence, name)
-        parts = {part_drawing(name, machine.name): machine for machine in aggregate.machines}
-        if len(parts) != len(aggregate.machines):
-            raise ValueError(f"two parts of {name} would share a drawing")
-        drawn |= {path: submachine_svg(machine, moves.of(machine.name)) for path, machine in parts.items()}
-        drawn[evidence_drawing(name)] = evidence_svg(aggregate)
     return drawn
 
 

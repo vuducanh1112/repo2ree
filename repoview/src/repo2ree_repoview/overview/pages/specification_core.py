@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from repo2ree_repoview.overview.exports import Invariant, Source, Spec
 from repo2ree_repoview.overview.html import Page, esc, rule_link, section, table
-from repo2ree_repoview.overview.pages.aggregate import slug, title
 from repo2ree_repoview.repository import Commit
 
 SPEC_CORE_PAGE = "specification-core"
@@ -27,20 +26,11 @@ def _rules(found: list[Invariant]) -> str:
 
 
 def _machines(spec: Spec) -> str:
-    aggregated = {aggregate.name: aggregate for aggregate in spec.aggregates.values()}
     rows = []
     for name, entity in sorted(spec.entities.items()):
         if not entity_is_core(spec, name):
             continue
-        if name in aggregated:
-            aggregate = aggregated[name]
-            kinds = [machine.kind for machine in aggregate.machines]
-            parts = ", ".join(
-                f"{kinds.count(kind)} {kind}" for kind in ("lifecycle", "field", "receipt") if kind in kinds
-            )
-            page = f'<a href="{slug(aggregate)}.html">{esc(title(aggregate))}</a>'
-            judged = f"{rule_link(f'aggregate:{name}')} ({parts}; {page})"
-        elif entity.constrained:
+        if entity.constrained:
             judged = rule_link(f"machine:{name}")
         else:
             judged = '<span class="muted">no machine; only its invariants</span>'
@@ -49,15 +39,12 @@ def _machines(spec: Spec) -> str:
     return table(["Entity", "Owner", "Summary", "States", "Judged by"], rows)
 
 
-def _documents(spec: Spec) -> str:
-    out = []
-    for name, rules in spec.documents.items():
-        rows = [
-            [rule_link(f"document:{rule.id}"), f"<code>{esc(rule.pattern)}</code>", esc(rule.summary)]
-            for rule in rules.rules
-        ]
-        out.append(f"<h4>{esc(name)} ({len(rows)})</h4>" + table(["Rule", "Pattern", "Meaning"], rows))
-    return "".join(out)
+def without_machine(spec: Spec) -> str:
+    names = sorted(name for name, entity in spec.entities.items() if not entity.constrained)
+    if not names:
+        return ""
+    listed = ", ".join(f"<code>{esc(name)}</code>" for name in names)
+    return f'<p class="muted">No machine, so any move between their states, judged by their rules: {listed}.</p>'
 
 
 def _boundaries(spec: Spec) -> str:
@@ -78,7 +65,6 @@ def core_names(spec: Spec) -> set[str]:
     return {
         *(name for name in spec.entities if entity_is_core(spec, name)),
         *(name for name in spec.boundaries if boundary_is_core(spec, name)),
-        *spec.documents,
         *(invariant.id for invariant in spec.invariants if invariant_is_core(spec, invariant)),
         *spec.cli_core.components,
     }
@@ -122,14 +108,12 @@ def _sources(spec: Spec, histories: dict[str, tuple[Commit, ...]]) -> str:
 
 def core_teaser(spec: Spec) -> str:
     core = sum(invariant_is_core(spec, invariant) for invariant in spec.invariants)
-    documented = sum(len(rules.rules) for rules in spec.documents.values())
     entities = sum(entity_is_core(spec, name) for name in spec.entities)
-    return f"{core + documented} rules, {entities} entities"
+    return f"{core} rules, {entities} entities"
 
 
 def page_specification_core(spec: Spec, histories: dict[str, tuple[Commit, ...]]) -> Page:
     core = [invariant for invariant in spec.invariants if invariant_is_core(spec, invariant)]
-    documented = sum(len(rules.rules) for rules in spec.documents.values())
     entities = sum(entity_is_core(spec, name) for name in spec.entities)
     lede = (
         "The part of the specification about the product a person meets at the command line: <code>ree</code> run by "
@@ -138,12 +122,9 @@ def page_specification_core(spec: Spec, histories: dict[str, tuple[Commit, ...]]
         "everything it names does."
     )
     body = (
-        f"<h3>Rules across entities ({len(core)})</h3>" + _rules(core) + f"<h3>Rules on one commit ({documented})</h3>"
-        '<p class="lede">Each reads one capture commit alone: its document and the files it holds.</p>'
-        + _documents(spec)
+        f"<h3>Rules across entities ({len(core)})</h3>"
+        + _rules(core)
         + f"<h3>Entities ({entities})</h3>"
-        '<p class="lede">The REE and a review are judged part by part: their lifecycle, one machine per field of '
-        "their document, and one per receipt, each drawn on its own page.</p>"
         + _machines(spec)
         + "<h3>Boundaries</h3>"
         + _boundaries(spec)

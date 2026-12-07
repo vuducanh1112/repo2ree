@@ -186,7 +186,10 @@ def newest_replay(runs: Path, digest: str) -> tuple[Path, Trace] | None:
 
 def specified() -> tuple[Behaviour, ...]:
     command = [sys.executable, "-m", "repo2ree_assurance_checker", "export"]
-    return declared(json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout))
+    spec = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
+    contracts = [sys.executable, str(ROOT / "assurance" / "contracts" / "judge.py"), "--declared"]
+    claims = subprocess.run(contracts, capture_output=True, text=True, check=True).stdout.split()
+    return declared(spec, claims)
 
 
 def _coverage(case: ExerciseCase, others: Arcs) -> CoverageSummary | None:

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import get_args
+
+from evidence_invariants import Held
 
 from repo2ree_ree.review import (
     ExperimentComparison,
@@ -11,6 +14,7 @@ from repo2ree_ree.review import (
     ReviewStepKey,
     SourceComparison,
 )
+from repo2ree_ree.signature import REVIEW_PREDICATE_TYPE, review_signature_path, signed_statement
 
 
 def a_review_stands_as_its_least_settled_step(review: ReviewRecord) -> bool:
@@ -158,3 +162,26 @@ def check_review(review: ReviewRecord) -> None:
         assert an_experiment_is_judged_by_its_run_then_by_its_verification(comparison)
         if comparison.verification is not None:
             assert a_verification_holds_only_when_the_authors_script_accepts_the_authors_claim(comparison.verification)
+
+
+def a_review_signature_is_committed_to_git(signature: Held) -> bool:
+    return signature.content is not None
+
+
+def the_review_signature_signs_the_review_of_its_seal(review: ReviewRecord, content: bytes) -> bool:
+    statement = signed_statement(content)
+    return (
+        review.subject.ree_digest is not None
+        and str(review.subject.ree_digest) in statement.digests
+        and statement.predicate_type == REVIEW_PREDICATE_TYPE
+        and ReviewRecord.model_validate(statement.predicate) == review
+    )
+
+
+def check_review_evidence(review: ReviewRecord, files: Mapping[str, Held]) -> None:
+    signature = files.get(review_signature_path())
+    if signature is None:
+        return
+    assert a_review_signature_is_committed_to_git(signature)
+    if signature.content is not None:
+        assert the_review_signature_signs_the_review_of_its_seal(review, signature.content)

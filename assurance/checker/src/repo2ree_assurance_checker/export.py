@@ -66,18 +66,6 @@ def export_spec(spec: Spec, sources: tuple[Source, ...]) -> dict[str, Any]:
         }
         for invariant in spec.invariants
     ]
-    aggregates = {
-        name: _dump(aggregate) | {"machines": [_dump(machine) for machine in aggregate.machines]}
-        for name, aggregate in spec.aggregates.items()
-    }
-    documents = {
-        name: {
-            "aggregate": rules.aggregate,
-            "document": rules.document,
-            "rules": [_dump(rule) for rule in rules.rules],
-        }
-        for name, rules in spec.documents.items()
-    }
     return {
         "format": FORMAT,
         "digest": spec.digest,
@@ -86,8 +74,6 @@ def export_spec(spec: Spec, sources: tuple[Source, ...]) -> dict[str, Any]:
         "entities": entities,
         "boundaries": boundaries,
         "invariants": invariants,
-        "aggregates": aggregates,
-        "documents": documents,
         "sources": [_dump(source) for source in sources],
         "cli_core": _dump(cli_core(spec)),
     }

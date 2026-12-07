@@ -42,11 +42,6 @@ def test_the_export_carries_the_model() -> None:
     for exported, invariant in zip(document["invariants"], spec.invariants, strict=True):
         assert exported["when"]["kind"] == KINDS[type(invariant.when)]
         assert (exported["require"] or {}).get("kind") == (invariant.require and KINDS[type(invariant.require)])
-    for name, rules in spec.documents.items():
-        exported = document["documents"][name]
-        assert exported["aggregate"] == rules.aggregate
-        assert [rule["id"] for rule in exported["rules"]] == [rule.id for rule in rules.rules]
     sources = {source["path"]: source for source in document["sources"]}
     assert sources["assurance/spec/entities/attempt.toml"]["names"] == ["Attempt"]
-    assert sources["assurance/spec/documents/review.toml"]["names"] == ["Review"]
     assert [rule.id for rule in spec.invariants] == sources["assurance/spec/invariants.toml"]["names"]

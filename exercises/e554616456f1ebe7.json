@@ -50,142 +50,11 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:0f7d4e01d23f799786353a17b5895b8cd2825253f055135b05cbfed51fd3565f",
+    "spec_digest": "sha256:ddebe92b1c1eef059395255406ec5d247f667b217c9d64917651de8d7e9f99a2",
     "behaviours": [
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "capture",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "contents",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.activate_experiment_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.check_working_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment.artifact_path",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.hardware_requirements",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.hbom",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.launch",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.name",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.recorded_variables",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.source",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.turned_off_captures",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.turned_on_captures",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
-      },
-      {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "lifecycle",
-        "part": "lifecycle",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "draft"
+        "kind": "claim",
+        "claim": "history_invariants.a_commit_says_what_it_records"
       },
       {
         "kind": "outcome",
@@ -200,17 +69,7 @@
       },
       {
         "kind": "verdict",
-        "rule": "aggregate:Ree",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
         "rule": "boundary:run_command",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:scripts-are-their-digests",
         "verdict": "held"
       },
       {
@@ -231,11 +90,6 @@
       {
         "kind": "verdict",
         "rule": "machine:Drift",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "machine:Receipt",
         "verdict": "held"
       },
       {

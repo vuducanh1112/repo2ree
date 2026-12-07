@@ -179,25 +179,6 @@ class Entry(ViewModel):
     failed: int = 0
 
 
-class HistoryRow(ViewModel):
-    part: str
-    label: str
-    kind: Literal["lifecycle", "field", "receipt"]
-    group: str
-
-
-class HistoryStep(ViewModel):
-    operation: str
-    ref: str
-    states: dict[str, str]
-    moved: tuple[str, ...]
-
-
-class ChangeHistory(ViewModel):
-    rows: tuple[HistoryRow, ...]
-    steps: tuple[HistoryStep, ...]
-
-
 class SourceSummary(ViewModel):
     id: str
     kind: str
@@ -237,7 +218,6 @@ class BehaviourTrace(ViewModel):
     entries: tuple[Entry, ...]
     steps: tuple[str, ...]
     baseline: dict[str, str] = {}
-    history: ChangeHistory | None = None
     lifecycle: Lifecycle | None = None
     siblings: tuple[Sibling, ...] = ()
     reviews: int = 0

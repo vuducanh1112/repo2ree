@@ -2,21 +2,17 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from repo2ree_assurance_checker.check.aggregates import aggregate_rule, check_aggregates
-from repo2ree_assurance_checker.check.documents import check_documents, witness
 from repo2ree_assurance_checker.check.order import Model
 from repo2ree_assurance_checker.check.patterns import Occurrence, check_invariant, judge, judge_occurrences, occurrences
 from repo2ree_assurance_checker.check.reconciliation import check_reconciliation, states_around
 from repo2ree_assurance_checker.check.replay import Exchange, Instance, Reached, replay_boundary, replay_entity
 from repo2ree_assurance_checker.check.results import (
     INITIAL,
-    AggregateResult,
     CheckResult,
     Coverage,
     Extra,
     Finding,
     Judgement,
-    MoveCount,
     RuleResult,
     edge,
     finding,
@@ -127,16 +123,12 @@ def by_partition(instances: dict[str, Instance], declared: dict[str, int]) -> di
 
 
 def check(spec: Spec, evidence: Evidence) -> CheckResult:
-    evidence = witness(spec, evidence)
     model, replayed, coverage = replay(spec, evidence)
     rules = [check_evidence(spec, evidence), *replayed]
     rules.extend(check_invariant(model, invariant) for invariant in spec.invariants)
     observed = [event for event in evidence.events if event.kind == "observed"]
     if observed:
         rules.append(check_reconciliation(model, observed))
-    aggregates = check_aggregates(spec, evidence)
-    rules.extend(aggregate_rule(result) for result in aggregates)
-    rules.extend(check_documents(spec, evidence))
     return CheckResult(
         spec_digest=spec.digest,
         vocabulary_digest=spec.vocabulary_digest,
@@ -144,13 +136,11 @@ def check(spec: Spec, evidence: Evidence) -> CheckResult:
         rules=tuple(rules),
         coverage=coverage,
         extras=extras(spec, evidence),
-        aggregates=aggregates,
     )
 
 
 __all__ = [
     "INITIAL",
-    "AggregateResult",
     "CheckResult",
     "Coverage",
     "Exchange",
@@ -159,13 +149,10 @@ __all__ = [
     "Instance",
     "Judgement",
     "Model",
-    "MoveCount",
     "Occurrence",
     "Reached",
     "RuleResult",
     "check",
-    "check_aggregates",
-    "check_documents",
     "check_invariant",
     "check_reconciliation",
     "judge",
@@ -173,5 +160,4 @@ __all__ = [
     "occurrences",
     "replay",
     "states_around",
-    "witness",
 ]

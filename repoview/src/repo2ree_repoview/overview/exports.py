@@ -225,50 +225,7 @@ class Invariant(Document):
     eventually: tuple[str, ...] = ()
 
 
-class MachineEdge(Document):
-    source: str = Field(alias="from")
-    target: str = Field(alias="to")
-    by: tuple[str, ...]
-
-
-class SubMachine(Document):
-    kind: Literal["lifecycle", "field", "receipt"]
-    name: str
-    group: str
-    states: tuple[str, ...]
-    edges: tuple[MachineEdge, ...]
-    bulk: tuple[str, ...] = ()
-    keyed: bool = False
-
-
-class AggregateReceipt(Document):
-    about: tuple[str, ...] = ()
-    rests_on: tuple[str, ...] = ()
-    made_from: tuple[str, ...] = ()
-    cleared_by: tuple[str, ...] = ()
-    keyed: bool = False
-
-
-class Aggregate(Document):
-    name: str
-    receipt_entity: str | None = None
-    receipts: dict[str, AggregateReceipt] = Field(default_factory=dict)
-    machines: tuple[SubMachine, ...]
-
-
-class DocumentRule(Document):
-    id: str
-    pattern: Literal["standing", "digest", "signature", "reference", "agrees", "verdict"]
-    summary: str
-
-
-class DocumentRules(Document):
-    aggregate: str
-    document: str | None
-    rules: tuple[DocumentRule, ...]
-
-
-type SourceKind = Literal["vocabulary", "entities", "boundaries", "aggregates", "documents", "invariants", "components"]
+type SourceKind = Literal["vocabulary", "entities", "boundaries", "invariants", "components"]
 
 
 class Source(Document):
@@ -293,8 +250,6 @@ class Spec(Export):
     entities: dict[str, Entity]
     boundaries: dict[str, Boundary]
     invariants: tuple[Invariant, ...]
-    aggregates: dict[str, Aggregate] = Field(default_factory=dict)
-    documents: dict[str, DocumentRules]
     sources: tuple[Source, ...]
     cli_core: Scope
 
@@ -503,7 +458,7 @@ class ShowcaseRuns(Export):
         return tuple(dict.fromkeys([*(tier.run for tier in self.tiers if tier.run), *per_test]))
 
 
-type BehaviourKind = Literal["verdict", "move", "outcome"]
+type BehaviourKind = Literal["verdict", "claim", "outcome"]
 
 
 class Verdict(Document):
@@ -512,14 +467,9 @@ class Verdict(Document):
     verdict: Literal["held", "violated", "inconclusive"]
 
 
-class Move(Document):
-    kind: Literal["move"]
-    aggregate: str
-    machine: str
-    part: Literal["lifecycle", "field"]
-    operation: str
-    source: str
-    target: str
+class Claim(Document):
+    kind: Literal["claim"]
+    claim: str
 
 
 class Outcome(Document):
@@ -529,7 +479,7 @@ class Outcome(Document):
     category: str | None = None
 
 
-type Behaviour = Annotated[Verdict | Move | Outcome, Field(discriminator="kind")]
+type Behaviour = Annotated[Verdict | Claim | Outcome, Field(discriminator="kind")]
 
 
 class KeptFor(Document):

@@ -132,412 +132,287 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:0f7d4e01d23f799786353a17b5895b8cd2825253f055135b05cbfed51fd3565f",
+    "spec_digest": "sha256:ddebe92b1c1eef059395255406ec5d247f667b217c9d64917651de8d7e9f99a2",
     "behaviours": [
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "capture",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "acquire_source.changes_no_file_but_ree_json_and_the_acquire_script"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "contents",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "acquire_source.changes_only_the_source"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "contents",
-        "part": "field",
-        "operation": "seal_ree",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "acquire_source.declares_the_requested_source#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.activate_experiment_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "acquire_source.keeps_a_declared_source"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.activate_experiment_environment",
-        "part": "field",
-        "operation": "write_script",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "acquire_source.the_receipt_is_this_attempts"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.check_working_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "acquire_source.the_ree_is_a_draft"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.check_working_environment",
-        "part": "field",
-        "operation": "load_ree_bundle",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "acquire_source.the_result_reports_the_receipt#2"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.check_working_environment",
-        "part": "field",
-        "operation": "write_script",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "attempt_invariants.the_record_says_whether_the_attempt_changed_the_ree"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "check_working_environment.changes_no_file_but_ree_json"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment",
-        "part": "field",
-        "operation": "patch_ree_definition",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "check_working_environment.changes_only_the_check_receipt"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment",
-        "part": "field",
-        "operation": "write_script",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "check_working_environment.the_check_is_current"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment.artifact_path",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "check_working_environment.the_receipt_is_this_attempts"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment.artifact_path",
-        "part": "field",
-        "operation": "patch_ree_definition",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "check_working_environment.the_result_reports_the_receipt"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.hardware_requirements",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "evidence_invariants.the_held_file_is_listed"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.hbom",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "evidence_invariants.the_listed_file_is_held_as_listed"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.launch",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "evidence_invariants.the_script_held_is_the_one_declared"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.name",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "history_invariants.a_commit_says_what_it_records"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.name",
-        "part": "field",
-        "operation": "load_ree_bundle",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "history_invariants.an_attempt_starts_from_the_commit_before_it"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.recorded_variables",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "load_ree_bundle.the_result_reports_the_ree_loaded#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.source",
-        "part": "field",
-        "operation": "acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_definition_and_receipts"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.source",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_fields_it_names"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.source",
-        "part": "field",
-        "operation": "load_ree_bundle",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "patch_ree_definition.keeps_every_receipt_but_those_of_removed_experiments"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.turned_off_captures",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "patch_ree_definition.the_result_reports_the_definition"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.turned_on_captures",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "ree_invariants.a_draft_lists_no_contents"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "lifecycle",
-        "part": "lifecycle",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "draft"
+        "kind": "claim",
+        "claim": "ree_invariants.experiment_receipts_are_for_declared_experiments"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "lifecycle",
-        "part": "lifecycle",
-        "operation": "seal_ree",
-        "source": "draft",
-        "target": "sealed"
+        "kind": "claim",
+        "claim": "ree_invariants.the_source_receipt_records_the_declared_source"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "created_at",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_acquire_source.an_opening_is_refused_unless_the_ree_holds_its_source_on_the_basis_asked"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "failure",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_activate_experiment_environment.an_activation_is_refused_unless_the_environment_is_certified"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "failure",
-        "part": "field",
-        "operation": "review_activate_experiment_environment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.a_refused_attempt_records_at_most_its_failure"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "failure",
-        "part": "field",
-        "operation": "review_build_experiment_environment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.a_review_is_the_one_its_attempt_names"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "failure",
-        "part": "field",
-        "operation": "review_run_experiment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.a_review_keeps_its_id_subject_and_machine"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "launch",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.a_review_of_a_draft_is_refused"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "lifecycle",
-        "part": "lifecycle",
-        "operation": "review_acquire_source",
-        "source": "(none)",
-        "target": "open"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_attempt_is_scoped_to_its_review"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "machine",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_attempt_names_the_seal_it_reviews#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "review_id",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_attempt_names_the_seal_it_reviews#2"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "status",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_record_says_whether_the_attempt_changed_the_review"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "steps",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_build_experiment_environment.a_certification_is_refused_unless_the_source_is_reproduced_and_the_environment_held_on_the_basis_asked"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "steps",
-        "part": "field",
-        "operation": "review_activate_experiment_environment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_invariants.a_review_reports_its_latest_failure#2"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "steps",
-        "part": "field",
-        "operation": "review_build_experiment_environment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_invariants.a_review_stands_as_its_least_settled_step"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "steps",
-        "part": "field",
-        "operation": "review_run_experiment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_invariants.every_step_is_recorded_once_in_order"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "subject",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_invariants.every_verdict_has_its_receipt"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "updated_at",
-        "part": "field",
-        "operation": "review_acquire_source",
-        "source": "unset",
-        "target": "set"
+        "kind": "claim",
+        "claim": "review_run_experiment.a_reproduction_is_refused_unless_the_activation_passed_and_the_experiment_is_declared"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "updated_at",
-        "part": "field",
-        "operation": "review_activate_experiment_environment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "seal_ree.a_seal_lists_results_only_if_they_are_included"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "updated_at",
-        "part": "field",
-        "operation": "review_build_experiment_environment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "seal_ree.a_seal_lists_the_snapshot_acquired_if_the_source_is_included#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Review",
-        "machine": "updated_at",
-        "part": "field",
-        "operation": "review_run_experiment",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "seal_ree.a_seal_lists_the_source_history_acquired_if_the_source_is_included#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "seal_ree.changes_only_the_seal"
+      },
+      {
+        "kind": "claim",
+        "claim": "seal_ree.sealed_as_asked"
+      },
+      {
+        "kind": "claim",
+        "claim": "seal_ree.the_capture_stores_exactly_the_listed_payloads"
+      },
+      {
+        "kind": "claim",
+        "claim": "seal_ree.the_result_reports_the_seal"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.a_sealed_ree_lists_its_contents"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.no_receipt_is_about_an_undeclared_environment"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.the_seal_is_the_digest_of_the_subject_it_seals"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.the_step_ran_under_the_declared_launch_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.the_working_environment_was_checked_with_the_declared_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_a_standing_for_every_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_the_standings_after_every_attempt"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#4"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_activation_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_evaluation_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.changes_no_file_but_ree_json_and_the_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.changes_only_the_scripts_declaration"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.declares_the_script_as_written"
       },
       {
         "kind": "outcome",
@@ -604,16 +479,6 @@
       },
       {
         "kind": "verdict",
-        "rule": "aggregate:Ree",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "aggregate:Review",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
         "rule": "boundary:export_bundle",
         "verdict": "held"
       },
@@ -625,26 +490,6 @@
       {
         "kind": "verdict",
         "rule": "bundles-carry-what-attempts-captured",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:contents-are-the-bundle",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:scripts-are-their-digests",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:standings-are-the-receipts-basis",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:the-seal-is-the-subject",
         "verdict": "held"
       },
       {
@@ -670,21 +515,6 @@
       {
         "kind": "verdict",
         "rule": "machine:Review",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "receipts-come-from-their-producers",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "ree-changes-through-operations",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "sealed-without-stale-evidence",
         "verdict": "held"
       }
     ]

@@ -6,22 +6,14 @@ import os
 import re
 import subprocess
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
-from typing import Any, Literal
+from pathlib import Path
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
-from repo2ree_assurance_checker.evidence import (
-    CommittedFile,
-    Event,
-    Evidence,
-    FieldChange,
-    FileChange,
-    Snapshot,
-    Source,
-)
+from repo2ree_assurance_checker.evidence import Event, Evidence, Source
 
 JOURNAL_NAME = re.compile(r"^(?P<process>[a-z][a-z0-9-]*)-(?P<epoch>[0-9]{6})\.ndjson$")
 HISTORY_REF = "refs/heads/ree-history"
@@ -259,144 +251,7 @@ def committed_files(executable: str, repository: Path, commit: str, directory: s
 
 REVIEW_RECORD = "review.json"
 REVIEW_SIGNATURE = "signatures/review.sigstore.json"
-
-
-type Storage = Literal["git", "lfs"]
-type Committed = dict[str, tuple[str, Storage]]
-ATTRIBUTE_LINE = re.compile(r'^("(?:[^"\\]|\\.)*"|\S+)\s+(.*)$')
-
-
-def lfs_paths(attributes: str) -> frozenset[str]:
-    found: set[str] = set()
-    for line in attributes.splitlines():
-        matched = ATTRIBUTE_LINE.match(line.strip())
-        if matched and "filter=lfs" in matched.group(2).split():
-            token = matched.group(1)
-            found.add((json.loads(token) if token.startswith('"') else token).removeprefix("/"))
-    return frozenset(found)
-
-
-def committed_tree(executable: str, repository: Path, commit: str, read: dict[str, frozenset[str]]) -> Committed:
-    files = committed_files(executable, repository, commit)
-    lfs: frozenset[str] = frozenset()
-    if attributes := files.get(".gitattributes"):
-        if attributes not in read:
-            read[attributes] = lfs_paths(git(executable, repository, "cat-file", "-p", attributes))
-        lfs = read[attributes]
-    return {path: (blob, "lfs" if path in lfs else "git") for path, blob in files.items()}
-
-
-LFS_POINTER = re.compile(
-    rb"^version https://git-lfs\.github\.com/spec/v1\noid sha256:(?P<oid>[0-9a-f]{64})\nsize (?P<size>[0-9]+)\n"
-)
-
-
-class BlobDigests:
-    def __init__(self, executable: str, repository: Path) -> None:
-        self._executable = executable
-        self._repository = repository
-        self._known: dict[str, tuple[str, int, bytes | None]] = {}
-
-    def of(self, committed: Committed) -> dict[str, CommittedFile]:
-        unknown = sorted({blob for blob, _ in committed.values()} - self._known.keys())
-        if unknown:
-            self._read(unknown)
-        files: dict[str, CommittedFile] = {}
-        for path, (blob, storage) in committed.items():
-            digest, size, content = self._known[blob]
-            files[path] = CommittedFile(digest=digest, size=size, storage=storage, content=content)
-        return files
-
-    def _read(self, blobs: list[str]) -> None:
-        output = subprocess.run(
-            [self._executable, "--no-pager", "--git-dir", str(self._repository / ".git"), "cat-file", "--batch"],
-            input="".join(f"{blob}\n" for blob in blobs).encode(),
-            capture_output=True,
-            check=True,
-            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_CONFIG_NOSYSTEM": "1"},
-        ).stdout
-        offset = 0
-        for blob in blobs:
-            end = output.index(b"\n", offset)
-            header = output[offset:end].split()
-            size = int(header[2])
-            content = output[end + 1 : end + 1 + size]
-            offset = end + 1 + size + 1
-            pointer = LFS_POINTER.match(content)
-            if pointer is not None:
-                self._known[blob] = (f"sha256:{pointer['oid'].decode()}", int(pointer["size"]), None)
-            else:
-                self._known[blob] = (f"sha256:{hashlib.sha256(content).hexdigest()}", size, content)
-
-
-def path_fields(value: JsonValue, path: str = "") -> Iterator[tuple[str, str]]:
-    if isinstance(value, dict):
-        for key, inner in value.items():
-            at = f"{path}.{key}" if path else key
-            if isinstance(inner, str) and key.endswith("_path"):
-                yield at, inner
-            elif isinstance(inner, list) and key.endswith("_paths"):
-                yield from ((at, item) for item in inner if isinstance(item, str))
-            else:
-                yield from path_fields(inner, at)
-    elif isinstance(value, list):
-        for item in value:
-            if isinstance(item, dict) and isinstance(item.get("name"), str):
-                yield from path_fields(item, f"{path}[{item['name']}]")
-
-
-def naming(document: JsonValue) -> dict[str, tuple[str, ...]]:
-    held: dict[str, set[str]] = defaultdict(set)
-    for field_path, value in path_fields(document):
-        held[value].add(field_path)
-        held[PurePosixPath(value).name].add(field_path)
-    return {value: tuple(sorted(fields)) for value, fields in held.items()}
-
-
-def named_by(path: str, named: dict[str, tuple[str, ...]]) -> tuple[str, ...]:
-    return tuple(sorted({*named.get(path, ()), *named.get(PurePosixPath(path).name, ())}))
-
-
-def changed_files(
-    before: Committed,
-    after: Committed,
-    named: dict[str, tuple[str, ...]],
-    *,
-    scope: str = "",
-    **common: Any,
-) -> list[FileChange]:
-    return [
-        FileChange(
-            path=f"{scope}{path}",
-            scope=scope,
-            before=before[path][0] if path in before else None,
-            after=after[path][0] if path in after else None,
-            storage=after[path][1] if path in after else None,
-            named_by=named_by(path, named) if path in after else (),
-            **common,
-        )
-        for path in sorted(before.keys() | after.keys())
-        if before.get(path) != after.get(path)
-    ]
-
-
-def document_parts(value: JsonValue, path: str = "") -> dict[str, str]:
-    parts: dict[str, str] = {}
-    children: dict[str, JsonValue] = {}
-    if isinstance(value, dict):
-        children = {f"{path}.{key}" if path else key: item for key, item in value.items()}
-    elif isinstance(value, list) and value and all(_named(item) for item in value):
-        children = {f"{path}[{item['name']}]": item for item in value if isinstance(item, dict)}
-    for child, item in children.items():
-        parts |= document_parts(item, child)
-    if path and (parts or (not children and value not in (None, "", [], {}))):
-        canonical = json.dumps(value, sort_keys=True, separators=(",", ":"))
-        parts[path] = hashlib.sha256(canonical.encode()).hexdigest()[:16]
-    return parts
-
-
-def _named(item: JsonValue) -> bool:
-    return isinstance(item, dict) and isinstance(item.get("name"), str)
+RECEIPT_CAUSE: dict[str, str] = {"before": "external", "first": "baseline", "after": "operation"}
 
 
 def record_digest(content: bytes) -> str:
@@ -514,120 +369,27 @@ def attempt_events(
     ]
 
 
-def recorded_standings(record: dict[str, Any] | None) -> dict[str, str] | None:
-    after = (record or {}).get("step_evidence_after")
-    if not isinstance(after, dict) or not all(isinstance(value, str) for value in after.values()):
-        return None
-    return {str(step): str(standing) for step, standing in after.items()}
-
-
 def ree_events(
     executable: str, repository: Path, source_id: str, label: str, ree_id: str, commits: list[Commit]
-) -> tuple[list[Event], list[FieldChange], list[FileChange], list[Snapshot], list[str]]:
+) -> tuple[list[Event], list[str]]:
     events: list[Event] = []
-    changes: list[FieldChange] = []
-    found_files: list[FileChange] = []
-    snapshots: list[Snapshot] = []
-    files: Committed = {}
-    attributes: dict[str, frozenset[str]] = {}
-    digests = BlobDigests(executable, repository)
     problems: list[str] = []
     state: str | None = None
-    parts: dict[str, str] | None = {}
-    document: dict[str, Any] | None = None
-    held: dict[str, CommittedFile] = {}
     for index, commit in enumerate(commits):
-        base = (index + 1) * 1000
-        locator = f"git:{label}@{commit.id[:12]}"
-        record = own_record(commit)
-        changed = commit.tree != commit.parent_tree
-        cause: Literal["created", "operation", "external"] = (
-            "operation" if record is not None else "created" if state is None else "external"
-        )
-        operation = ((record or {}).get("command") or {}).get("operation")
-        if state is not None and not changed:
-            if record is not None:
-                snapshots.append(
-                    Snapshot(
-                        source=source_id,
-                        position=base + 300,
-                        subject="Ree",
-                        partition=ree_id,
-                        locator=locator,
-                        cause=cause,
-                        operation=operation,
-                        attempt_id=record.get("attempt_id"),
-                        document=document,
-                        files=held,
-                        recorded=recorded_standings(record),
-                    )
-                )
+        if state is not None and commit.tree == commit.parent_tree:
             continue
+        record = own_record(commit)
+        cause = "operation" if record is not None else "created" if state is None else "external"
+        locator = f"git:{label}@{commit.id[:12]}"
         document = committed_document(executable, repository, commit.id)
-        committed = committed_tree(executable, repository, commit.id, attributes)
-        held = digests.of(committed)
-        snapshots.append(
-            Snapshot(
-                source=source_id,
-                position=base + 300,
-                subject="Ree",
-                partition=ree_id,
-                locator=locator,
-                cause=cause,
-                operation=operation,
-                attempt_id=(record or {}).get("attempt_id"),
-                document=document,
-                files=held,
-                recorded=recorded_standings(record),
-            )
-        )
         if document is None:
             problems.append(f"{commit.id[:12]}: committed ree.json is unreadable")
-            parts = None
             continue
         target = "sealed" if document.get("seal") is not None else "draft"
-        facts: dict[str, JsonValue] = {
-            "commit": commit.id,
-            "operation": commit.subject,
-            "attempt_id": record.get("attempt_id") if record is not None else None,
-            "cause": cause,
-        }
-        now = document_parts(document.get("subject") or {})
-        if parts is not None:
-            changes.extend(
-                FieldChange(
-                    source=source_id,
-                    position=base + 900,
-                    partition=ree_id,
-                    path=path,
-                    before=parts.get(path),
-                    after=now.get(path),
-                    operation=commit.subject,
-                    cause=cause,
-                    locator=locator,
-                )
-                for path in sorted(parts.keys() | now.keys())
-                if parts.get(path) != now.get(path)
-            )
-        parts = now
-        found_files.extend(
-            changed_files(
-                files,
-                committed,
-                naming(document.get("subject") or {}),
-                source=source_id,
-                position=base + 900,
-                partition=ree_id,
-                operation=commit.subject,
-                cause=cause,
-                locator=locator,
-            )
-        )
-        files = committed
         events.append(
             Event(
                 source=source_id,
-                position=base + 900,
+                position=(index + 1) * 1000 + 900,
                 kind="transition",
                 owner="core",
                 subject="Ree",
@@ -635,78 +397,84 @@ def ree_events(
                 partition=ree_id,
                 source_state=state,
                 target_state=target,
-                facts=facts,
+                facts={
+                    "commit": commit.id,
+                    "operation": commit.subject,
+                    "attempt_id": record.get("attempt_id") if record is not None else None,
+                    "cause": cause,
+                },
                 locator=locator,
             )
         )
         state = target
-    return events, changes, found_files, snapshots, problems
+    return events, problems
+
+
+def receipt_events(
+    source_id: str, label: str, ree_id: str, published: list[tuple[int, Commit, dict[str, Any]]]
+) -> list[Event]:
+    events: list[Event] = []
+    states: dict[str, str] = {}
+    for index, commit, record in published:
+        base = (index + 1) * 1000
+        operation = (record.get("command") or {}).get("operation")
+        audits = (
+            (base - 50, record.get("step_evidence_before"), "before" if states else "first"),
+            (base + 910, record.get("step_evidence_after"), "after"),
+        )
+        for position, audited, when in audits:
+            if not isinstance(audited, dict):
+                continue
+            changed = [
+                (step, str(audited.get(step, "not_applicable")))
+                for step in sorted(audited.keys() | states.keys())
+                if states.get(step) != str(audited.get(step, "not_applicable"))
+            ]
+            for offset, (step, target) in enumerate(changed):
+                events.append(
+                    Event(
+                        source=source_id,
+                        position=position + offset,
+                        kind="transition",
+                        owner="core",
+                        subject="Receipt",
+                        key=f"{ree_id}/{step}",
+                        partition=ree_id,
+                        source_state=states.get(step),
+                        target_state=target,
+                        facts={
+                            "step": step,
+                            "kind": step.partition(":")[0],
+                            "operation": operation,
+                            "attempt_id": record.get("attempt_id"),
+                            "cause": RECEIPT_CAUSE[when],
+                        },
+                        locator=f"git:{label}@{commit.id[:12]}",
+                    )
+                )
+                states[step] = target
+    return events
 
 
 def review_history(
     executable: str, repository: Path, source_id: str, label: str, ree_id: str, commits: list[Commit], scope: str
-) -> tuple[list[Event], list[FieldChange], list[FileChange], list[Snapshot]]:
+) -> list[Event]:
     review_id = scope.removeprefix("reviews/").rstrip("/")
     instance = f"{ree_id}/{scope.rstrip('/')}"
     events: list[Event] = []
-    changes: list[FieldChange] = []
-    found: list[FileChange] = []
-    snapshots: list[Snapshot] = []
-    files: Committed = {}
-    attributes: dict[str, frozenset[str]] = {}
-    digests = BlobDigests(executable, repository)
     state: str | None = None
-    parts: dict[str, str] = {}
     for index, commit in enumerate(commits):
         if index and commit.tree == commit.parent_tree:
             continue
-        record = own_record(commit)
-        cause: Literal["created", "operation", "external"] = (
-            "operation" if record is not None else "created" if not index else "external"
-        )
-        base = (index + 1) * 1000
-        locator = f"git:{label}@{commit.id[:12]}"
-        committed = committed_tree(executable, repository, commit.id, attributes)
-        common: dict[str, Any] = {
-            "source": source_id,
-            "position": base + 900,
-            "partition": instance,
-            "subject": "Review",
-            "operation": commit.subject,
-            "cause": cause,
-            "locator": locator,
-        }
-        found.extend(changed_files(files, committed, {}, scope=scope, **common))
-        files = committed
-        document = committed_document(executable, repository, commit.id, REVIEW_RECORD)
-        if document is None:
+        if committed_document(executable, repository, commit.id, REVIEW_RECORD) is None:
             continue
-        snapshots.append(
-            Snapshot(
-                source=source_id,
-                position=base + 300,
-                subject="Review",
-                partition=ree_id,
-                locator=locator,
-                cause=cause,
-                operation=((record or {}).get("command") or {}).get("operation"),
-                attempt_id=(record or {}).get("attempt_id"),
-                document=document,
-                files=digests.of(committed),
-            )
-        )
-        now = document_parts(document)
-        changes.extend(
-            FieldChange(path=path, before=parts.get(path), after=now.get(path), **common)
-            for path in sorted(parts.keys() | now.keys())
-            if parts.get(path) != now.get(path)
-        )
-        parts = now
-        target = "signed" if REVIEW_SIGNATURE in committed else "open"
+        record = own_record(commit)
+        cause = "operation" if record is not None else "created" if not index else "external"
+        target = "signed" if REVIEW_SIGNATURE in committed_files(executable, repository, commit.id) else "open"
         events.append(
             Event(
                 source=source_id,
-                position=base + 900,
+                position=(index + 1) * 1000 + 900,
                 kind="transition",
                 owner="core",
                 subject="Review",
@@ -720,11 +488,11 @@ def review_history(
                     "attempt_id": (record or {}).get("attempt_id"),
                     "cause": cause,
                 },
-                locator=locator,
+                locator=f"git:{label}@{commit.id[:12]}",
             )
         )
         state = target
-    return events, changes, found, snapshots
+    return events
 
 
 def read_git_history(
@@ -739,9 +507,6 @@ def read_git_history(
     source_id = f"git:{label}"
     problems: list[str] = []
     events: list[Event] = []
-    changes: list[FieldChange] = []
-    file_changes: list[FileChange] = []
-    snapshots: list[Snapshot] = []
     try:
         commits, found = history_commits(executable, repository)
         problems.extend(found)
@@ -776,18 +541,15 @@ def read_git_history(
         events = [event.model_copy(update={"partition": ree}) for event in events]
         ree_ids = {ree}
     if author and len(ree_ids) == 1:
-        found_events, changes, file_changes, snapshots, found = ree_events(
-            executable, repository, source_id, label, next(iter(ree_ids)), commits
-        )
+        ree_id = next(iter(ree_ids))
+        found_events, found = ree_events(executable, repository, source_id, label, ree_id, commits)
         events.extend(found_events)
+        events.extend(receipt_events(source_id, label, ree_id, published))
         problems.extend(found)
     elif len(ree_ids) > 1:
         problems.append(f"attempts name several REEs: {sorted(ree_ids)}")
     elif scope and ree_ids:
-        found_events, changes, file_changes, snapshots = review_history(
-            executable, repository, source_id, label, next(iter(ree_ids)), commits, scope
-        )
-        events.extend(found_events)
+        events.extend(review_history(executable, repository, source_id, label, next(iter(ree_ids)), commits, scope))
     source = Source(
         id=source_id,
         kind="git",
@@ -799,13 +561,7 @@ def read_git_history(
         partitions=frozenset(ree_ids),
         problems=tuple(problems),
     )
-    return Evidence(
-        sources=(source,),
-        events=tuple(events),
-        changes=tuple(changes),
-        files=tuple(file_changes),
-        snapshots=tuple(snapshots),
-    )
+    return Evidence(sources=(source,), events=tuple(events))
 
 
 def git_repositories(root: Path, label: str | None = None) -> Iterable[tuple[Path, str, str]]:
@@ -914,8 +670,4 @@ def combine(*parts: Evidence) -> Evidence:
         sources=sources,
         events=tuple(event for part in parts for event in part.events),
         problems=tuple(problem for part in parts for problem in part.problems),
-        changes=tuple(change for part in parts for change in part.changes),
-        files=tuple(change for part in parts for change in part.files),
-        snapshots=tuple(snapshot for part in parts for snapshot in part.snapshots),
-        witnessed=any(part.witnessed for part in parts),
     )

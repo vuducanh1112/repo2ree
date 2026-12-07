@@ -144,8 +144,6 @@ def test_each_ree_gets_only_its_own_operations() -> None:
         ("setup", "provision"),
         ("operation", "build_experiment_environment"),
     ]
-    assert second.history is not None
-    assert second.history.steps[-1].states["build_experiment_environment"] == "current"
     assert second.entries[1].run is not None
     assert second.entries[1].run.key == "act-run-build-2"
 
@@ -189,24 +187,3 @@ def test_setup_is_placed_by_the_journal_between_the_operations_it_came_between()
         ("provision", "succeeded"),
         ("generate_sbom", "succeeded"),
     ]
-
-
-def test_the_change_history_shows_the_ree_after_each_operation_that_changed_it() -> None:
-    history = trace_of(recorded(sealed=True)).history
-    assert history is not None
-    assert [(row.label, row.group) for row in history.rows] == [
-        ("lifecycle", "lifecycle"),
-        ("receipt", "build_experiment_environment"),
-        ("receipt", "generate_sbom"),
-        ("receipt", "activate_experiment_environment"),
-    ]
-    steps = [(step.operation, step.moved) for step in history.steps]
-    assert steps[0] == ("initialize_ree", ())
-    assert ("build_experiment_environment", ("build_experiment_environment", "generate_sbom")) in steps
-    assert steps[-1] == ("seal_ree", ("lifecycle",))
-    assert history.steps[-1].states == {
-        "lifecycle": "sealed",
-        "build_experiment_environment": "current",
-        "generate_sbom": "current",
-        "activate_experiment_environment": "missing",
-    }

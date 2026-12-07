@@ -70,14 +70,26 @@ class OperationContracts(Reader):
         return (Located(self.describe(), frozenset(key for key in keys if isinstance(key, str))),)
 
 
+STANDINGS = "assurance/contracts/standing_invariants.py"
+
+
 @dataclass(frozen=True)
 class SpecReceipts(Reader):
     def describe(self) -> str:
-        return "the Ree aggregate's receipts (assurance/spec/aggregates/ree.toml)"
+        return f"the receipts the contracts give a standing to ({STANDINGS}::FIXED|KEYED)"
 
     def read(self, context: Context) -> tuple[Located, ...]:
-        receipts = context.spec().aggregates["Ree"].receipts
-        return (Located("spec:aggregates.Ree.receipts", frozenset(receipts)),)
+        tree = ast.parse((ROOT / STANDINGS).read_text(encoding="utf-8"))
+        receipts = (
+            element.value
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id in ("FIXED", "KEYED") for target in node.targets)
+            and isinstance(node.value, ast.Tuple)
+            for element in node.value.elts
+            if isinstance(element, ast.Constant)
+        )
+        return (Located(self.describe(), frozenset(receipt for receipt in receipts if isinstance(receipt, str))),)
 
 
 @dataclass(frozen=True)
@@ -91,16 +103,6 @@ class SpecUnsettledStates(Reader):
         entity = context.spec().entities[self.entity]
         unsettled = frozenset(entity.states) - frozenset(entity.terminal)
         return (Located(f"spec:entities.{self.entity}.states", unsettled),)
-
-
-@dataclass(frozen=True)
-class SpecFieldGroups(Reader):
-    def describe(self) -> str:
-        return "the groups the Ree aggregate's fields are drawn in (assurance/spec/aggregates/ree.toml)"
-
-    def read(self, context: Context) -> tuple[Located, ...]:
-        fields = context.spec().aggregates["Ree"].fields.values()
-        return (Located("spec:aggregates.Ree.fields.*.group", frozenset(field.group for field in fields)),)
 
 
 @dataclass(frozen=True)

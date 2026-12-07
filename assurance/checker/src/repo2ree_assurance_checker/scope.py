@@ -64,12 +64,5 @@ def cli_core(spec: Spec) -> Scope:
         *(f"machine:{name}" for name in entities),
         *(f"boundary:{name}" for name in boundaries),
         *invariants,
-        *(f"aggregate:{name}" for name in sorted(spec.aggregates) if name in entities),
-        *(
-            f"document:{rule.id}"
-            for document in spec.documents.values()
-            if document.aggregate in entities
-            for rule in document.rules
-        ),
     )
     return Scope(components=tuple(sorted(CLI_CORE)), entities=entities, boundaries=boundaries, rules=rules)

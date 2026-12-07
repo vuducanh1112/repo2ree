@@ -8,11 +8,11 @@ from repo2ree_repoview.overview.exports import (
     Campaign,
     CaseOrigin,
     CaseReplay,
+    Claim,
     ExerciseCase,
     ExerciseProblem,
     Exercises,
     KeptFor,
-    Move,
     Outcome,
     StepRun,
     Verdict,
@@ -63,47 +63,24 @@ def kept_for(found: KeptFor | None) -> str:
 
 
 VERDICT_TONES = {"held": "ok", "violated": "no", "inconclusive": "ex"}
-AGGREGATE_NAMES = {"Ree": "the REE", "Review": "a review"}
-FIELD_VERBS = {("unset", "set"): "sets", ("set", "set"): "changes", ("set", "unset"): "clears"}
 BEHAVIOURS_LEDE = (
-    "A behaviour is one thing replaying a case did that the CLI-core specification names: a rule decided one way, "
-    "an operation taking one edge of the REE's or a review's lifecycle or of one of their fields, or a command "
-    "ending one way. The specification declares each rule held and each edge by each operation that may take it; a "
-    "search keeps a case that covers behaviours, or code arcs, no other case does. A violated rule or a command's "
-    "outcome is covered too, though nothing declares it."
+    "A behaviour is one thing replaying a case did that the specification names: a rule decided one way, a "
+    "contract's claim judged on the histories the case left, or a command ending one way. The specification "
+    "declares each CLI-core rule held and each claim of the contracts; a search keeps a case that covers "
+    "behaviours, or code arcs, no other case does. A violated rule or a command's outcome is covered too, though "
+    "nothing declares it."
 )
 CASE_BEHAVIOURS_LEDE = (
     "What replaying this case did, as the specification names it; <em>only here</em>: no other case does."
 )
 
 
-BETWEEN_OPERATIONS = "(between operations)"
-
-
-def _operation(name: str) -> str:
-    return "a change outside ree" if name == BETWEEN_OPERATIONS else f"<code>{esc(name)}</code>"
-
-
-def _move_label(move: Move) -> str:
-    whose = AGGREGATE_NAMES.get(move.aggregate, esc(move.aggregate))
-    if move.part == "lifecycle":
-        if move.source == "(none)":
-            return f"{_operation(move.operation)} makes {whose}, {esc(move.target)}"
-        return f"{_operation(move.operation)} takes {whose} from {esc(move.source)} to {esc(move.target)}"
-    field = f"{whose}'s <code>{esc(move.machine)}</code>"
-    if move.source == "(none)":
-        return f"{_operation(move.operation)} starts {field} {esc(move.target)}"
-    if verb := FIELD_VERBS.get((move.source, move.target)):
-        return f"{_operation(move.operation)} {verb} {field}"
-    return f"{_operation(move.operation)} takes {field} from {esc(move.source)} to {esc(move.target)}"
-
-
 def behaviour_label(behaviour: Behaviour) -> str:
     match behaviour:
         case Verdict(rule=rule, verdict=verdict):
             return f'{rule_link(rule)} <span class="{VERDICT_TONES[verdict]}">{verdict}</span>'
-        case Move() as move:
-            return _move_label(move)
+        case Claim(claim=claim):
+            return f"<code>{esc(claim)}</code> judged"
         case Outcome(command=command, status=None):
             return f"<code>ree {esc(command)}</code> ended without a result"
         case Outcome(command=command, status=status, category=category):
@@ -112,7 +89,7 @@ def behaviour_label(behaviour: Behaviour) -> str:
 
 
 def _key(behaviour: Behaviour) -> tuple[int, str]:
-    return ("verdict", "move", "outcome").index(behaviour.kind), behaviour.model_dump_json()
+    return ("verdict", "claim", "outcome").index(behaviour.kind), behaviour.model_dump_json()
 
 
 def _ordered(behaviours: set[Behaviour]) -> list[Behaviour]:

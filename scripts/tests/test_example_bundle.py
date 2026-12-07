@@ -44,7 +44,9 @@ def test_a_bundle_is_adopted_only_if_it_holds_the_specification(
     staged, example = tmp_path / "staged.zip", tmp_path / "example.zip"
     staged.write_bytes(b"new")
     example.write_bytes(b"old")
-    monkeypatch.setattr(example_bundle, "check", lambda bundle: ["aggregate:Ree judged nothing"])
+    monkeypatch.setattr(
+        example_bundle, "check", lambda bundle: ["the contracts judged nothing: the bundle holds no REE history"]
+    )
     with pytest.raises(SystemExit, match="the example is unchanged"):
         example_bundle.adopt(staged, example)
     assert example.read_bytes() == b"old"

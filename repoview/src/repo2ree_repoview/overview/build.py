@@ -21,7 +21,6 @@ from repo2ree_repoview.overview.exports import (
 )
 from repo2ree_repoview.overview.flames import flames
 from repo2ree_repoview.overview.html import FRAME, Page, esc
-from repo2ree_repoview.overview.pages.aggregate import page_aggregate
 from repo2ree_repoview.overview.pages.architecture import page_architecture
 from repo2ree_repoview.overview.pages.contracts import CONTRACTS, page_contracts
 from repo2ree_repoview.overview.pages.coverage import SHOWCASES, page_coverage, page_showcase_coverage
@@ -41,7 +40,6 @@ from repo2ree_repoview.overview.pages.vocabulary_graph import page_vocabulary_gr
 from repo2ree_repoview.overview.pages.zones import page_zones
 from repo2ree_repoview.overview.prune import OVERVIEWS, prune
 from repo2ree_repoview.overview.receipt import (
-    AggregateMoves,
     Exercised,
     RunRecord,
     bundle_evidence,
@@ -202,10 +200,6 @@ def build(output: Path | None, exports: Path = EXPORTS) -> Path:
             gate_needs(now, tier_receipts()).get("showcase-gate", []),
         ),
         page_exercises(exercises),
-        *(
-            page_aggregate(aggregate, AggregateMoves.over(evidence, name), bundle, registry)
-            for name, aggregate in spec.aggregates.items()
-        ),
         page_architecture(bundle),
         page_interfaces(cli, api),
         page_contracts(bundle, registry, environment),

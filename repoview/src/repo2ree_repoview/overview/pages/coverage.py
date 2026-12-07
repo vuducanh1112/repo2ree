@@ -8,11 +8,11 @@ from repo2ree_repoview.overview.bundle import Bundle
 from repo2ree_repoview.overview.exports import Operations, Showcase, ShowcaseRuns, ShowcaseTest, ShowcaseTier, Spec
 from repo2ree_repoview.overview.figures import inlined
 from repo2ree_repoview.overview.html import Page, esc, in_frame, rule_anchor, section, table
-from repo2ree_repoview.overview.pages.aggregate import without_machine
 from repo2ree_repoview.overview.pages.gates import evidence_links
 from repo2ree_repoview.overview.pages.operations import anchor, title
 from repo2ree_repoview.overview.pages.showcase_ree import review_anchor
 from repo2ree_repoview.overview.pages.showcase_ree import slug as showcase_ree_slug
+from repo2ree_repoview.overview.pages.specification_core import without_machine
 from repo2ree_repoview.overview.receipt import (
     Decision,
     Evidence,
@@ -67,7 +67,6 @@ WHOLE = {
     "boundary": "every exchange; traces show only violations",
     "evidence": "the dossier's sources",
     "reconciliation": "the persisted stores against the journal",
-    "aggregate": "every move of every part of the committed document",
 }
 
 

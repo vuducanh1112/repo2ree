@@ -34,9 +34,12 @@ def tools(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[tuple[str, ..
         ran.append(args)
         out = Path(args[args.index("-o") + 1])
         out.mkdir(parents=True, exist_ok=True)
-        if args[1] == "check":
+        if args[0] == "-m" and args[2] == "check":
             (out / "verification.json").write_text("{}")
             return 1
+        if args[0].endswith("judge.py"):
+            (out / "contracts.json").write_text("{}")
+            return 0
         (out / "ree-1.html").write_text("<html></html>")
         return 0
 
@@ -75,9 +78,10 @@ def test_a_run_is_assessed_beside_itself_and_left_as_it_was(tmp_path: Path, tool
     assess.assess_run(run, reports)
 
     assert files(run) == before
-    [check] = tools
+    [check, contracts] = tools
     assert check[check.index("--dossier") + 1] == str(run / "tests/t/dossier")
     assert check[check.index("-o") + 1] == str(reports / "e2e-system-1/tests/t/verification")
+    assert contracts[1:] == (str(run / "tests/t/dossier"), "-o", str(reports / "e2e-system-1/tests/t/verification"))
     report = read(RunRecord, reports / "e2e-system-1/run.json")
     assert report is not None
     assert [test.behaviour for test in report.tests] == ["violated"]
@@ -134,8 +138,9 @@ def test_a_dossier_collected_elsewhere_is_assessed_under_collected(
 ) -> None:
     dossier, reports = dossier_at(tmp_path / "staging-demo"), tmp_path / "reports"
     assert assess.assess_dossier(dossier, reports) == "violated"
-    [check] = tools
+    [check, contracts] = tools
     assert check[check.index("-o") + 1] == str(reports / "collected/staging-demo/verification")
+    assert contracts[contracts.index("-o") + 1] == str(reports / "collected/staging-demo/verification")
     assert files(dossier) == [Path("manifest.json")]
 
 
@@ -196,7 +201,7 @@ def test_a_runs_report_has_its_tests_traces_drawn_and_its_evidence_linked_from_t
     visualize.visualize_run(run, reports)
 
     assert files(run) == before
-    trace = next(args for args in tools if args[1] == "trace")
+    trace = next(args for args in tools if args[2] == "trace")
     assert trace[trace.index("-o") + 1] == str(reports / "e2e-system-1/tests/drawn/traces")
     assert trace[trace.index("--dossier") + 1] == str(run / "tests/drawn/dossier")
     page = (reports / "e2e-system-1/tests/drawn/index.html").read_text()
@@ -217,5 +222,5 @@ def test_a_collected_dossier_is_drawn_beside_its_assessment(tmp_path: Path, tool
         visualize.visualize_dossier(dossier, reports)
     assess.assess_dossier(dossier, reports)
     visualize.visualize_dossier(dossier, reports)
-    trace = next(args for args in tools if args[1] == "trace")
+    trace = next(args for args in tools if args[2] == "trace")
     assert trace[trace.index("-o") + 1] == str(reports / "collected/staging-demo/traces")

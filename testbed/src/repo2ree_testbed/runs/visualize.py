@@ -169,7 +169,7 @@ def write_run_index(root: Path, run: RunRecord) -> None:
 def draw(verification: Path, traces: Path, logs: Path, dossier: Path | None = None) -> bool:
     if not (verification / "verification.json").is_file():
         return False
-    trace = ("repo2ree_assurance_traceview", "trace", str(verification), "-o", str(traces), "--provenance")
+    trace = ("-m", "repo2ree_assurance_traceview", "trace", str(verification), "-o", str(traces), "--provenance")
     return tool(logs / "traceview.log", *trace, *(("--dossier", str(dossier)) if dossier else ())) == 0
 
 

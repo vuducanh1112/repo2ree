@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from repo2ree_ree.model import Ree
+from repo2ree_ree.model import Ree, canonical_subject_digest
 from repo2ree_ree.receipt import (
     ActivateExperimentEnvironmentReceipt,
     BuildExperimentEnvironmentReceipt,
@@ -23,6 +23,10 @@ UsedTheEnvironment = GenerateSbomReceipt | ActivateExperimentEnvironmentReceipt 
 
 def a_sealed_ree_lists_its_contents(ree: Ree) -> bool:
     return len(ree.subject.contents.entries) > 0
+
+
+def the_seal_is_the_digest_of_the_subject_it_seals(ree: Ree) -> bool:
+    return ree.seal is not None and ree.seal.ree_digest == canonical_subject_digest(ree.subject)
 
 
 def no_receipt_is_about_an_undeclared_source(ree: Ree) -> bool:
@@ -119,6 +123,7 @@ def the_cross_check_checked_the_current_sbom_and_report(ree: Ree) -> bool:
 def check_sealed_ree(ree: Ree) -> None:
     receipts = ree.subject.receipts
     assert a_sealed_ree_lists_its_contents(ree)
+    assert the_seal_is_the_digest_of_the_subject_it_seals(ree)
     assert no_receipt_is_about_an_undeclared_source(ree)
     assert no_receipt_is_about_an_undeclared_environment(ree)
     assert the_working_environment_was_checked_with_the_declared_script(ree)

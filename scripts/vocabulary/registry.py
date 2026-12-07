@@ -11,7 +11,6 @@ from scripts.vocabulary.readers import (
     RoutedOperations,
     SourceSet,
     SourceSites,
-    SpecFieldGroups,
     SpecReceipts,
     SpecUnsettledStates,
 )
@@ -66,9 +65,8 @@ def _gui(name: str, constant: str, summary: str) -> Vocabulary:
 VOCABULARIES = (
     Vocabulary("operations", SPEC, CatalogueTable("operations"), "Every operation core runs on an REE."),
     Vocabulary("review_operations", SPEC, CatalogueTable("review_operations"), "Every operation on a review."),
-    Vocabulary("spec.receipts", SPEC, SpecReceipts(), "The Ree aggregate's receipts."),
+    Vocabulary("spec.receipts", SPEC, SpecReceipts(), "The receipts the contracts give a standing to."),
     Vocabulary("spec.operation_contracts", SPEC, OperationContracts(), "The operations a contract is written for."),
-    Vocabulary("spec.groups", SPEC, SpecFieldGroups(), "The groups the aggregate's fields are drawn in."),
     Vocabulary(
         "spec.attempt_unsettled",
         SPEC,
@@ -349,7 +347,6 @@ EDGES = (
     Edge("spec.receipts", WITHIN, ("ree.receipts",), ("run_experiment", "verify_experiment")),
     Edge("ree.receipts", WITHIN, ("spec.receipts",), ("experiments", "verifications")),
     Edge("behaviour.receipt_kinds", DERIVED, ("spec.receipts",)),
-    Edge("spec.groups", WITHIN, ("spec.receipts",), ("bundle", "catalog", "hardware", "launch")),
     Edge("ree.definition", WITHIN, ("operations",), DEFINITION_FIELDS),
     Edge("protocol.target_kind", WITHIN, ("operations",), ("experiment_run", "experiment_verify", "launch")),
     Edge("script.kinds", DERIVED, ("protocol.target_kind",)),

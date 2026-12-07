@@ -7,20 +7,13 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from repo2ree_assurance_checker.files import (
-    SPEC_DIR,
-    load_spec,
-    read_from_root,
-    split_combined,
-    with_tree,
-)
+from repo2ree_assurance_checker.files import SPEC_DIR, load_spec, split_combined
 from repo2ree_assurance_checker.spec import (
     EntitySpec,
     EntityTrigger,
     Spec,
     fact_problems,
     matches,
-    operation_problems,
     parse_spec,
     spell_out_groups,
 )
@@ -33,8 +26,6 @@ class Documents:
     boundaries: list[dict[str, Any]]
     invariants: dict[str, Any]
     components: dict[str, Any]
-    aggregates: list[dict[str, Any]]
-    rules: list[dict[str, Any]]
 
     def words(self, name: str) -> dict[str, Any]:
         return next(document for document in self.vocabulary if document["name"] == name)
@@ -49,8 +40,6 @@ class Documents:
             self.boundaries,
             self.invariants,
             self.components,
-            self.aggregates,
-            self.rules,
         )
 
 
@@ -64,8 +53,6 @@ def documents() -> Documents:
         read("boundaries"),
         tomllib.loads((SPEC_DIR / "invariants.toml").read_text()),
         tomllib.loads((SPEC_DIR / "components.toml").read_text()),
-        [with_tree(document, read_from_root) for document in read("aggregates")],
-        read("documents"),
     )
 
 
@@ -182,11 +169,6 @@ def rule(docs: Documents, rule_id: str) -> dict[str, Any]:
     return next(invariant for invariant in docs.invariants["invariant"] if invariant["id"] == rule_id)
 
 
-def producers(docs: Documents) -> dict[str, Any]:
-    operation: dict[str, Any] = rule(docs, "receipts-come-from-their-producers")["require"]["where"]["operation"]
-    return operation
-
-
 @pytest.mark.parametrize(
     ("mutate", "message"),
     [
@@ -198,16 +180,6 @@ def producers(docs: Documents) -> dict[str, Any]:
             lambda docs: rule(docs, "api-success-is-recorded")["when"].update(where={"action": "build_runtim"}),
             r"action names values its declaration does not list",
         ),
-        (lambda docs: producers(docs)["in"].pop("run_experiment"), r"missing \['run_experiment'\]"),
-        (
-            lambda docs: producers(docs)["in"].update(painting=["build_experiment_environment"]),
-            r"unlisted \['painting'\]",
-        ),
-        (
-            lambda docs: producers(docs)["in"]["build_experiment_environment"].append("build_runtim"),
-            r"operation for kind build_experiment_environment names values its declaration does not list",
-        ),
-        (lambda docs: producers(docs).update(per="outcome"), "'per' names 'outcome', which is not a trigger fact"),
     ],
 )
 def test_rules_name_only_values_the_vocabulary_lists(mutate: Any, message: str) -> None:
@@ -496,32 +468,6 @@ def test_the_specification_has_one_catalogue() -> None:
     docs.vocabulary.append(docs.words("Operation") | {"name": "MoreOperations"})
     with pytest.raises(ValueError, match="one operation catalogue"):
         docs.parse()
-
-
-@pytest.mark.parametrize(
-    ("change", "problem"),
-    [
-        (
-            lambda docs: docs.aggregates[0].update(writes_nothing=["teleport"]),
-            "names operations the catalogue does not",
-        ),
-        (
-            lambda docs: docs.aggregates[0].update(writes_nothing=["review_acquire_source"]),
-            "names review operations, which change no REE",
-        ),
-        (
-            lambda docs: docs.aggregates[0].update(writes_nothing=["suggest_scripts"]),
-            "operations no aggregate says what they may change: ['lint_scripts']",
-        ),
-    ],
-)
-def test_every_operation_the_aggregates_name_is_catalogued_and_each_of_an_rees_is_named(
-    change: Any, problem: str
-) -> None:
-    assert operation_problems(load_spec()) == []
-    docs = documents()
-    change(docs)
-    assert any(problem in found for found in operation_problems(docs.parse()))
 
 
 def test_a_fact_that_takes_the_catalogue_lists_its_operations_as_groups() -> None:

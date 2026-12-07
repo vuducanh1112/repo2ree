@@ -26,8 +26,7 @@ from repo2ree_repoview.overview.exports import (
 )
 from repo2ree_repoview.overview.figures import inlined
 from repo2ree_repoview.overview.html import Page, esc, link_card, rule_link, section, table
-from repo2ree_repoview.overview.pages.aggregate import without_machine
-from repo2ree_repoview.overview.pages.specification_core import SPEC_CORE_PAGE, core_teaser
+from repo2ree_repoview.overview.pages.specification_core import SPEC_CORE_PAGE, core_teaser, without_machine
 from repo2ree_repoview.overview.spec_diagrams import SYSTEM, machine_drawing
 
 

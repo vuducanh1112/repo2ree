@@ -7,14 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from repo2ree_testbed.exercise_cli import Ran, Replayed
 
-type BehaviourKind = Literal["verdict", "move", "outcome"]
+type BehaviourKind = Literal["verdict", "claim", "outcome"]
 type ActionStatus = Literal["succeeded", "failed", "canceled"]
 type FailureCategory = Literal[
     "validation", "precondition", "conflict", "execution", "timeout", "unavailable", "internal"
 ]
 type RuleVerdict = Literal["held", "violated", "inconclusive"]
-type MachineKind = Literal["lifecycle", "field"]
-MACHINE_KINDS: tuple[MachineKind, ...] = get_args(MachineKind.__value__)
 
 
 class _Behaviour(BaseModel):
@@ -27,14 +25,9 @@ class Verdict(_Behaviour):
     verdict: RuleVerdict
 
 
-class Move(_Behaviour):
-    kind: Literal["move"] = "move"
-    aggregate: str
-    machine: str
-    part: MachineKind
-    operation: str
-    source: str
-    target: str
+class Claim(_Behaviour):
+    kind: Literal["claim"] = "claim"
+    claim: str
 
 
 class Outcome(_Behaviour):
@@ -44,7 +37,7 @@ class Outcome(_Behaviour):
     category: FailureCategory | None = None
 
 
-type Behaviour = Annotated[Verdict | Move | Outcome, Field(discriminator="kind")]
+type Behaviour = Annotated[Verdict | Claim | Outcome, Field(discriminator="kind")]
 
 
 def ordered(behaviours: Iterable[Behaviour]) -> tuple[Behaviour, ...]:
@@ -60,53 +53,26 @@ def _verdicts(rule: dict[str, Any]) -> Iterable[RuleVerdict]:
         yield "held"
 
 
-def from_report(report: dict[str, Any]) -> tuple[Behaviour, ...]:
+def from_report(checked: dict[str, Any], contracts: dict[str, Any]) -> tuple[Behaviour, ...]:
     return ordered(
         [
             *(
                 Verdict(rule=rule["rule"], verdict=verdict)
-                for rule in report["rules"]
+                for rule in checked["rules"]
                 if rule["triggered"]
                 for verdict in _verdicts(rule)
             ),
-            *(
-                Move(
-                    aggregate=aggregate["aggregate"],
-                    machine=move["machine"],
-                    part=move["kind"],
-                    operation=move["operation"],
-                    source=move["source"],
-                    target=move["target"],
-                )
-                for aggregate in report["aggregates"]
-                for move in aggregate["moves"]
-                if move["kind"] in MACHINE_KINDS and move["count"]
-            ),
+            *(Verdict(rule=rule["rule"], verdict=rule["verdict"]) for rule in contracts["rules"]),
+            *(Claim(claim=claim) for claim, judged in contracts["claims"].items() if judged),
         ]
     )
 
 
-def declared(spec: dict[str, Any]) -> tuple[Behaviour, ...]:
-    core = spec["cli_core"]
+def declared(spec: dict[str, Any], claims: Sequence[str]) -> tuple[Behaviour, ...]:
     return ordered(
         [
-            *(Verdict(rule=rule, verdict="held") for rule in core["rules"]),
-            *(
-                Move(
-                    aggregate=name,
-                    machine=machine["name"],
-                    part=machine["kind"],
-                    operation=operation,
-                    source=edge["from"],
-                    target=edge["to"],
-                )
-                for name, aggregate in spec["aggregates"].items()
-                if name in core["entities"]
-                for machine in aggregate["machines"]
-                if machine["kind"] in MACHINE_KINDS
-                for edge in machine["edges"]
-                for operation in edge["by"]
-            ),
+            *(Verdict(rule=rule, verdict="held") for rule in spec["cli_core"]["rules"]),
+            *(Claim(claim=claim) for claim in claims),
         ]
     )
 

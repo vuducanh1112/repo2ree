@@ -36,8 +36,12 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:0f7d4e01d23f799786353a17b5895b8cd2825253f055135b05cbfed51fd3565f",
+    "spec_digest": "sha256:ddebe92b1c1eef059395255406ec5d247f667b217c9d64917651de8d7e9f99a2",
     "behaviours": [
+      {
+        "kind": "claim",
+        "claim": "history_invariants.a_commit_says_what_it_records"
+      },
       {
         "kind": "outcome",
         "command": "bundle"

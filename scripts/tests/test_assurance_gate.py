@@ -16,6 +16,7 @@ def write_run(
     revision: str = HEAD,
     selected: tuple[str, ...] = (),
     assessed_tree: str = "tree",
+    contracts: dict[str, dict[str, Any] | None] | None = None,
 ) -> Path:
     reported = gate.REPORTS / root.name
     root.mkdir(parents=True)
@@ -27,6 +28,9 @@ def write_run(
         if report is not None:
             (reported / directory / "verification/assurance.json").write_text(json.dumps(report))
             entry["behaviour"] = report["verdict"]
+        judged_by_contracts = (contracts or {}).get(name, contracts_report())
+        if judged_by_contracts is not None:
+            (reported / directory / "verification/contracts.json").write_text(json.dumps(judged_by_contracts))
         entries.append(entry)
     record = {"tier": tier, "build_revision": revision, "selected": list(selected), "tests": entries}
     (root / "run.json").write_text(json.dumps({**record, "tests": [{**e, "behaviour": None} for e in entries]}))
@@ -38,6 +42,14 @@ def checker_report(**rules: str) -> dict[str, Any]:
     verdicts = set(rules.values())
     verdict = "violated" if "violated" in verdicts else "inconclusive" if "inconclusive" in verdicts else "passed"
     return {"verdict": verdict, "rules": [{"rule": rule, "verdict": value} for rule, value in rules.items()]}
+
+
+def contracts_report(violated: tuple[str, ...] = (), claims: dict[str, int] | None = None) -> dict[str, Any]:
+    rules = [
+        {"rule": rule, "verdict": "violated", "findings": [{"subject": "ree", "reason": "violated"}]}
+        for rule in violated
+    ]
+    return {"verdict": "violated" if violated else "held", "rules": rules, "claims": claims or {}}
 
 
 @pytest.fixture(autouse=True)
@@ -244,7 +256,7 @@ def write_case(directory: Path, digest: str, expects: dict[str, Any]) -> None:
 
 def test_an_exercise_case_excuses_exactly_the_violations_it_expects_in_its_own_test(tmp_path: Path) -> None:
     cases = tmp_path / "exercises"
-    violated = {"kind": "violated", "rule": "aggregate:Ree", "subject": "Ree reviewer"}
+    violated = {"kind": "violated", "rule": "seal_ree.a_repeat_changes_nothing", "subject": "Ree reviewer"}
     answered = {"kind": "answer", "step": 3, "rule": "no_result", "subject": "ree seal-ree"}
     write_case(cases, "shows", {"kind": "shows", "problems": [violated, answered]})
     write_case(cases, "answers", {"kind": "shows", "problems": [answered]})
@@ -252,16 +264,22 @@ def test_an_exercise_case_excuses_exactly_the_violations_it_expects_in_its_own_t
     test = gate.CASE_TEST.format(digest="shows")
     excuses = gate.load_case_expectations(cases)
     assert list(excuses) == [test]
-    assert excuses[test].violated == {"aggregate:Ree"}
+    assert excuses[test].violated == {"seal_ree.a_repeat_changes_nothing"}
     assert excuses[test].source == "exercises/shows.json"
 
     exact = write_run(
-        tmp_path / "exact", "e2e-cli", {test: ("passed", checker_report(**{"aggregate:Ree": "violated"}))}
+        tmp_path / "exact",
+        "e2e-cli",
+        {test: ("passed", checker_report(**{"seal_ree.a_repeat_changes_nothing": "violated"}))},
     )
-    fixed = write_run(tmp_path / "fixed", "e2e-cli", {test: ("passed", checker_report(**{"aggregate:Ree": "passed"}))})
+    fixed = write_run(
+        tmp_path / "fixed",
+        "e2e-cli",
+        {test: ("passed", checker_report(**{"seal_ree.a_repeat_changes_nothing": "passed"}))},
+    )
     assert judged(exact, excuses)[test].accepted
     assert judged(fixed, excuses)[test].problems == [
-        "behaviour passed: no rule open; exercises/shows.json excuses violated aggregate:Ree"
+        "behaviour passed: no rule open; exercises/shows.json excuses violated seal_ree.a_repeat_changes_nothing"
     ]
 
 
@@ -294,3 +312,39 @@ def test_a_test_excused_by_both_the_verdicts_and_a_case_is_refused(tmp_path: Pat
 
 def test_the_committed_cases_load_as_excuses() -> None:
     assert all(item.source.startswith("exercises/") for item in gate.load_case_expectations().values())
+
+
+def test_a_test_is_judged_by_its_contracts_as_well(tmp_path: Path) -> None:
+    run = write_run(
+        tmp_path / "run",
+        "e2e-system",
+        {"t": ("passed", checker_report(a="passed")), "u": ("passed", checker_report(a="passed"))},
+        contracts={"u": contracts_report(violated=("seal_ree.a_repeat_changes_nothing",))},
+    )
+    found = judged(run)
+    assert found["t"].accepted
+    assert found["u"].problems == ["behaviour violated: violated seal_ree.a_repeat_changes_nothing"]
+    excused = judged(run, expectation("u", violated=("seal_ree.a_repeat_changes_nothing",)))
+    assert excused["u"].accepted
+
+
+def test_a_test_whose_contracts_were_not_judged_has_no_verdict(tmp_path: Path) -> None:
+    run = write_run(
+        tmp_path / "run", "e2e-system", {"t": ("passed", checker_report(a="passed"))}, contracts={"t": None}
+    )
+    assert judged(run)["t"].behaviour == "missing"
+
+
+def test_the_suite_must_judge_every_claim_it_does_not_excuse(tmp_path: Path) -> None:
+    run = write_run(
+        tmp_path / "run",
+        "e2e-system",
+        {"t": ("passed", checker_report(a="passed")), "u": ("passed", checker_report(a="passed"))},
+        contracts={
+            "t": contracts_report(claims={"seal_ree.a_repeat_changes_nothing": 0, "seal_ree.changes_only_the_seal": 2}),
+            "u": contracts_report(claims={"seal_ree.a_repeat_changes_nothing": 0, "seal_ree.changes_only_the_seal": 0}),
+        },
+    )
+    judgements = gate.judge_runs([run], {})
+    assert gate.coverage_problems(judgements, {}) == ["no gated test reaches claim:seal_ree.a_repeat_changes_nothing"]
+    assert gate.coverage_problems(judgements, {"claim:seal_ree.a_repeat_changes_nothing": "r"}) == []

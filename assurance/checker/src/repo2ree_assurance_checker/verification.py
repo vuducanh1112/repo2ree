@@ -3,9 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from repo2ree_assurance_checker.check import CheckResult, Judgement, check, judge_occurrences, replay, witness
-from repo2ree_assurance_checker.check.aggregates import histories
-from repo2ree_assurance_checker.check.results import AggregateHistory, Part, StateStep
+from repo2ree_assurance_checker.check import CheckResult, Judgement, check, judge_occurrences, replay
 from repo2ree_assurance_checker.evidence import Event, Evidence, EvidenceModel
 from repo2ree_assurance_checker.spec import Spec
 
@@ -13,11 +11,8 @@ ARTIFACT = "verification.json"
 
 __all__ = [
     "ARTIFACT",
-    "AggregateHistory",
     "Judgement",
-    "Part",
     "Reach",
-    "StateStep",
     "Verification",
     "VerifiedEntity",
     "VerifiedExchange",
@@ -46,11 +41,9 @@ class Verification(EvidenceModel):
     evidence: Evidence
     instances: dict[str, dict[str, VerifiedInstance]]
     exchanges: dict[str, dict[str, tuple[int, ...]]]
-    histories: tuple[AggregateHistory, ...] = ()
 
 
 def verify(spec: Spec, evidence: Evidence, dossier: str | None = None) -> Verification:
-    evidence = witness(spec, evidence)
     result = check(spec, evidence)
     model, _, _ = replay(spec, evidence)
     index = {id(event): position for position, event in enumerate(evidence.events)}
@@ -77,7 +70,6 @@ def verify(spec: Spec, evidence: Evidence, dossier: str | None = None) -> Verifi
             boundary: {key: tuple(index[id(event)] for event in exchange.events) for key, exchange in by_key.items()}
             for boundary, by_key in model.exchanges.items()
         },
-        histories=histories(spec, evidence),
     )
 
 
@@ -119,10 +111,6 @@ class VerifiedModel:
     judgements: tuple[Judgement, ...]
     instances: dict[str, dict[str, VerifiedEntity]] = field(default_factory=dict)
     exchanges: dict[str, dict[str, VerifiedExchange]] = field(default_factory=dict)
-    histories: tuple[AggregateHistory, ...] = ()
-
-    def history(self, aggregate: str, instance: str) -> AggregateHistory | None:
-        return next((h for h in self.histories if (h.aggregate, h.instance) == (aggregate, instance)), None)
 
     @classmethod
     def of(cls, verification: Verification) -> VerifiedModel:
@@ -146,5 +134,4 @@ class VerifiedModel:
                 boundary: {key: VerifiedExchange(tuple(events[i] for i in found)) for key, found in by_key.items()}
                 for boundary, by_key in verification.exchanges.items()
             },
-            histories=verification.histories,
         )

@@ -28,7 +28,7 @@ from repo2ree_testbed.exercise import (
     Step,
     SuggestScripts,
 )
-from repo2ree_testbed.exercise_behaviours import Behaviour, Move, Verdict
+from repo2ree_testbed.exercise_behaviours import Behaviour, Claim, Verdict
 from repo2ree_testbed.exercise_case import (
     Conforms,
     CoveredFile,
@@ -213,7 +213,12 @@ def trace_of(exercise: Exercise, *problems: Problem, behaviours: tuple[Behaviour
 
 
 ALONE_EXERCISE = Exercise(rees=(AUTHOR,), steps=(RemoveSource(ree=AUTHOR),))
-NO_EDGE = Problem(kind="violated", rule="aggregate:Ree", subject="Ree author", detail="no edge allows it")
+NO_EDGE = Problem(
+    kind="violated",
+    rule="drift-is-found-by-the-next-attempt",
+    subject="Drift drift-1",
+    detail="the next attempt did not name it",
+)
 NO_RESULT = Problem(kind="answer", step=0, rule="no_result", subject="ree remove-source", detail="printed nothing")
 
 
@@ -240,8 +245,10 @@ def test_the_checker_s_violated_and_inconclusive_findings_are_problems_and_what_
     report = {
         "rules": [
             {
-                "rule": "aggregate:Ree",
-                "findings": [{"verdict": "violated", "subject": "Ree author", "reason": "no edge allows it"}],
+                "rule": "drift-is-found-by-the-next-attempt",
+                "findings": [
+                    {"verdict": "violated", "subject": "Drift drift-1", "reason": "the next attempt did not name it"}
+                ],
             },
             {
                 "rule": UNORDERED.rule,
@@ -294,10 +301,8 @@ def test_each_line_names_what_no_exercise_before_it_covered(tmp_path: Path) -> N
             Trace(exercise=exercise, replayed=(), problems=(), behaviours=behaviours, spec_digest=SEAL, arcs=arcs),
         )
 
-    pending = Move(
-        aggregate="Ree", machine="lifecycle", part="lifecycle", operation="seal_ree", source="draft", target="sealed"
-    )
-    completed = pending.model_copy(update={"operation": "load_ree_bundle"})
+    pending = Claim(claim="seal_ree.changes_only_the_seal")
+    completed = Claim(claim="load_ree_bundle.the_result_reports_the_ree_loaded#2")
     kept("first", (ATTEMPT_RULE, pending), {"cli/a.py": ((1, 2), (2, 3))})
     second_arcs: Arcs = {"cli/a.py": ((2, 3), (3, 4)), "core/b.py": ((5, 6),)}
     kept("second", (ATTEMPT_RULE, completed), second_arcs)

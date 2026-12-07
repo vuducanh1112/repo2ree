@@ -114,12 +114,15 @@ def load_unreached(path: Path = EXPECTATIONS) -> dict[str, str]:
 
 
 def coverage(report: dict[str, Any]) -> tuple[frozenset[str], frozenset[str]]:
-    counts: dict[str, int] = {f"rule:{rule['rule']}": int(rule.get("triggered", 0)) for rule in report["rules"]}
+    counts: dict[str, int] = {
+        f"rule:{rule['rule']}": int(rule["triggered"]) for rule in report["rules"] if "triggered" in rule
+    }
     exercised = report.get("coverage", {})
     for machine, edges in exercised.get("transitions", {}).items():
         counts |= {f"{machine} {edge}": count for edge, count in edges.items()}
     for boundary, messages in exercised.get("messages", {}).items():
         counts |= {f"{boundary}: {message}": count for message, count in messages.items()}
+    counts |= {f"claim:{claim}": count for claim, count in report.get("claims", {}).items()}
     return frozenset(counts), frozenset(item for item, count in counts.items() if count)
 
 
@@ -141,11 +144,19 @@ def coverage_problems(judgements: list[Judgement], unreached: dict[str, str]) ->
 
 
 def check_dossier(directory: Path, test: dict[str, Any]) -> dict[str, Any] | None:
-    report_path = directory / "verification/assurance.json"
-    if test.get("behaviour") not in {"passed", *NON_PASSING} or not report_path.is_file():
+    checked_path, contracts_path = directory / "verification/assurance.json", directory / "verification/contracts.json"
+    if test.get("behaviour") not in {"passed", *NON_PASSING} or not checked_path.is_file():
         return None
-    report: dict[str, Any] = json.loads(report_path.read_text())
-    return report
+    if not contracts_path.is_file():
+        return None
+    checked: dict[str, Any] = json.loads(checked_path.read_text())
+    contracts: dict[str, Any] = json.loads(contracts_path.read_text())
+    verdicts = [str(checked["verdict"]), "passed" if contracts["verdict"] == "held" else str(contracts["verdict"])]
+    return checked | {
+        "verdict": next((verdict for verdict in NON_PASSING if verdict in verdicts), "passed"),
+        "rules": [*checked["rules"], *contracts["rules"]],
+        "claims": contracts["claims"],
+    }
 
 
 def judge_test(run: str, directory: Path, test: dict[str, Any], expectations: dict[str, Expectation]) -> Judgement:

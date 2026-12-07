@@ -55,7 +55,7 @@ def test_each_rule_a_test_triggered_is_decided_by_that_test(tmp_path: Path) -> N
     passing, failing = f"evidence/{RUN}/tests/passing", f"evidence/{RUN}/tests/lost"
     ends: dict[str, object] = {"rule": "allocation-ends", "kind": "invariant", "verdict": "passed", "triggered": 2}
     untouched: dict[str, object] = {
-        "rule": "sealed-without-stale-evidence",
+        "rule": "canceled-attempts-change-nothing",
         "kind": "invariant",
         "verdict": "not_triggered",
     }

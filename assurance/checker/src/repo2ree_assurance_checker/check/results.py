@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Literal
 
 from repo2ree_assurance_checker.evidence import Event, EvidenceModel, Source
-from repo2ree_assurance_checker.spec import CREATED, MachineKind
+from repo2ree_assurance_checker.spec import CREATED
 
 type Verdict = Literal["passed", "violated", "inconclusive", "not_triggered"]
 type FindingVerdict = Literal["violated", "inconclusive"]
@@ -20,7 +20,7 @@ class Finding(EvidenceModel):
 
 class RuleResult(EvidenceModel):
     rule: str
-    kind: Literal["evidence", "machine", "boundary", "invariant", "reconciliation", "aggregate", "document"]
+    kind: Literal["evidence", "machine", "boundary", "invariant", "reconciliation"]
     summary: str
     triggered: int = 0
     open: int = 0
@@ -48,48 +48,6 @@ class Coverage(EvidenceModel):
     partitions: dict[str, dict[str, dict[str, int]]]
 
 
-class MoveCount(EvidenceModel):
-    kind: MachineKind
-    machine: str
-    source: str
-    target: str
-    operation: str
-    count: int
-    allowed: bool
-
-
-class AggregateResult(EvidenceModel):
-    aggregate: str
-    instances: int
-    moves: tuple[MoveCount, ...] = ()
-    files: int = 0
-    committed: int = 0
-    signatures: int = 0
-    findings: tuple[Finding, ...] = ()
-
-
-class Part(EvidenceModel):
-    name: str
-    machine: str
-    item: str = ""
-    kind: MachineKind
-    group: str
-
-
-class StateStep(EvidenceModel):
-    operation: str
-    ref: str
-    states: dict[str, str]
-    moved: tuple[str, ...]
-
-
-class AggregateHistory(EvidenceModel):
-    aggregate: str
-    instance: str
-    parts: tuple[Part, ...]
-    steps: tuple[StateStep, ...]
-
-
 class CheckResult(EvidenceModel):
     spec_digest: str
     sources: tuple[Source, ...]
@@ -97,7 +55,6 @@ class CheckResult(EvidenceModel):
     coverage: Coverage
     vocabulary_digest: str = ""
     extras: tuple[Extra, ...] = ()
-    aggregates: tuple[AggregateResult, ...] = ()
 
     @property
     def verdict(self) -> Verdict:

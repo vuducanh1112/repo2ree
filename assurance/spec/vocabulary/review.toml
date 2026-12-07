@@ -2,7 +2,7 @@
 #
 # Every transition is witnessed rather than claimed: the checker derives it from the review's own capture commits,
 # reading whether the committed tree changed and whether it holds the review's signature. It has no machine: the
-# aggregate says which operation may move each part.
+# contracts (assurance/contracts) say what each review operation may change.
 
 name = "Review"
 kind = "entity"

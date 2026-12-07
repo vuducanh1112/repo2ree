@@ -307,28 +307,10 @@ class _Extra(Document):
     count: int
 
 
-class _MoveCount(Document):
-    kind: str
-    machine: str
-    source: str
-    target: str
-    operation: str
-    count: int
-    allowed: bool
-
-
-class _AggregateResult(Document):
-    aggregate: str
-    instances: int = 0
-    moves: tuple[_MoveCount, ...] = ()
-    findings: tuple[Finding, ...] = ()
-
-
 class AssuranceReport(Document):
     coverage: _Exercised = _Exercised()
     rules: tuple[_RuleCount, ...] = ()
     extras: tuple[_Extra, ...] = ()
-    aggregates: tuple[_AggregateResult, ...] | None = None
 
 
 def assurance_reports(evidence: Evidence) -> Iterator[AssuranceReport]:
@@ -357,42 +339,6 @@ class Exercised:
             for extra in report.extras:
                 extras[(extra.subject, extra.fact or "")] += extra.count
         return cls(edges, rules, extras)
-
-
-@dataclass(frozen=True)
-class Move:
-    machine: str
-    source: str
-    target: str
-    operation: str
-
-
-@dataclass(frozen=True)
-class AggregateMoves:
-    aggregate: str
-    recorded: bool
-    instances: int
-    counts: Counter[Move]
-    disallowed: tuple[Finding, ...]
-
-    def of(self, machine: str) -> Counter[Move]:
-        return Counter({move: count for move, count in self.counts.items() if move.machine == machine})
-
-    @classmethod
-    def over(cls, evidence: Evidence, aggregate: str) -> AggregateMoves:
-        recorded, instances = False, 0
-        counts: Counter[Move] = Counter()
-        disallowed: list[Finding] = []
-        for report in assurance_reports(evidence):
-            recorded = recorded or report.aggregates is not None
-            for result in report.aggregates or ():
-                if result.aggregate != aggregate:
-                    continue
-                instances += result.instances
-                disallowed.extend(result.findings)
-                for moves in result.moves:
-                    counts[Move(moves.machine, moves.source, moves.target, moves.operation)] += moves.count
-        return cls(aggregate, recorded, instances, counts, tuple(disallowed))
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,8 @@
 # The words for one receipt: whether the evidence an author step produced still speaks
 # for the REE, as core's audit reports it around each attempt
 # (core/domain/ree/audit.py). The checker turns differences between audits into
-# transitions. It has no machine: any standing may follow any other, so only the
-# invariants say who may change one.
+# transitions. It has no machine: any standing may follow any other, and the
+# contracts (assurance/contracts) say which standing each receipt's basis gives.
 
 name = "Receipt"
 kind = "entity"

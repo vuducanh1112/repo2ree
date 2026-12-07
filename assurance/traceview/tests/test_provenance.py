@@ -9,24 +9,6 @@ def test_the_sealed_scenario_conforms() -> None:
     assert trace_of(recorded(sealed=True)).verdict == "passed"
 
 
-def test_the_history_shows_evidence_going_stale_and_current_again() -> None:
-    history = trace_of(recorded(sealed=True)).history
-    assert history is not None
-    experiment_environment = [step.states.get("build_experiment_environment") for step in history.steps]
-    assert experiment_environment == [
-        "not_applicable",
-        "missing",
-        "current",
-        "current",
-        "stale",
-        "current",
-        "current",
-        "current",
-    ]
-    assert [step.operation for step in history.steps][-1] == "seal_ree"
-    assert [step.states["lifecycle"] for step in history.steps][-2:] == ["draft", "sealed"]
-
-
 def test_span_records_passed_over_are_said_on_the_trace_and_the_provenance() -> None:
     trace = trace_of(recorded(sealed=True), unreadable=2)
     provenance = build_provenance(trace)
@@ -71,7 +53,6 @@ def test_every_link_carries_the_rules_its_own_events_triggered() -> None:
     assert "api-success-is-recorded" in {rule.rule for rule in links["action"].rules}
     assert {rule.rule for rule in links["action"].rules} <= triggered_by("AuthorApiAction")
     assert experiment_environment.chain[-1].label == "POST /rees/{id}/build-experiment-environment → 202 at +10 s"
-    assert {rule.rule for rule in provenance.seal_rules} >= {"sealed-without-stale-evidence"}
 
 
 def triggered_by(subject: str) -> set[str]:

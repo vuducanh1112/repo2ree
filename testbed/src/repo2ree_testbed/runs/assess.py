@@ -20,18 +20,25 @@ COLLECTED = "collected"
 VERDICTS: dict[int, Behaviour] = {0: "passed", 1: "violated", 2: "inconclusive"}
 
 
+CONTRACTS = ROOT / "assurance" / "contracts" / "judge.py"
+WORST: tuple[Behaviour, ...] = ("error", "missing", "violated", "inconclusive", "passed")
+
+
 def tool(log: Path, *args: str) -> int:
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("wb") as output:
-        command = [sys.executable, "-m", *args]
+        command = [sys.executable, *args]
         return subprocess.run(command, cwd=ROOT, check=False, stdout=output, stderr=subprocess.STDOUT).returncode
 
 
 def judge(dossier: Path, verification: Path, logs: Path) -> Behaviour:
     if not (dossier / "manifest.json").is_file():
         return "missing"
-    check = ("repo2ree_assurance_checker", "check", "--dossier", str(dossier), "-o", str(verification))
-    return VERDICTS.get(tool(logs / "checker.log", *check), "error")
+    check = ("-m", "repo2ree_assurance_checker", "check", "--dossier", str(dossier), "-o", str(verification))
+    checked = VERDICTS.get(tool(logs / "checker.log", *check), "error")
+    contracts = (str(CONTRACTS), str(dossier), "-o", str(verification))
+    judged = VERDICTS.get(tool(logs / "contracts.log", *contracts), "error")
+    return min(checked, judged, key=WORST.index)
 
 
 def failed_command(directory: Path, test: RunTest) -> FailedCommand | None:

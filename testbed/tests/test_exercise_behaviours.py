@@ -7,8 +7,8 @@ from pydantic import JsonValue
 from repo2ree_testbed.exercise import Exercise, InitializeRee
 from repo2ree_testbed.exercise_behaviours import (
     ActionStatus,
+    Claim,
     FailureCategory,
-    Move,
     Outcome,
     Verdict,
     declared,
@@ -23,58 +23,21 @@ REPORT = {
     "rules": [
         {"rule": "machine:Attempt", "triggered": 2, "findings": [{"verdict": "violated", "subject": "Attempt a"}]},
         {"rule": "evidence", "triggered": 1, "findings": []},
-        {"rule": "machine:Receipt", "triggered": 0, "findings": []},
-    ],
-    "aggregates": [
-        {
-            "aggregate": "Ree",
-            "moves": [
-                {
-                    "kind": "field",
-                    "machine": "definition.source",
-                    "operation": "acquire_source",
-                    "source": "unset",
-                    "target": "set",
-                    "count": 1,
-                    "allowed": True,
-                },
-                {
-                    "kind": "lifecycle",
-                    "machine": "lifecycle",
-                    "operation": "seal_ree",
-                    "source": "draft",
-                    "target": "sealed",
-                    "count": 1,
-                    "allowed": True,
-                },
-                {
-                    "kind": "receipt",
-                    "machine": "acquire_source",
-                    "operation": "acquire_source",
-                    "source": "missing",
-                    "target": "current",
-                    "count": 1,
-                    "allowed": True,
-                },
-                {
-                    "kind": "field",
-                    "machine": "definition.hbom",
-                    "operation": "patch_ree_definition",
-                    "source": "unset",
-                    "target": "set",
-                    "count": 0,
-                    "allowed": True,
-                },
-            ],
-        }
+        {"rule": "machine:Execution", "triggered": 0, "findings": []},
     ],
 }
-SOURCE_SET = Move(
-    aggregate="Ree", machine="definition.source", part="field", operation="acquire_source", source="unset", target="set"
-)
-SEALED = Move(
-    aggregate="Ree", machine="lifecycle", part="lifecycle", operation="seal_ree", source="draft", target="sealed"
-)
+CONTRACTS = {
+    "rules": [
+        {
+            "rule": "seal_ree.a_repeat_changes_nothing",
+            "verdict": "violated",
+            "findings": [{"subject": "author@abc", "reason": "violated"}],
+        }
+    ],
+    "claims": {"seal_ree.changes_only_the_seal": 2, "seal_ree.a_repeat_changes_nothing": 1, "sign_ree.x": 0},
+}
+SEAL_CHANGED = Claim(claim="seal_ree.changes_only_the_seal")
+REPEATED = Claim(claim="seal_ree.a_repeat_changes_nothing")
 
 
 def test_the_cli_answers_behaviours_name_are_those_its_schema_declares() -> None:
@@ -83,53 +46,25 @@ def test_the_cli_answers_behaviours_name_are_those_its_schema_declares() -> None
     assert set(get_args(FailureCategory.__value__)) == set(schema["Failure"]["properties"]["category"]["enum"])
 
 
-def test_a_report_gives_each_rules_verdicts_and_each_lifecycle_and_field_edge_taken_by_its_operation() -> None:
-    assert set(from_report(REPORT)) == {
+def test_the_reports_give_each_rules_verdicts_and_each_contract_claim_judged() -> None:
+    assert set(from_report(REPORT, CONTRACTS)) == {
         Verdict(rule="machine:Attempt", verdict="violated"),
         Verdict(rule="machine:Attempt", verdict="held"),
         Verdict(rule="evidence", verdict="held"),
-        SOURCE_SET,
-        SEALED,
+        Verdict(rule="seal_ree.a_repeat_changes_nothing", verdict="violated"),
+        SEAL_CHANGED,
+        REPEATED,
     }
 
 
-def test_the_specification_declares_each_cli_core_rule_held_and_each_edge_by_each_operation_it_names() -> None:
-    spec = {
-        "cli_core": {"entities": ["Ree"], "rules": ["evidence", "aggregate:Ree"]},
-        "aggregates": {
-            "Ree": {
-                "machines": [
-                    {
-                        "kind": "lifecycle",
-                        "name": "lifecycle",
-                        "edges": [{"from": "draft", "to": "sealed", "by": ["seal_ree"]}],
-                    },
-                    {
-                        "kind": "field",
-                        "name": "definition.source",
-                        "edges": [{"from": "unset", "to": "set", "by": ["acquire_source", "load_ree_bundle"]}],
-                    },
-                    {
-                        "kind": "receipt",
-                        "name": "acquire_source",
-                        "edges": [{"from": "missing", "to": "current", "by": ["acquire_source"]}],
-                    },
-                ]
-            },
-            "Elsewhere": {
-                "machines": [
-                    {"kind": "lifecycle", "name": "lifecycle", "edges": [{"from": "a", "to": "b", "by": ["x"]}]}
-                ]
-            },
-        },
-    }
+def test_the_specification_declares_each_cli_core_rule_held_and_each_contract_claim() -> None:
+    spec = {"cli_core": {"entities": ["Attempt"], "rules": ["evidence", "machine:Attempt"]}}
 
-    assert set(declared(spec)) == {
+    assert set(declared(spec, ["seal_ree.changes_only_the_seal", "seal_ree.a_repeat_changes_nothing"])) == {
         Verdict(rule="evidence", verdict="held"),
-        Verdict(rule="aggregate:Ree", verdict="held"),
-        SEALED,
-        SOURCE_SET,
-        SOURCE_SET.model_copy(update={"operation": "load_ree_bundle"}),
+        Verdict(rule="machine:Attempt", verdict="held"),
+        SEAL_CHANGED,
+        REPEATED,
     }
 
 
@@ -149,7 +84,7 @@ def test_each_command_answers_with_its_status_and_failure_category_or_no_result(
 def test_a_case_is_read_back_with_every_behaviour_it_was_written_with(tmp_path: Path) -> None:
     behaviours = (
         Outcome(command="initialize-ree"),
-        *from_report(REPORT),
+        *from_report(REPORT, CONTRACTS),
     )
     exercise = Exercise(rees=("author",), steps=(InitializeRee(ree="author", name="x"),))
     trace = Trace(exercise=exercise, replayed=(), problems=(), behaviours=behaviours, spec_digest="sha256:spec")

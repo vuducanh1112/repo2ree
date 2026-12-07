@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: header facts, a wall-clock lane chart, the REE change history, per-operation sequences, then the operation log. */
+/* Layout: header facts, a wall-clock lane chart, per-operation sequences, then the operation log. */
 :root {
   --bg: #f6f7f9;
   --surface: #ffffff;
@@ -84,25 +84,6 @@ header { display: grid; gap: 14px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-
-/* standing grid */
-#grid table { border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 100%; }
-#grid th, #grid td { padding: 0; text-align: center; }
-#grid thead th { font-family: var(--font-data); font-weight: 500; font-size: 11px; color: var(--muted); vertical-align: bottom; height: 132px; padding-bottom: 8px; }
-#grid thead th > div { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; margin: 0 auto; }
-#grid thead th.op > div { color: var(--ink); font-weight: 500; }
-#grid tbody th { text-align: left; font-family: var(--font-data); font-weight: 500; padding: 0 14px 0 12px; white-space: nowrap; position: sticky; left: 0; background: var(--surface); }
-#grid td { width: 44px; min-width: 44px; height: 34px; border-left: 1px solid var(--line); }
-#grid tbody tr + tr td, #grid tbody tr + tr th { border-top: 1px solid var(--line); }
-.cell { display: inline-flex; width: 26px; height: 20px; border-radius: 5px; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
-.cell.current { background: var(--current-soft); color: var(--current); }
-.cell.stale { background: var(--stale-soft); color: var(--stale); }
-.cell.missing { background: var(--missing-soft); color: var(--missing); }
-.cell.not_applicable, .cell.none, .cell.unset { color: var(--na); }
-.cell.set, .cell.draft { color: var(--ink); }
-.cell.sealed { color: var(--accent); }
-#grid tr.group th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 10px 12px 2px; background: var(--surface); border-top: 1px solid var(--line); }
-.cell.changed { box-shadow: 0 0 0 2px var(--accent); }
 
 /* operation log */
 #log { display: grid; gap: 0; }
@@ -239,19 +220,6 @@ footer p { margin: 0; }
     <div id="log"></div>
   </section>
 
-  <section id="history">
-    <div class="section-head"><h2>Change history</h2></div>
-    <div class="panel scroll" id="grid"></div>
-    <div class="legend">
-      <span><i class="cell current" style="width:18px;height:14px">●</i>current</span>
-      <span><i class="cell stale" style="width:18px;height:14px">◐</i>stale</span>
-      <span><i class="cell missing" style="width:18px;height:14px">○</i>missing</span>
-      <span><i class="cell not_applicable" style="width:18px;height:14px">–</i>not applicable</span>
-      <span><i class="cell set" style="width:18px;height:14px">■</i>set</span>
-      <span><i class="cell unset" style="width:18px;height:14px">·</i>unset</span>
-      <span><i class="cell changed" style="width:18px;height:14px"></i>changed</span>
-    </div>
-  </section>
 
   <footer>
     <p><strong>Checked evidence:</strong> the API process journal (runs, dispatch), the REE's Git capture history (attempts, steps, REE state) and the persisted stores. Rule results come from <code>repo2ree_assurance_checker</code>.</p>
@@ -265,7 +233,6 @@ const TRACE = /*TRACE*/null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const GLYPH = { current: "●", stale: "◐", missing: "○", not_applicable: "–" };
-const STATE_GLYPH = { ...GLYPH, set: "■", unset: "·", draft: "d", sealed: "S" };
 const fmt = (s) => s == null ? "–" : s < 1 ? `${Math.round(s * 1000)} ms` : s < 90 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} m ${Math.round(s % 60)} s`;
 const span = (e) => (e.end ?? 0) - (e.start ?? 0);
 const shortStep = (s) => s.replace("experiment:", "exp:");
@@ -297,30 +264,10 @@ function header() {
       <span class="hint">${sb.ree ? `${sb.sealed ? "sealed" : "draft"} · ` : ""}${esc(sb.summary)}</span></a>`).join("");
   }
   if (!t.ree) {
-    // The whole dossier: its lifecycle only; each REE's operations and history are on its own page.
+    // The whole dossier: its lifecycle only; each REE's operations are on its own page.
     $("operations").hidden = true;
-    $("history").hidden = true;
     $("seq-lede").textContent = "Every REE of the dossier, every workbench session, and the API's journals, in the order the journal recorded them. Each band names the REE it belongs to; overlapping REEs are drawn one after the other, in the order each began.";
   }
-}
-
-function grid() {
-  const h = TRACE.history;
-  if (!h || !h.steps.length) { $("grid").innerHTML = `<p class="muted" style="padding:12px 16px;margin:0">No capture commits in this dossier.</p>`; return; }
-  const head = h.steps.map((st) => `<th class="op" title="${esc(st.ref)}"><div>${esc(st.operation)}</div></th>`).join("");
-  const glyph = (state) => STATE_GLYPH[state] ?? (state ? "?" : "");
-  let group = null;
-  const body = h.rows.map((row) => {
-    const band = row.group !== group && row.kind !== "lifecycle" ? `<tr class="group"><th colspan="${h.steps.length + 1}">${esc(row.group)}</th></tr>` : "";
-    group = row.group;
-    const cells = h.steps.map((st) => {
-      const state = st.states[row.part];
-      const moved = st.moved.includes(row.part) ? " changed" : "";
-      return `<td><span class="cell ${state ?? "none"}${moved}" title="${esc(row.part)}: ${esc(state ?? "not yet")}">${glyph(state)}</span></td>`;
-    }).join("");
-    return `${band}<tr><th>${esc(row.label)}</th>${cells}</tr>`;
-  }).join("");
-  $("grid").innerHTML = `<table><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 const PROV = { journal: "journal", git: "git", inferred: "inferred", span: "span", time: "span · by time", gap: "no spans" };
@@ -569,7 +516,7 @@ function focusRule(mark) {
   (document.querySelector(".entry.focused") ?? $("focus")).scrollIntoView({ block: "center" });
 }
 
-header(); grid();
+header();
 const mark = lifecycle();
 log();
 $("log").addEventListener("click", (ev) => {

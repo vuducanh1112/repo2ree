@@ -1,50 +1,184 @@
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Mapping
 
+from pydantic import BaseModel, ConfigDict
+
 from repo2ree_ree.digest import DIGEST_PREFIX, Digest, digest_bytes
-from repo2ree_ree.layout import ARTIFACTS, REPRODUCIBILITY_REPORT, SBOM, SOURCE_HISTORY
-from repo2ree_ree.model import Ree
+from repo2ree_ree.layout import (
+    ARTIFACTS,
+    OVERLAY,
+    REE_MANIFEST,
+    REPRODUCIBILITY_REPORT,
+    RESULTS,
+    SBOM,
+    SIGNATURES,
+    SNAPSHOT,
+    SOURCE_HISTORY,
+)
+from repo2ree_ree.model import BundleEntry, Ree
+from repo2ree_ree.receipt import RunExperimentReceipt
+from repo2ree_ree.reserved_paths import experiment_slug
+from repo2ree_ree.signature import PREDICATE_TYPES, signature_path, signed_statement
 
 REPORT = f"{ARTIFACTS}/{REPRODUCIBILITY_REPORT}"
 SBOM_FILE = f"{ARTIFACTS}/{SBOM}"
-EVIDENCE = (SOURCE_HISTORY, REPORT, SBOM_FILE)
-LFS_POINTER = re.compile(rb"version https://git-lfs.github.com/spec/v1\noid sha256:([0-9a-f]{64})\nsize [0-9]+\n")
+LFS_POINTER = re.compile(rb"version https://git-lfs.github.com/spec/v1\noid sha256:([0-9a-f]{64})\nsize ([0-9]+)\n")
 
 
-def digest_held(files: Mapping[str, bytes], path: str) -> Digest | None:
-    if path not in files:
-        return None
-    pointer = LFS_POINTER.fullmatch(files[path])
+class Held(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    digest: Digest
+    size: int
+    content: bytes | None
+
+
+def held(content: bytes) -> Held:
+    pointer = LFS_POINTER.fullmatch(content)
     if pointer is None:
-        return digest_bytes(files[path])
-    return Digest(DIGEST_PREFIX + pointer[1].decode())
+        return Held(digest=digest_bytes(content), size=len(content), content=content)
+    return Held(digest=Digest(DIGEST_PREFIX + pointer[1].decode()), size=int(pointer[2]), content=None)
 
 
-def the_source_history_held_is_the_one_acquired(ree: Ree, files: Mapping[str, bytes]) -> bool:
-    receipt = ree.subject.receipts.acquire_source
-    held = digest_held(files, SOURCE_HISTORY)
-    if receipt is None or receipt.history_digest is None or held is None:
+def outputs_held(files: Mapping[str, Held], root: str, paths: tuple[str, ...]) -> Digest | None:
+    if not any(path.startswith(root) for path in files):
+        return None
+    entries: list[tuple[str, Digest]] = []
+    for declared in sorted(set(paths)):
+        full = f"{root}{declared}"
+        if full in files:
+            entries.append((declared, files[full].digest))
+            continue
+        below = sorted((path for path in files if path.startswith(f"{full}/")), key=lambda path: path.split("/"))
+        entries.extend((f"{declared}/{path.removeprefix(f'{full}/')}", files[path].digest) for path in below)
+    folded = hashlib.sha256()
+    for path, digest in entries:
+        folded.update(path.encode("utf-8") + b"\0" + digest.encode("ascii") + b"\0")
+    return Digest(DIGEST_PREFIX + folded.hexdigest())
+
+
+def the_snapshot_held_is_the_one_acquired(ree: Ree, files: Mapping[str, Held]) -> bool:
+    receipt, snapshot = ree.subject.receipts.acquire_source, files.get(SNAPSHOT)
+    if receipt is None or snapshot is None:
         return True
-    return held == receipt.history_digest
+    return snapshot.digest == receipt.snapshot_digest
 
 
-def the_report_held_is_the_one_evaluated(ree: Ree, files: Mapping[str, bytes]) -> bool:
+def the_source_history_held_is_the_one_acquired(ree: Ree, files: Mapping[str, Held]) -> bool:
+    receipt, history = ree.subject.receipts.acquire_source, files.get(SOURCE_HISTORY)
+    if receipt is None or receipt.history_digest is None or history is None:
+        return True
+    return history.digest == receipt.history_digest
+
+
+def the_report_held_is_the_one_evaluated(ree: Ree, files: Mapping[str, Held]) -> bool:
     receipt = ree.subject.receipts.evaluate_reproducibility
     if receipt is None:
         return True
-    return digest_held(files, REPORT) == receipt.report_digest
+    report = files.get(REPORT)
+    return report is not None and report.digest == receipt.report_digest
 
 
-def the_sbom_held_is_the_one_generated(ree: Ree, files: Mapping[str, bytes]) -> bool:
+def the_sbom_held_is_the_one_generated(ree: Ree, files: Mapping[str, Held]) -> bool:
     receipt = ree.subject.receipts.generate_sbom
     if receipt is None:
         return True
-    return digest_held(files, SBOM_FILE) == receipt.sbom_digest
+    sbom = files.get(SBOM_FILE)
+    return sbom is not None and sbom.digest == receipt.sbom_digest
 
 
-def check_evidence(ree: Ree, files: Mapping[str, bytes]) -> None:
+def the_environment_held_is_the_one_built(ree: Ree, files: Mapping[str, Held]) -> bool:
+    receipt = ree.subject.receipts.build_experiment_environment
+    if receipt is None:
+        return True
+    environment = files.get(f"{ARTIFACTS}/{receipt.artifact_path}")
+    if environment is None:
+        return True
+    return environment.digest == receipt.produced_artifact_digest
+
+
+def the_script_held_is_the_one_declared(files: Mapping[str, Held], path: str, digest: Digest, size: int) -> bool:
+    script = files.get(f"{OVERLAY}/{path}")
+    return script is not None and (script.digest, script.size) == (digest, size)
+
+
+def the_listed_file_is_held_as_listed(entry: BundleEntry, files: Mapping[str, Held]) -> bool:
+    listed = files.get(entry.path)
+    return listed is not None and (listed.digest, listed.size) == (entry.digest, entry.size)
+
+
+def the_held_file_is_listed(ree: Ree, path: str) -> bool:
+    if path == REE_MANIFEST or path.startswith(f"{SIGNATURES}/"):
+        return True
+    return path in {entry.path for entry in ree.subject.contents.entries}
+
+
+def the_results_held_are_what_the_run_kept(ree: Ree, run: RunExperimentReceipt, files: Mapping[str, Held]) -> bool:
+    experiment = next(e for e in ree.subject.definition.experiments if e.name == run.experiment_name)
+    results = outputs_held(files, f"{RESULTS}/{experiment_slug(run.experiment_name)}/", experiment.output_paths)
+    if results is None:
+        return True
+    return results == run.produced_output_digest
+
+
+def a_signature_is_committed_to_git(signature: Held) -> bool:
+    return signature.content is not None
+
+
+def the_signature_signs_the_seal_under_the_claim_it_is_named_for(ree: Ree, path: str, content: bytes) -> bool:
+    claimed = {signature_path(claim): predicate_type for claim, predicate_type in PREDICATE_TYPES.items()}
+    statement = signed_statement(content)
+    return (
+        ree.seal is not None
+        and str(ree.seal.ree_digest) in statement.digests
+        and statement.predicate_type == claimed.get(path)
+    )
+
+
+def check_evidence(ree: Ree, files: Mapping[str, Held]) -> None:
+    definition = ree.subject.definition
+    assert the_snapshot_held_is_the_one_acquired(ree, files)
     assert the_source_history_held_is_the_one_acquired(ree, files)
     assert the_report_held_is_the_one_evaluated(ree, files)
     assert the_sbom_held_is_the_one_generated(ree, files)
+    assert the_environment_held_is_the_one_built(ree, files)
+    environment, activation = definition.experiment_environment, definition.activate_experiment_environment
+    check, launch = definition.check_working_environment, definition.launch
+    declared_scripts = [
+        (
+            environment.build_experiment_environment_script_path,
+            environment.build_experiment_environment_script_digest,
+            environment.build_experiment_environment_script_size,
+        ),
+        (
+            activation.activate_experiment_environment_script_path,
+            activation.activate_experiment_environment_script_digest,
+            activation.activate_experiment_environment_script_size,
+        ),
+        (
+            check.check_working_environment_script_path,
+            check.check_working_environment_script_digest,
+            check.check_working_environment_script_size,
+        ),
+        (launch.launch_script_path, launch.launch_script_digest, launch.launch_script_size),
+        *((e.run_script_path, e.run_script_digest, e.run_script_size) for e in definition.experiments),
+        *((e.verify_script_path, e.verify_script_digest, e.verify_script_size) for e in definition.experiments),
+    ]
+    for path, digest, size in declared_scripts:
+        assert the_script_held_is_the_one_declared(files, path, digest, size)
+
+
+def check_sealed_evidence(ree: Ree, files: Mapping[str, Held]) -> None:
+    for entry in ree.subject.contents.entries:
+        assert the_listed_file_is_held_as_listed(entry, files)
+    for path, signature in files.items():
+        assert the_held_file_is_listed(ree, path)
+        if path.startswith(f"{SIGNATURES}/"):
+            assert a_signature_is_committed_to_git(signature)
+            if signature.content is not None:
+                assert the_signature_signs_the_seal_under_the_claim_it_is_named_for(ree, path, signature.content)
+    for run in ree.subject.receipts.experiments.values():
+        assert the_results_held_are_what_the_run_kept(ree, run, files)

@@ -87,9 +87,9 @@ def page_contracts(bundle: Bundle, registry: Contracts, environment: Environment
     lede = (
         "The contracts the repository commits, and each drawn from the entry points it names: a box for each "
         "model, its fields (<code>?</code> where one may be left out), and an edge to each model a field holds "
-        "(<code>[*]</code> a list of it, <code>{*}</code> a map of it, <code>|</code> one of a union). The REE "
-        'document\'s own anatomy is on the <a href="ree.html">REE</a> page; the interfaces these contracts specify '
-        f'are on the <a href="interfaces.html">Interfaces</a> page.</p><p class="lede">Graphs: {index}'
+        "(<code>[*]</code> a list of it, <code>{*}</code> a map of it, <code>|</code> one of a union). The "
+        'interfaces these contracts specify are on the <a href="interfaces.html">Interfaces</a> page.</p>'
+        f'<p class="lede">Graphs: {index}'
     )
     cards = (
         '<div class="cards">'

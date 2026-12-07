@@ -14,7 +14,7 @@ def found(tmp_path: Path, source: str) -> list[str]:
 
 def test_a_rule_of_early_returns_and_one_claim_is_in_its_shape(tmp_path: Path) -> None:
     source = (
-        "def a_rule(ree, path):\n"
+        "def a_rule(ree, path) -> bool:\n"
         "    if ree.seal is None:\n"
         "        return True\n"
         "    if path in ('ree.json',):\n"
@@ -27,18 +27,23 @@ def test_a_rule_of_early_returns_and_one_claim_is_in_its_shape(tmp_path: Path) -
 @pytest.mark.parametrize(
     ("source", "problem"),
     [
-        ("def r(a, b):\n    return a or b\n", "an `or` in a returned claim"),
-        ("def r(xs):\n    return all(x for x in xs)\n", "`all()` in a returned claim"),
-        ("def r(xs):\n    return not any(x for x in xs)\n", "`any()` in a returned claim"),
-        ("def r(a):\n    value = 1 if a else 2\n    return value == 1\n", "a ternary"),
-        ("def r(xs):\n    for x in xs:\n        pass\n    return True\n", "a loop"),
-        ("def r(a):\n    if a:\n        return False\n    return True\n", "`return False`"),
+        ("def r(a, b) -> bool:\n    return a or b\n", "an `or` in a returned claim"),
+        ("def r(xs) -> bool:\n    return all(x for x in xs)\n", "`all()` in a returned claim"),
+        ("def r(xs) -> bool:\n    return not any(x for x in xs)\n", "`any()` in a returned claim"),
+        ("def r(a) -> bool:\n    value = 1 if a else 2\n    return value == 1\n", "a ternary"),
+        ("def r(xs) -> bool:\n    for x in xs:\n        pass\n    return True\n", "a loop"),
+        ("def r(a) -> bool:\n    if a:\n        return False\n    return True\n", "`return False`"),
     ],
 )
 def test_a_rule_out_of_its_shape_is_named(tmp_path: Path, source: str, problem: str) -> None:
     named = found(tmp_path, source)
     assert len(named) == 1
     assert named[0].startswith(problem)
+
+
+def test_only_a_function_that_returns_a_verdict_is_a_rule(tmp_path: Path) -> None:
+    source = "def digest_of(files) -> str:\n    for path in files:\n        return path\n    return ''\n"
+    assert found(tmp_path, source) == []
 
 
 def test_a_check_may_loop_but_holds_no_ternary(tmp_path: Path) -> None:

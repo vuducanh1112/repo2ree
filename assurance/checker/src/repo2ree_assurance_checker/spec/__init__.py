@@ -1,45 +1,12 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
 from hashlib import sha256
 from typing import Any, Self
 
 from pydantic import Field, model_validator
 
-from repo2ree_assurance_checker.spec.aggregates import (
-    FIELD_STATES,
-    ITEM,
-    KEYED,
-    STANDINGS,
-    TREE_FORMAT,
-    WILDCARD,
-    AggregateSpec,
-    BasisPair,
-    DocumentPath,
-    Edge,
-    FieldMachine,
-    Lifecycle,
-    MachineKind,
-    Placed,
-    ReceiptMachine,
-    SubMachine,
-    TreeEntry,
-    field_of,
-    place,
-)
 from repo2ree_assurance_checker.spec.base import CREATED, OWN_KEY, Condition, FactType, Name, SpecModel
-from repo2ree_assurance_checker.spec.documents import (
-    AgreesPair,
-    CanonicalPair,
-    DigestKind,
-    DocumentRule,
-    DocumentRules,
-    FilePair,
-    PathsPair,
-    ReferencePair,
-    VerdictPolicy,
-)
 from repo2ree_assurance_checker.spec.facts import absent, declared_facts, fact_problems, matches
 from repo2ree_assurance_checker.spec.invariants import (
     EachRequirement,
@@ -89,8 +56,6 @@ class Spec(SpecModel):
     entities: dict[Name, EntitySpec]
     boundaries: dict[Name, BoundarySpec]
     invariants: tuple[Invariant, ...]
-    aggregates: dict[Name, AggregateSpec] = Field(default_factory=dict)
-    documents: dict[Name, DocumentRules] = Field(default_factory=dict)
     operations: dict[Name, str] = Field(default_factory=dict)
     review_operations: dict[Name, str] = Field(default_factory=dict)
 
@@ -178,40 +143,7 @@ class Spec(SpecModel):
             raise ValueError("invariant ids must be unique")
         for invariant in self.invariants:
             self._check_invariant(invariant)
-        for aggregate in self.aggregates.values():
-            self._check_aggregate(aggregate)
-        for name, rules in self.documents.items():
-            judged = self.aggregates.get(rules.aggregate)
-            if judged is None:
-                raise ValueError(f"document rules for {name}, of {rules.aggregate}, which is no aggregate")
-            standing = [rule.id for rule in rules.rules if rule.pattern == "standing"]
-            unread = [receipt for receipt, machine in judged.receipts.items() if machine.basis is None]
-            if standing and unread:
-                raise ValueError(f"{standing[0]}: receipts {unread} of {name} have no basis to stand on")
         return self
-
-    def _check_aggregate(self, aggregate: AggregateSpec) -> None:
-        entity = self.entities.get(aggregate.name)
-        if entity is None or entity.evidence != "git":
-            raise ValueError(f"aggregate {aggregate.name}: not an entity whose evidence is its committed document")
-        if unknown := set(aggregate.lifecycle.states) - set(entity.states):
-            raise ValueError(f"aggregate {aggregate.name}: lifecycle names unknown states {sorted(unknown)}")
-        if aggregate.receipt_entity is None:
-            if aggregate.receipts:
-                raise ValueError(f"aggregate {aggregate.name}: has receipts, but names no entity whose they are")
-            return
-        receipts = self.entities.get(aggregate.receipt_entity)
-        if receipts is None or receipts.partition != entity.key:
-            raise ValueError(f"aggregate {aggregate.name}: {aggregate.receipt_entity} is not partitioned by it")
-        if set(receipts.allowed.get("kind", ())) != set(aggregate.receipts):
-            raise ValueError(
-                f"aggregate {aggregate.name}: receipts {sorted(aggregate.receipts)} are not the kinds "
-                f"{aggregate.receipt_entity} lists {sorted(receipts.allowed.get('kind', ()))}"
-            )
-        if unknown := set(STANDINGS) ^ set(receipts.states):
-            raise ValueError(
-                f"aggregate {aggregate.name}: receipt standings differ from its entity's: {sorted(unknown)}"
-            )
 
     def _check_invariant(self, invariant: Invariant) -> None:
         when = invariant.when
@@ -317,37 +249,12 @@ def _spelled_out(
     return word
 
 
-def _named_operations(aggregate: AggregateSpec) -> set[str]:
-    taken = {operation for machine in aggregate.machines for edge in machine.edges for operation in edge.by}
-    return taken | {aggregate.created_by, aggregate.restored_by, *aggregate.writes_nothing, *aggregate.signed_by}
-
-
-def operation_problems(spec: Spec) -> list[str]:
-    if not spec.operations:
-        return []
-    catalogued = {*spec.operations, *spec.review_operations}
-    problems: list[str] = []
-    named: set[str] = set()
-    for aggregate in spec.aggregates.values():
-        own = _named_operations(aggregate)
-        if unknown := own - catalogued:
-            problems.append(f"{aggregate.name} names operations the catalogue does not: {sorted(unknown)}")
-        if aggregate.reviews is None and (reviews := own & set(spec.review_operations)):
-            problems.append(f"{aggregate.name} names review operations, which change no REE: {sorted(reviews)}")
-        named |= own
-    if spec.aggregates and (unsaid := set(spec.operations) - named):
-        problems.append(f"operations no aggregate says what they may change: {sorted(unsaid)}")
-    return problems
-
-
 def parse_spec(
     vocabulary: list[dict[str, Any]],
     entities: list[dict[str, Any]],
     boundaries: list[dict[str, Any]],
     invariants: dict[str, Any],
     components: dict[str, Any],
-    aggregates: Sequence[dict[str, Any]] = (),
-    documents: Sequence[dict[str, Any]] = (),
 ) -> Spec:
     component_specs = [Component.model_validate(item) for item in components.get("component", [])]
     if unexpected := set(components) - {"component"}:
@@ -387,12 +294,6 @@ def parse_spec(
     if unexpected := set(invariants) - {"invariant"}:
         raise ValueError(f"invariants file has unexpected tables {sorted(unexpected)}")
     groups = {name: word.fact_groups() for name, word in entity_words.items()}
-    aggregate_specs = [AggregateSpec.model_validate(document) for document in aggregates]
-    if len({aggregate.name for aggregate in aggregate_specs}) != len(aggregate_specs):
-        raise ValueError("aggregate names must be unique")
-    document_specs = [DocumentRules.model_validate(document) for document in documents]
-    if len({rules.name for rules in document_specs}) != len(document_specs):
-        raise ValueError("one file of document rules per aggregate, and one per review of it")
     return Spec(
         components={component.name: component for component in component_specs},
         entities={entity.name: entity for entity in entity_specs},
@@ -400,8 +301,6 @@ def parse_spec(
         invariants=tuple(
             Invariant.model_validate(spell_out_groups(item, groups)) for item in invariants.get("invariant", [])
         ),
-        aggregates={aggregate.name: aggregate for aggregate in aggregate_specs},
-        documents={rules.name: rules for rules in document_specs},
         operations=catalogues[0].operations if catalogues else {},
         review_operations=catalogues[0].review_operations if catalogues else {},
     )
@@ -409,19 +308,9 @@ def parse_spec(
 
 __all__ = [
     "CREATED",
-    "FIELD_STATES",
-    "ITEM",
-    "KEYED",
     "OWN_KEY",
-    "STANDINGS",
-    "TREE_FORMAT",
-    "WILDCARD",
-    "AggregateSpec",
-    "AgreesPair",
-    "BasisPair",
     "BoundarySpec",
     "BoundaryVocabulary",
-    "CanonicalPair",
     "Catalogue",
     "Citation",
     "CitedEntity",
@@ -431,12 +320,7 @@ __all__ = [
     "CitingMessage",
     "Component",
     "Condition",
-    "DigestKind",
-    "DocumentPath",
-    "DocumentRule",
-    "DocumentRules",
     "EachRequirement",
-    "Edge",
     "EntityCitation",
     "EntityRequirement",
     "EntitySpec",
@@ -448,39 +332,25 @@ __all__ = [
     "FactEntry",
     "FactGroups",
     "FactType",
-    "FieldMachine",
-    "FilePair",
     "GuardRequirement",
     "Invariant",
-    "Lifecycle",
-    "MachineKind",
     "MachineRules",
     "MessageRequirement",
     "MessageTrigger",
     "Name",
     "NextRequirement",
-    "PathsPair",
-    "Placed",
-    "ReceiptMachine",
-    "ReferencePair",
     "Requirement",
     "Spec",
     "SpecModel",
-    "SubMachine",
     "Transition",
-    "TreeEntry",
-    "VerdictPolicy",
     "absent",
     "allowed_values",
     "check_condition",
     "declared_facts",
     "fact_problems",
     "fact_types",
-    "field_of",
     "matches",
-    "operation_problems",
     "parse_spec",
     "parse_vocabulary",
-    "place",
     "spell_out_groups",
 ]

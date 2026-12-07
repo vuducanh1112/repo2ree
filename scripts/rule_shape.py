@@ -11,11 +11,11 @@ CONTRACTS = ROOT / "assurance" / "contracts"
 
 def contract_files(root: Path = CONTRACTS) -> list[Path]:
     files = [*root.glob("*.py"), *root.glob("operations/*.py")]
-    return sorted(path for path in files if not path.name.startswith("test_"))
+    return sorted(path for path in files if not path.name.startswith("test_") and path.name != "judge.py")
 
 
-def is_a_check(function: ast.FunctionDef) -> bool:
-    return function.name == "check" or function.name.startswith("check_")
+def is_a_rule(function: ast.FunctionDef) -> bool:
+    return isinstance(function.returns, ast.Name) and function.returns.id == "bool"
 
 
 def problems_in_a_claim(claim: ast.expr) -> Iterator[str]:
@@ -47,7 +47,7 @@ def problems(path: Path) -> Iterator[tuple[int, str, str]]:
             for node in ast.walk(function)
             if isinstance(node, ast.IfExp)
         ]
-        if not is_a_check(function):
+        if is_a_rule(function):
             found.extend(problems_in_a_rule(function))
         for line, problem in sorted(set(found)):
             yield line, function.name, problem

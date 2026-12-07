@@ -5,12 +5,8 @@ from pathlib import Path
 import pytest
 
 from repo2ree_repoview.diagrams.ree import Anatomy, Layout, Link, Pair, Schema, anatomy, render_dot
-from repo2ree_repoview.overview import figures
 from repo2ree_repoview.overview.bundle import Bundle
-from repo2ree_repoview.overview.exports import CONTRACTS_EXPORT, SPEC_EXPORT, Contracts, Spec, exported
-from repo2ree_repoview.overview.pages.aggregate import page_aggregate
-from repo2ree_repoview.overview.receipt import AggregateMoves, Evidence
-from repo2ree_repoview.stamp import Stamp, stamp_svg
+from repo2ree_repoview.overview.exports import CONTRACTS_EXPORT, Contracts, exported
 
 REGISTRY = Contracts.model_validate_json(exported(CONTRACTS_EXPORT))
 
@@ -92,34 +88,3 @@ def test_every_pair_ends_on_a_field_its_receipt_shows() -> None:
 @pytest.fixture
 def bundle(tmp_path: Path) -> Bundle:
     return Bundle(tmp_path / "overview", "a" * 40)
-
-
-def test_the_ree_page_shows_the_anatomy_with_its_commit_and_recipe(
-    tmp_path: Path, bundle: Bundle, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(figures, "DIAGRAMS", tmp_path / "diagrams")
-    ree = Spec.model_validate_json(exported(SPEC_EXPORT)).aggregates["Ree"]
-    page = page_aggregate(ree, AggregateMoves.over(Evidence(), "Ree"), bundle, REGISTRY).body
-    assert "<h3>Anatomy</h3>" in page
-    assert "Missing: run <code>just generate-ree-anatomy</code>" in page
-
-    drawing = tmp_path / "diagrams/ree/anatomy.svg"
-    drawing.parent.mkdir(parents=True)
-    drawing.write_text('<svg width="20pt" height="10pt" viewBox="0 0 20 10"><g id="a"/></svg>\n', encoding="utf-8")
-    stamp = Stamp(
-        revision="a" * 40,
-        tree="b" * 40,
-        dirty=False,
-        working_tree_sha256=None,
-        generated="2026-11-12T09:00:00+00:00",
-        by="generate-ree-anatomy",
-    )
-    stamp_svg(drawing, stamp)
-    page = page_aggregate(ree, AggregateMoves.over(Evidence(), "Ree"), bundle, REGISTRY).body
-    assert "Generated from <code>aaaaaaaaaa</code>" in page
-    assert "Drawn by <code>just generate-ree-anatomy</code>" in page
-    assert '<g id="a"/>' in page
-    assert "a digest of that file" in page
-    assert "Open full size" not in page.split("<h3>Evidence graph</h3>")[0]
-    assert (bundle.root / "diagrams/ree/anatomy.svg").is_file()
-    assert page.index("<h3>Anatomy</h3>") < page.index("<h3>Evidence graph</h3>")

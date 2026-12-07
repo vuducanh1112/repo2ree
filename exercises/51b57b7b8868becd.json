@@ -43,151 +43,83 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:0f7d4e01d23f799786353a17b5895b8cd2825253f055135b05cbfed51fd3565f",
+    "spec_digest": "sha256:ddebe92b1c1eef059395255406ec5d247f667b217c9d64917651de8d7e9f99a2",
     "behaviours": [
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "capture",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "attempt_invariants.the_record_says_whether_the_attempt_changed_the_ree"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "contents",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "evidence_invariants.the_script_held_is_the_one_declared"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.activate_experiment_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "history_invariants.a_commit_says_what_it_records"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.check_working_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "history_invariants.an_attempt_starts_from_the_commit_before_it"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_definition_and_receipts"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.experiment_environment.artifact_path",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_fields_it_names"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.hardware_requirements",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "patch_ree_definition.keeps_every_receipt_but_those_of_removed_experiments"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.hbom",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "patch_ree_definition.the_result_reports_the_definition"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.launch",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "ree_invariants.a_draft_lists_no_contents"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.name",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "set"
+        "kind": "claim",
+        "claim": "ree_invariants.experiment_receipts_are_for_declared_experiments"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.name",
-        "part": "field",
-        "operation": "patch_ree_definition",
-        "source": "set",
-        "target": "set"
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_a_standing_for_every_receipt"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.recorded_variables",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_the_standings_after_every_attempt"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.source",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.turned_off_captures",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "standing_invariants.the_activation_stands_as_its_basis_gives#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "definition.turned_on_captures",
-        "part": "field",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "unset"
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
       },
       {
-        "kind": "move",
-        "aggregate": "Ree",
-        "machine": "lifecycle",
-        "part": "lifecycle",
-        "operation": "initialize_ree",
-        "source": "(none)",
-        "target": "draft"
+        "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_evaluation_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
       },
       {
         "kind": "outcome",
@@ -201,22 +133,7 @@
       },
       {
         "kind": "verdict",
-        "rule": "aggregate:Ree",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
         "rule": "boundary:run_command",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:scripts-are-their-digests",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "document:standings-are-the-receipts-basis",
         "verdict": "held"
       },
       {
@@ -247,11 +164,6 @@
       {
         "kind": "verdict",
         "rule": "machine:Ree",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "ree-changes-through-operations",
         "verdict": "held"
       }
     ]

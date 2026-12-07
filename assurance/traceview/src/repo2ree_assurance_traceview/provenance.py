@@ -31,7 +31,6 @@ class Provenance(ViewModel):
     verdict: str
     commit: str | None
     seal: tuple[Link, ...]
-    seal_rules: tuple[RuleHit, ...]
     standing: dict[str, str]
     steps: tuple[StepOrigin, ...]
     after_seal: int
@@ -144,7 +143,6 @@ def build_provenance(trace: BehaviourTrace) -> Provenance | None:
         verdict=trace.verdict,
         commit=seal.attempt.commit if seal.attempt else None,
         seal=chain(seal),
-        seal_rules=_hits(seal, terms.REE),
         standing=standing,
         steps=tuple(origins),
         after_seal=after,
@@ -177,8 +175,6 @@ def render_text(provenance: Provenance) -> str:
         "",
         f"REE {provenance.ree[:8]}  SEALED @{(provenance.commit or '?')[:8]}",
     ]
-    if text := _rules(provenance.seal_rules):
-        lines.append(f"│  {text}")
     lines.append(
         f"│  at seal: {counts[terms.CURRENT]} current · {counts[terms.STALE]} stale · {counts[terms.MISSING]} missing"
         + (f" ({', '.join(missing)}): only stale evidence blocks sealing" if missing else "")

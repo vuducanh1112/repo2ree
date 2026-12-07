@@ -1,5 +1,5 @@
 # Draw the behaviour specification's machines: the system map, each machine as allowed and as the
-# assurance-gate receipt's tests and the showcases' took it (as this tree judges them), each part of an aggregate with the operations that moved it, and each aggregate's evidence graph.
+# assurance-gate receipt's tests and the showcases' took it (as this tree judges them).
 [group('Diagrams')]
 generate-spec-diagrams: export-spec _overview-behaviour
     #!/usr/bin/env bash

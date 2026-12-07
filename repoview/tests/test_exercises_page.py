@@ -1,31 +1,15 @@
 from typing import Any
 
-from repo2ree_repoview.overview.exports import Exercises, Move
+from repo2ree_repoview.overview.exports import Claim, Exercises
 from repo2ree_repoview.overview.pages.exercises import behaviour_label, case_slug, page_exercise, page_exercises
 
 SEARCHED = "0dde2001bd088a93"
 WRITTEN = "1f4f416e432bba33"
 HELD = {"kind": "verdict", "rule": "evidence", "verdict": "held"}
-SEALED = {
-    "kind": "move",
-    "aggregate": "Ree",
-    "machine": "lifecycle",
-    "part": "lifecycle",
-    "operation": "seal_ree",
-    "source": "draft",
-    "target": "sealed",
-}
-SOURCE_SET = {
-    "kind": "move",
-    "aggregate": "Ree",
-    "machine": "definition.source",
-    "part": "field",
-    "operation": "acquire_source",
-    "source": "unset",
-    "target": "set",
-}
+SEALED = {"kind": "claim", "claim": "seal_ree.changes_only_the_seal"}
+SOURCE_SET = {"kind": "claim", "claim": "acquire_source.the_receipt_records_the_source_asked"}
 REFUSED = {"kind": "outcome", "command": "load-ree-bundle", "status": "failed", "category": "validation"}
-UNSET = {**SOURCE_SET, "operation": "remove_source", "source": "set", "target": "unset"}
+UNSET = {"kind": "claim", "claim": "remove_source.undeclares_the_source"}
 
 
 def _case(digest: str, origin: dict[str, Any], **parts: Any) -> dict[str, Any]:
@@ -178,10 +162,10 @@ def test_the_exercises_page_shows_what_is_declared_covered_each_behaviour_in_wor
 
     assert "2 of the 3 declared behaviours covered, and 2 more that nothing declares." in body
     assert "<code>ree load-ree-bundle</code> failed (validation)" in body
-    assert "<code>seal_ree</code> takes the REE from draft to sealed" in body
-    assert "<code>acquire_source</code> sets the REE's <code>definition.source</code>" in body
+    assert "<code>seal_ree.changes_only_the_seal</code> judged" in body
+    assert "<code>acquire_source.the_receipt_records_the_source_asked</code> judged" in body
     assert "Declared, covered by no case (1)" in body
-    assert "<code>remove_source</code> clears the REE's <code>definition.source</code>" in body
+    assert "<code>remove_source.undeclares_the_source</code> judged" in body
 
 
 def test_a_case_page_lists_its_behaviours_marking_those_only_it_covers() -> None:
@@ -191,10 +175,10 @@ def test_a_case_page_lists_its_behaviours_marking_those_only_it_covers() -> None
     assert body.count('<span class="ex">only here</span>') == 2
 
 
-def test_a_change_no_operation_made_reads_as_one_outside_ree() -> None:
-    outside = Move.model_validate({**SOURCE_SET, "operation": "(between operations)", "source": "set"})
+def test_a_claim_reads_as_the_contract_rule_it_judged() -> None:
+    claim = Claim.model_validate({"kind": "claim", "claim": "seal_ree.a_repeat_changes_nothing"})
 
-    assert behaviour_label(outside) == "a change outside ree changes the REE's <code>definition.source</code>"
+    assert behaviour_label(claim) == "<code>seal_ree.a_repeat_changes_nothing</code> judged"
 
 
 def test_each_case_shows_the_commit_it_was_measured_at_and_whether_what_it_executes_changed_since() -> None:
