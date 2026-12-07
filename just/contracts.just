@@ -42,6 +42,11 @@ generate-exercise-schema:
 check-contracts: _check-write-hint
     python -m scripts.contracts check
 
+# Require every operation contract's rule to be early returns and one claim, so a line covered is a claim judged.
+[group('Checks')]
+check-rule-shape:
+    python scripts/rule_shape.py
+
 # Hold every set of names the repository spells to the operation catalogue, and find those nothing holds.
 [group('Checks')]
 check-vocabulary:

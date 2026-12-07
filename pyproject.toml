@@ -193,6 +193,10 @@ extend-ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# A contract states each pre- and postcondition as an assert; it is a lone file of rules, not a package.
+# A rule spells its premise as an early return and each comparison on a line of its own, never as a ternary
+# or an all(): a line covered is then a claim judged (SIM108, SIM110).
+"assurance/contracts/*" = ["S101", "INP001", "SIM108", "SIM110"]
 # Test code is shaped by pytest, not by the rules that govern the packages it
 # exercises. Each entry below is a property of how pytest works rather than a
 # concession: silencing it in `src` too would lose real signal.

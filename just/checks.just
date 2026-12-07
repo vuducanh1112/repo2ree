@@ -131,7 +131,7 @@ test-tooling:
 
 # Run every static analysis check.
 [group('Checks')]
-check: check-docs check-no-code-comments check-scripts check-nix check-gui check-backend check-assurance check-tooling check-closures check-contracts check-vocabulary
+check: check-docs check-no-code-comments check-scripts check-nix check-gui check-backend check-assurance check-tooling check-closures check-contracts check-rule-shape check-vocabulary
 
 # Run every container-free unit test suite.
 [group('Tests')]
