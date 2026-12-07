@@ -168,7 +168,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:ddebe92b1c1eef059395255406ec5d247f667b217c9d64917651de8d7e9f99a2",
+    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
     "behaviours": [
       {
         "kind": "claim",
@@ -276,6 +276,10 @@
       },
       {
         "kind": "claim",
+        "claim": "evidence_invariants.the_environment_held_is_the_one_built"
+      },
+      {
+        "kind": "claim",
         "claim": "evidence_invariants.the_held_file_is_listed"
       },
       {
@@ -380,7 +384,7 @@
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.the_review_names_the_ree_it_reviews"
+        "claim": "review_acquire_source.the_review_names_the_ree_it_reviews#2"
       },
       {
         "kind": "claim",
@@ -396,7 +400,7 @@
       },
       {
         "kind": "claim",
-        "claim": "review_attempt_invariants.a_step_succeeds_only_on_the_seal_its_review_names"
+        "claim": "review_attempt_invariants.a_step_succeeds_only_on_the_seal_its_review_names#2"
       },
       {
         "kind": "claim",

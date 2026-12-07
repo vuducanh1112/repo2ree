@@ -139,7 +139,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:ddebe92b1c1eef059395255406ec5d247f667b217c9d64917651de8d7e9f99a2",
+    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
     "behaviours": [
       {
         "kind": "claim",
@@ -267,10 +267,6 @@
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.an_opening_is_refused_unless_the_ree_holds_its_source_on_the_basis_asked"
-      },
-      {
-        "kind": "claim",
         "claim": "review_activate_experiment_environment.an_activation_is_refused_unless_the_environment_is_certified"
       },
       {
@@ -284,10 +280,6 @@
       {
         "kind": "claim",
         "claim": "review_attempt_invariants.a_review_keeps_its_id_subject_and_machine"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_attempt_invariants.a_review_of_a_draft_is_refused"
       },
       {
         "kind": "claim",

@@ -1,0 +1,22 @@
+{
+  "run": "8d0be49f6f104953bc2e8ebc1eaf481b",
+  "search": "spec-cov",
+  "settings": {
+    "examples": 50,
+    "steps": 30,
+    "keep": 20,
+    "least": 1,
+    "hours": 1.0,
+    "workers": 8
+  },
+  "commit": "db3b254f7e1ba1d03b1ba20fc87f2b215eda9b7c",
+  "dirty": false,
+  "machine": "vm",
+  "started": "2026-12-07T20:28:26.905968Z",
+  "ended": null,
+  "rounds": 0,
+  "rounds_found": 0,
+  "unconfirmed": 0,
+  "kept": [],
+  "exit": null
+}

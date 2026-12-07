@@ -1,0 +1,516 @@
+{
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "instant"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "check_working_environment",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "check_working_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "patch_ree_definition",
+        "patch": {
+          "experiment_environment": {
+            "artifact_path": "source/runtime-venv.tar.gz"
+          }
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "build_experiment_environment",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "activate_experiment_environment",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "activate_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "patch_ree_definition",
+        "patch": {
+          "experiments": [
+            {
+              "name": "instant-hello",
+              "output_paths": [
+                "result.txt"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "experiment_run",
+        "experiment": "instant-hello",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "experiment_verify",
+        "experiment": "instant-hello",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "run_experiment",
+        "experiment": "instant-hello"
+      },
+      {
+        "ree": "author",
+        "operation": "verify_experiment",
+        "experiment": "instant-hello"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "origin": {
+    "kind": "searched",
+    "search": "spec-cov",
+    "run": "8d0be49f6f104953bc2e8ebc1eaf481b",
+    "commit": "db3b254f7e1ba1d03b1ba20fc87f2b215eda9b7c",
+    "dirty": true,
+    "kept_for": {
+      "kind": "new_behaviours",
+      "behaviours": [
+        {
+          "kind": "claim",
+          "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#3"
+        },
+        {
+          "kind": "claim",
+          "claim": "verify_experiment.changes_no_file_but_ree_json"
+        },
+        {
+          "kind": "claim",
+          "claim": "verify_experiment.changes_only_this_experiments_verification"
+        },
+        {
+          "kind": "claim",
+          "claim": "verify_experiment.the_receipt_is_this_attempts"
+        },
+        {
+          "kind": "claim",
+          "claim": "verify_experiment.the_result_reports_a_pass_and_the_receipt"
+        },
+        {
+          "kind": "claim",
+          "claim": "verify_experiment.the_verification_is_current"
+        },
+        {
+          "kind": "outcome",
+          "command": "verify-experiment",
+          "status": "succeeded"
+        }
+      ]
+    }
+  },
+  "expects": {
+    "kind": "conforms"
+  },
+  "behaviours": {
+    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
+    "behaviours": [
+      {
+        "kind": "claim",
+        "claim": "acquire_source.changes_no_file_but_ree_json_and_the_acquire_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.changes_only_the_source"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.declares_the_requested_source#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.keeps_a_declared_source"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.the_ree_is_a_draft"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.the_result_reports_the_receipt#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "activate_experiment_environment.changes_no_file_but_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "activate_experiment_environment.changes_only_the_activation_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "activate_experiment_environment.the_activation_is_current"
+      },
+      {
+        "kind": "claim",
+        "claim": "activate_experiment_environment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "activate_experiment_environment.the_result_reports_the_receipt#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "attempt_invariants.the_record_says_whether_the_attempt_changed_the_ree"
+      },
+      {
+        "kind": "claim",
+        "claim": "build_experiment_environment.changes_no_file_but_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "build_experiment_environment.changes_only_the_build_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "build_experiment_environment.the_build_is_current"
+      },
+      {
+        "kind": "claim",
+        "claim": "build_experiment_environment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "build_experiment_environment.the_result_reports_the_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.changes_no_file_but_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.changes_only_the_check_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.the_check_is_current"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.the_result_reports_the_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.the_script_held_is_the_one_declared"
+      },
+      {
+        "kind": "claim",
+        "claim": "history_invariants.a_commit_says_what_it_records"
+      },
+      {
+        "kind": "claim",
+        "claim": "history_invariants.an_attempt_starts_from_the_commit_before_it"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.a_patch_changes_only_ree_json_the_reproducer_and_experiment_scripts"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_definition_and_receipts"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_fields_it_names"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.declares_the_experiments_it_names"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.keeps_every_receipt_but_those_of_removed_experiments"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.the_result_reports_the_definition"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.a_draft_lists_no_contents"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.a_receipt_made_from_the_source_records_the_acquired_snapshot"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.experiment_receipts_are_for_declared_experiments"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.the_source_receipt_records_the_declared_source"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.a_run_keeps_outputs_exactly_when_its_experiment_declares_them"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.changes_no_file_but_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.changes_only_this_experiments_run"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.the_result_reports_the_receipt#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.the_run_is_current"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_a_standing_for_every_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_the_standings_after_every_attempt"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#4"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_activation_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_activation_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#4"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_evaluation_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_run_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_run_stands_as_its_basis_gives#3"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#3"
+      },
+      {
+        "kind": "claim",
+        "claim": "verify_experiment.changes_no_file_but_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "verify_experiment.changes_only_this_experiments_verification"
+      },
+      {
+        "kind": "claim",
+        "claim": "verify_experiment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "verify_experiment.the_result_reports_a_pass_and_the_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "verify_experiment.the_verification_is_current"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.changes_no_file_but_ree_json_and_the_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.changes_only_the_scripts_declaration"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.declares_the_script_as_written"
+      },
+      {
+        "kind": "outcome",
+        "command": "acquire-source",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "activate-experiment-environment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "build-experiment-environment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "check-working-environment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "initialize-ree",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "patch-ree-definition",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "run-experiment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "verify-experiment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "write-script",
+        "status": "succeeded"
+      },
+      {
+        "kind": "verdict",
+        "rule": "boundary:run_command",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "evidence",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "machine:Attempt",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "machine:Receipt",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "machine:Ree",
+        "verdict": "held"
+      }
+    ]
+  }
+}
