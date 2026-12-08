@@ -3,7 +3,7 @@ from __future__ import annotations
 from repo2ree_repoview.diagrams.contracts import slug
 from repo2ree_repoview.overview.contracts import CliCommand, CliParam, CliSchema, OpenApi, schema_name
 from repo2ree_repoview.overview.html import Page, esc, filter_box, link_card, prose, section, table
-from repo2ree_repoview.overview.pages.contracts import graph_link
+from repo2ree_repoview.overview.pages.schemas import graph_link
 
 INTERFACES = "interfaces"
 CLI_PAGE = "interfaces-cli"

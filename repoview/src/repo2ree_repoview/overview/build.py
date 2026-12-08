@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from repo2ree_repoview.diagrams.recipes import read_recipes
+from repo2ree_repoview.overview import contract_trees
 from repo2ree_repoview.overview.bundle import Bundle, Origin
 from repo2ree_repoview.overview.contracts import CliSchema, Environment, OpenApi
 from repo2ree_repoview.overview.exports import (
@@ -22,7 +23,7 @@ from repo2ree_repoview.overview.exports import (
 from repo2ree_repoview.overview.flames import flames
 from repo2ree_repoview.overview.html import FRAME, Page, esc
 from repo2ree_repoview.overview.pages.architecture import page_architecture
-from repo2ree_repoview.overview.pages.contracts import CONTRACTS, page_contracts
+from repo2ree_repoview.overview.pages.contracts import Reach, page_contracts
 from repo2ree_repoview.overview.pages.coverage import SHOWCASES, page_coverage, page_showcase_coverage
 from repo2ree_repoview.overview.pages.environment import page_environment
 from repo2ree_repoview.overview.pages.exercises import EXERCISES, page_exercise, page_exercises, session_target
@@ -32,6 +33,7 @@ from repo2ree_repoview.overview.pages.interfaces import INTERFACES, page_api, pa
 from repo2ree_repoview.overview.pages.operations import page_operations
 from repo2ree_repoview.overview.pages.receipts import page_receipts
 from repo2ree_repoview.overview.pages.recipes import page_recipes
+from repo2ree_repoview.overview.pages.schemas import SCHEMAS, page_schemas
 from repo2ree_repoview.overview.pages.showcase_ree import authoring_test, page_showcase_ree, review_test
 from repo2ree_repoview.overview.pages.specification import page_specification
 from repo2ree_repoview.overview.pages.specification_core import SPECIFICATION, page_specification_core
@@ -179,6 +181,7 @@ def build(output: Path | None, exports: Path = EXPORTS) -> Path:
         page_operations(operations, receipt, bundle, evidence),
         page_vocabulary(spec, registry),
         page_specification(spec, bundle),
+        page_contracts(contract_trees.read(), Reach.over(evidence, exercises)),
         page_coverage(
             spec,
             receipt,
@@ -202,7 +205,7 @@ def build(output: Path | None, exports: Path = EXPORTS) -> Path:
         page_exercises(exercises),
         page_architecture(bundle),
         page_interfaces(cli, api),
-        page_contracts(bundle, registry, environment),
+        page_schemas(bundle, registry, environment),
         page_vocabulary_graph(vocabulary),
         page_recipes(recipes, bundle, timings, flames(invocations, recipes)),
     ]
@@ -218,7 +221,7 @@ def build(output: Path | None, exports: Path = EXPORTS) -> Path:
         ),
         (page_cli(cli), INTERFACES),
         (page_api(api), INTERFACES),
-        (page_environment(environment), CONTRACTS),
+        (page_environment(environment), SCHEMAS),
         *((page_exercise(case, session=_session(bundle, case)), EXERCISES) for case in exercises.cases),
     ]
     for page, parent in subpages:

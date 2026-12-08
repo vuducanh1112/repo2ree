@@ -10,9 +10,9 @@ from repo2ree_repoview.diagrams.contracts import contracts, drawing_path, render
 from repo2ree_repoview.overview.bundle import Bundle
 from repo2ree_repoview.overview.contracts import CliSchema, Environment, OpenApi
 from repo2ree_repoview.overview.exports import CONTRACTS_EXPORT, Contracts, exported
-from repo2ree_repoview.overview.pages.contracts import page_contracts
 from repo2ree_repoview.overview.pages.environment import page_environment
 from repo2ree_repoview.overview.pages.interfaces import page_api, page_cli, page_interfaces
+from repo2ree_repoview.overview.pages.schemas import page_schemas
 
 REGISTRY = Contracts.model_validate_json(exported(CONTRACTS_EXPORT))
 CLI = CliSchema.read(REGISTRY)
@@ -23,9 +23,9 @@ OPERATIONS = html.unescape(page_api(API).body)
 
 
 @pytest.fixture(scope="module")
-def contracts_page(tmp_path_factory: pytest.TempPathFactory) -> str:
+def schemas_page(tmp_path_factory: pytest.TempPathFactory) -> str:
     bundle = Bundle(tmp_path_factory.mktemp("overview") / "bundle", "r" * 40)
-    return html.unescape(page_contracts(bundle, REGISTRY, Environment.read(REGISTRY)).body)
+    return html.unescape(page_schemas(bundle, REGISTRY, Environment.read(REGISTRY)).body)
 
 
 def test_the_hub_leads_to_both_surfaces() -> None:
@@ -46,15 +46,15 @@ def test_the_api_page_lists_every_operation() -> None:
     assert all(f">{operation.operation_id}<" in OPERATIONS for _path, _method, operation in API.each())
 
 
-def test_every_contract_it_lists_is_committed(contracts_page: str) -> None:
+def test_every_contract_it_lists_is_committed(schemas_page: str) -> None:
     assert all(contract.file.is_file() for contract in REGISTRY.contracts)
-    assert all(contract.path in contracts_page for contract in REGISTRY.contracts)
-    assert all(path in contracts_page for path in REGISTRY.fixtures)
+    assert all(contract.path in schemas_page for contract in REGISTRY.contracts)
+    assert all(path in schemas_page for path in REGISTRY.fixtures)
 
 
-def test_every_link_to_a_graph_lands_on_one(contracts_page: str) -> None:
-    anchors = set(re.findall(r'<details id="([^"]+)"', contracts_page))
-    linked = set(re.findall(r'href="contracts\.html#([^"]+)"', COMMANDS + OPERATIONS))
+def test_every_link_to_a_graph_lands_on_one(schemas_page: str) -> None:
+    anchors = set(re.findall(r'<details id="([^"]+)"', schemas_page))
+    linked = set(re.findall(r'href="schemas\.html#([^"]+)"', COMMANDS + OPERATIONS))
 
     assert linked
     assert linked <= anchors
@@ -86,10 +86,10 @@ def test_the_drawings_go_one_folder_a_contract(tmp_path: Path) -> None:
     assert drawing_path(tmp_path, cli, cli.entries[0]) == tmp_path / "cli-schema" / "result.svg"
 
 
-def test_the_contracts_page_leads_to_the_environment_variables(contracts_page: str) -> None:
+def test_the_schemas_page_leads_to_the_environment_variables(schemas_page: str) -> None:
     environment = Environment.read(REGISTRY)
-    assert 'href="contracts-environment.html"' in contracts_page
-    assert f"{len(environment.variables)} variables" in contracts_page
+    assert 'href="schemas-environment.html"' in schemas_page
+    assert f"{len(environment.variables)} variables" in schemas_page
 
 
 def test_the_environment_page_says_what_renders_its_contract() -> None:

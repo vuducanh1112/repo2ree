@@ -5,7 +5,7 @@ from collections import Counter
 from repo2ree_repoview.overview.contracts import Environment
 from repo2ree_repoview.overview.html import Page, esc, filter_box, section, table
 
-ENVIRONMENT_PAGE = "contracts-environment"
+ENVIRONMENT_PAGE = "schemas-environment"
 
 
 def page_environment(environment: Environment) -> Page:

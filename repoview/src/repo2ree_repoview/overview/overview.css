@@ -159,3 +159,6 @@ ul.decided ul{margin:2px 0;padding-left:18px;color:var(--muted)}
 .flame-bar rect{fill:var(--chip);stroke:var(--panel);stroke-width:1}
 .flame-bar:hover rect{stroke:var(--ink);stroke-width:1.5}
 .flame-label{fill:var(--ink);font:11px ui-monospace,Menlo,monospace;pointer-events:none}
+.contract-tree svg text{font-family:Helvetica,Arial,"Liberation Sans",sans-serif}
+.contract-tree svg text[font-family^="Courier"]{font-family:"Courier New",Courier,"Liberation Mono",monospace}
+.swatch{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:4px}
