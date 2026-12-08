@@ -36,7 +36,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
+    "spec_digest": "sha256:d9c0e1d20e52b3eb705f7d8c89bab04c7eb432a14f56fae8d870f7de003f62b1",
     "behaviours": [
       {
         "kind": "claim",

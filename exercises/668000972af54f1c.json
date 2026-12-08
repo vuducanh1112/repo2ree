@@ -1,0 +1,293 @@
+{
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "instant"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "patch_ree_definition",
+        "patch": {
+          "experiment_environment": {
+            "artifact_path": "source/runtime-venv.tar.gz"
+          }
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "build_experiment_environment",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "activate_experiment_environment",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "review_acquire_source",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "author",
+        "operation": "review_build_experiment_environment",
+        "review": "first",
+        "basis": "auto"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "origin": {
+    "kind": "hand_written"
+  },
+  "expects": {
+    "kind": "conforms"
+  },
+  "behaviours": {
+    "spec_digest": "sha256:d9c0e1d20e52b3eb705f7d8c89bab04c7eb432a14f56fae8d870f7de003f62b1",
+    "behaviours": [
+      {
+        "kind": "claim",
+        "claim": "acquire_source.changes_no_file_but_ree_json_and_the_acquire_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.changes_only_the_source"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.declares_the_requested_source#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.keeps_a_declared_source"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.the_ree_is_a_draft"
+      },
+      {
+        "kind": "claim",
+        "claim": "acquire_source.the_result_reports_the_receipt#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "attempt_invariants.the_record_says_whether_the_attempt_changed_the_ree"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.the_script_held_is_the_one_declared"
+      },
+      {
+        "kind": "claim",
+        "claim": "history_invariants.a_commit_says_what_it_records"
+      },
+      {
+        "kind": "claim",
+        "claim": "history_invariants.an_attempt_starts_from_the_commit_before_it"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_definition_and_receipts"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.changes_only_the_fields_it_names"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.keeps_every_receipt_but_those_of_removed_experiments"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.the_result_reports_the_definition"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.a_draft_lists_no_contents"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.experiment_receipts_are_for_declared_experiments"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_acquire_source.an_opening_is_refused_unless_the_ree_holds_its_source_on_the_basis_asked"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_attempt_invariants.a_review_of_a_draft_is_refused"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_attempt_is_scoped_to_its_review"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_attempt_names_the_seal_it_reviews#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_attempt_invariants.the_record_says_whether_the_attempt_changed_the_review"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_build_experiment_environment.a_certification_is_refused_unless_the_source_is_reproduced_and_the_environment_held_on_the_basis_asked"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_a_standing_for_every_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.core_records_the_standings_after_every_attempt"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_activation_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_evaluation_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.changes_no_file_but_ree_json_and_the_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.changes_only_the_scripts_declaration"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.declares_the_script_as_written"
+      },
+      {
+        "kind": "outcome",
+        "command": "acquire-source",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "initialize-ree",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "patch-ree-definition",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "review acquire-source",
+        "status": "failed",
+        "category": "precondition"
+      },
+      {
+        "kind": "outcome",
+        "command": "review build-experiment-environment",
+        "status": "failed",
+        "category": "precondition"
+      },
+      {
+        "kind": "outcome",
+        "command": "write-script",
+        "status": "succeeded"
+      },
+      {
+        "kind": "verdict",
+        "rule": "boundary:run_command",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "evidence",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "machine:Attempt",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "machine:Receipt",
+        "verdict": "held"
+      },
+      {
+        "kind": "verdict",
+        "rule": "machine:Ree",
+        "verdict": "held"
+      }
+    ]
+  }
+}

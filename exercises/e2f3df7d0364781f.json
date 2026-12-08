@@ -272,7 +272,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
+    "spec_digest": "sha256:d9c0e1d20e52b3eb705f7d8c89bab04c7eb432a14f56fae8d870f7de003f62b1",
     "behaviours": [
       {
         "kind": "claim",
@@ -476,11 +476,23 @@
       },
       {
         "kind": "claim",
+        "claim": "ree_invariants.a_run_rests_on_an_activation"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.a_verification_rests_on_a_run"
+      },
+      {
+        "kind": "claim",
         "claim": "ree_invariants.experiment_receipts_are_for_declared_experiments"
       },
       {
         "kind": "claim",
-        "claim": "ree_invariants.the_source_receipt_records_the_declared_source"
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#2"
       },
       {
         "kind": "claim",
@@ -508,7 +520,7 @@
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.the_review_expects_the_source_the_author_acquired#3"
+        "claim": "review_acquire_source.the_review_expects_the_source_the_author_acquired"
       },
       {
         "kind": "claim",
@@ -516,7 +528,11 @@
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.the_review_names_the_ree_it_reviews#2"
+        "claim": "review_acquire_source.the_review_names_the_ree_it_reviews"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_acquire_source.the_reviewed_ree_acquired_its_source"
       },
       {
         "kind": "claim",
@@ -568,7 +584,7 @@
       },
       {
         "kind": "claim",
-        "claim": "review_attempt_invariants.a_step_succeeds_only_on_the_seal_its_review_names#2"
+        "claim": "review_attempt_invariants.a_step_succeeds_only_on_the_seal_its_review_names"
       },
       {
         "kind": "claim",
@@ -616,11 +632,15 @@
       },
       {
         "kind": "claim",
-        "claim": "review_build_experiment_environment.the_review_expects_the_environment_the_author_built#2"
+        "claim": "review_build_experiment_environment.the_review_expects_the_environment_the_author_built"
       },
       {
         "kind": "claim",
         "claim": "review_build_experiment_environment.the_review_expects_the_sbom_the_author_generated#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_build_experiment_environment.the_reviewed_ree_built_the_environment_certified"
       },
       {
         "kind": "claim",
@@ -784,7 +804,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#4"
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
@@ -832,7 +852,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_run_stands_as_its_basis_gives#3"
+        "claim": "standing_invariants.the_run_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
@@ -848,7 +868,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#3"
+        "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",

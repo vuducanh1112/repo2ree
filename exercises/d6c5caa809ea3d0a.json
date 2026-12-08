@@ -106,7 +106,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
+    "spec_digest": "sha256:d9c0e1d20e52b3eb705f7d8c89bab04c7eb432a14f56fae8d870f7de003f62b1",
     "behaviours": [
       {
         "kind": "claim",
@@ -254,7 +254,15 @@
       },
       {
         "kind": "claim",
-        "claim": "ree_invariants.the_source_receipt_records_the_declared_source"
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "review_attempt_invariants.a_review_of_a_draft_is_refused"
       },
       {
         "kind": "claim",
@@ -274,7 +282,7 @@
       },
       {
         "kind": "claim",
-        "claim": "sign_review.a_signature_is_refused_unless_a_settled_review_of_a_seal_exists"
+        "claim": "sign_review.a_signature_is_refused_unless_a_settled_review_exists"
       },
       {
         "kind": "claim",
@@ -286,7 +294,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#4"
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",

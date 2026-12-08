@@ -133,7 +133,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:2313ccbb9f53fcfeaacda134c14259da74cf612dc72c328604afa7bcca15ae17",
+    "spec_digest": "sha256:d9c0e1d20e52b3eb705f7d8c89bab04c7eb432a14f56fae8d870f7de003f62b1",
     "behaviours": [
       {
         "kind": "claim",
@@ -285,55 +285,19 @@
       },
       {
         "kind": "claim",
-        "claim": "ree_invariants.the_source_receipt_records_the_declared_source"
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#1"
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.an_acquisition_starts_the_review_afresh"
+        "claim": "ree_invariants.the_source_is_declared_exactly_when_acquired#2"
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.an_independent_acquisition_records_the_declared_origin_and_a_bundled_none#1"
+        "claim": "review_acquire_source.an_opening_is_refused_unless_the_ree_holds_its_source_on_the_basis_asked"
       },
       {
         "kind": "claim",
-        "claim": "review_acquire_source.changes_no_file_but_the_acquisitions"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_receipt_is_this_attempts"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_receipt_records_what_the_comparison_expected_and_observed"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_result_reports_the_receipt_and_the_comparison"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_review_expects_the_source_the_author_acquired#3"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_review_is_opened_as_asked"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_review_names_the_ree_it_reviews#1"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_acquire_source.the_source_is_acquired_on_the_basis_asked#3"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_attempt_invariants.a_review_is_the_one_its_attempt_names"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_attempt_invariants.a_step_succeeds_only_on_the_seal_its_review_names#1"
+        "claim": "review_attempt_invariants.a_review_of_a_draft_is_refused"
       },
       {
         "kind": "claim",
@@ -349,26 +313,6 @@
       },
       {
         "kind": "claim",
-        "claim": "review_invariants.a_review_reports_its_latest_failure#1"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_invariants.a_review_stands_as_its_least_settled_step"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_invariants.every_step_is_recorded_once_in_order"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_invariants.every_verdict_has_its_receipt"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_invariants.the_source_is_identical_only_when_observed_as_expected"
-      },
-      {
-        "kind": "claim",
         "claim": "standing_invariants.core_records_a_standing_for_every_receipt"
       },
       {
@@ -377,7 +321,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#4"
+        "claim": "standing_invariants.the_acquisition_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
@@ -485,7 +429,8 @@
       {
         "kind": "outcome",
         "command": "review acquire-source",
-        "status": "succeeded"
+        "status": "failed",
+        "category": "precondition"
       },
       {
         "kind": "outcome",
@@ -515,11 +460,6 @@
       {
         "kind": "verdict",
         "rule": "machine:Ree",
-        "verdict": "held"
-      },
-      {
-        "kind": "verdict",
-        "rule": "machine:Review",
         "verdict": "held"
       }
     ]
