@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from basis import build_basis_now, build_basis_of
+
 from repo2ree_protocol.command import BuildExperimentEnvironmentArgs, BuildExperimentEnvironmentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import BuildExperimentEnvironmentFailureOutputs, BuildExperimentEnvironmentOutputs
@@ -34,18 +36,8 @@ def a_failed_script_reports_the_declared_script(before: Ree, attempt: CompletedO
 
 
 def the_build_is_current(ree: Ree) -> bool:
-    declared, receipts = ree.subject.definition, ree.subject.receipts
-    build, acquired = receipts.build_experiment_environment, receipts.acquire_source
-    environment = declared.experiment_environment
-    return (
-        build is not None
-        and acquired is not None
-        and build.snapshot_digest == acquired.snapshot_digest
-        and build.build_experiment_environment_script_path == environment.build_experiment_environment_script_path
-        and build.build_experiment_environment_script_digest == environment.build_experiment_environment_script_digest
-        and build.artifact_path == environment.artifact_path
-        and build.launch_script_digest == declared.launch.launch_script_digest
-    )
+    build = ree.subject.receipts.build_experiment_environment
+    return build is not None and build_basis_of(build) == build_basis_now(ree)
 
 
 def a_build_is_left_as_it_is_only_when_current_and_not_asked_again(

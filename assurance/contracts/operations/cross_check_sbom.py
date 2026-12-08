@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from basis import evaluation_basis_now, evaluation_basis_of, sbom_basis_now, sbom_basis_of
+
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import CrossCheckSbomOutputs
 from repo2ree_ree.layout import ARTIFACTS, REPRODUCIBILITY_REPORT, SBOM
@@ -11,19 +13,9 @@ from repo2ree_ree.reproducibility import SbomCrossCheckSummary
 def a_cross_check_is_refused_unless_a_draft_has_a_current_evaluation_and_sbom(
     before: Ree, attempt: CompletedOperation
 ) -> bool:
-    receipts = before.subject.receipts
-    acquired, evaluation = receipts.acquire_source, receipts.evaluate_reproducibility
-    build, sbom = receipts.build_experiment_environment, receipts.generate_sbom
-    evaluation_current = (
-        evaluation is not None
-        and before.subject.definition.source is not None
-        and (acquired is None or evaluation.snapshot_digest == acquired.snapshot_digest)
-    )
-    sbom_current = (
-        sbom is not None
-        and before.subject.definition.experiment_environment.artifact_path is not None
-        and (build is None or sbom.experiment_environment_digest == build.produced_artifact_digest)
-    )
+    evaluation, sbom = before.subject.receipts.evaluate_reproducibility, before.subject.receipts.generate_sbom
+    evaluation_current = evaluation is not None and evaluation_basis_of(evaluation) == evaluation_basis_now(before)
+    sbom_current = sbom is not None and sbom_basis_of(sbom) == sbom_basis_now(before)
     unmet = before.seal is not None or not evaluation_current or not sbom_current
     if not unmet:
         return True

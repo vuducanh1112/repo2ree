@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from basis import verification_basis_now, verification_basis_of
+
 from repo2ree_protocol.command import VerifyExperimentArgs, VerifyExperimentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import VerifyExperimentOutputs
@@ -39,23 +41,11 @@ def a_failed_verification_reports_a_fail_without_a_receipt(
 
 
 def the_verification_is_current(ree: Ree, name: str) -> bool:
-    declared, receipts = ree.subject.definition, ree.subject.receipts
-    verification, run, acquired = (
-        receipts.verifications.get(name),
-        receipts.experiments.get(name),
-        receipts.acquire_source,
-    )
-    experiment = next((experiment for experiment in declared.experiments if experiment.name == name), None)
+    verification = ree.subject.receipts.verifications.get(name)
     return (
         verification is not None
-        and run is not None
-        and acquired is not None
-        and experiment is not None
         and verification.experiment_name == name
-        and verification.snapshot_digest == acquired.snapshot_digest
-        and verification.verified_output_digest == run.produced_output_digest
-        and verification.verify_script_digest == experiment.verify_script_digest
-        and verification.launch_script_digest == declared.launch.launch_script_digest
+        and verification_basis_of(verification) == verification_basis_now(ree, name)
     )
 
 

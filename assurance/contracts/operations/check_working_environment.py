@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from basis import check_basis_now, check_basis_of
+
 from repo2ree_protocol.command import CheckWorkingEnvironmentArgs, CheckWorkingEnvironmentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import RunnableOperationOutputs
@@ -26,13 +28,8 @@ def a_failed_check_reports_no_receipt(attempt: CompletedOperation) -> bool:
 
 
 def the_check_is_current(ree: Ree) -> bool:
-    declared, check = ree.subject.definition, ree.subject.receipts.check_working_environment
-    return (
-        check is not None
-        and check.check_working_environment_script_digest
-        == declared.check_working_environment.check_working_environment_script_digest
-        and check.launch_script_digest == declared.launch.launch_script_digest
-    )
+    check = ree.subject.receipts.check_working_environment
+    return check is not None and check_basis_of(check) == check_basis_now(ree)
 
 
 def a_check_is_left_as_it_is_only_when_current_and_not_asked_again(

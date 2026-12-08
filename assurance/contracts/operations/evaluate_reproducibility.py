@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from basis import evaluation_basis_now, evaluation_basis_of
+
 from repo2ree_protocol.command import EvaluateReproducibilityArgs, EvaluateReproducibilityCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import EvaluateOutputs
@@ -23,11 +25,10 @@ def a_failed_evaluation_changes_nothing(changed: frozenset[str]) -> bool:
 
 
 def the_evaluation_is_current(ree: Ree, args: EvaluateReproducibilityArgs) -> bool:
-    evaluation, acquired = ree.subject.receipts.evaluate_reproducibility, ree.subject.receipts.acquire_source
+    evaluation = ree.subject.receipts.evaluate_reproducibility
     return (
         evaluation is not None
-        and acquired is not None
-        and evaluation.snapshot_digest == acquired.snapshot_digest
+        and evaluation_basis_of(evaluation) == evaluation_basis_now(ree)
         and evaluation.strict == args.strict
         and evaluation.report_path == REPORT
     )

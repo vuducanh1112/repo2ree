@@ -119,7 +119,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:d9c0e1d20e52b3eb705f7d8c89bab04c7eb432a14f56fae8d870f7de003f62b1",
+    "spec_digest": "sha256:56eca3173f4f0362b5aa8dc082570c749339d0acaf9975188a51b0091824e200",
     "behaviours": [
       {
         "kind": "claim",
@@ -315,7 +315,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#4"
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#3"
       },
       {
         "kind": "claim",

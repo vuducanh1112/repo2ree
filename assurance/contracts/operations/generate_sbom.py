@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from basis import build_basis_now, build_basis_of, sbom_basis_now, sbom_basis_of
+
 from repo2ree_protocol.command import GenerateSbomArgs, GenerateSbomCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import GenerateSbomOutputs
@@ -11,18 +13,9 @@ SBOM_FILE = f"{ARTIFACTS}/{SBOM}"
 
 
 def an_sbom_is_refused_unless_a_draft_has_a_current_build(before: Ree, attempt: CompletedOperation) -> bool:
-    declared, receipts = before.subject.definition, before.subject.receipts
-    acquired, build = receipts.acquire_source, receipts.build_experiment_environment
-    environment = declared.experiment_environment
-    build_current = (
-        build is not None
-        and acquired is not None
-        and build.snapshot_digest == acquired.snapshot_digest
-        and build.build_experiment_environment_script_digest == environment.build_experiment_environment_script_digest
-        and build.artifact_path == environment.artifact_path
-        and build.launch_script_digest == declared.launch.launch_script_digest
-    )
-    unmet = before.seal is not None or environment.artifact_path is None or not build_current
+    build = before.subject.receipts.build_experiment_environment
+    build_current = build is not None and build_basis_of(build) == build_basis_now(before)
+    unmet = before.seal is not None or not build_current
     if not unmet:
         return True
     failure = attempt.result.failure
@@ -34,16 +27,12 @@ def a_failed_sbom_changes_nothing(changed: frozenset[str]) -> bool:
 
 
 def the_sbom_is_current(ree: Ree) -> bool:
-    sbom, build = ree.subject.receipts.generate_sbom, ree.subject.receipts.build_experiment_environment
-    environment = ree.subject.definition.experiment_environment.artifact_path
-    return (
-        sbom is not None
-        and build is not None
-        and environment is not None
-        and sbom.experiment_environment_path == environment
-        and sbom.experiment_environment_digest == build.produced_artifact_digest
-        and sbom.sbom_path == SBOM_FILE
-    )
+    sbom = ree.subject.receipts.generate_sbom
+    return sbom is not None and sbom_basis_of(sbom) == sbom_basis_now(ree)
+
+
+def the_sbom_is_kept_where_the_layout_puts_it(receipt: GenerateSbomReceipt) -> bool:
+    return receipt.sbom_path == SBOM_FILE
 
 
 def an_sbom_is_left_as_it_is_only_when_current_and_not_asked_again(before: Ree, args: GenerateSbomArgs) -> bool:
@@ -88,4 +77,5 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert changes_no_file_but_ree_json_and_the_sbom(changed)
         assert changes_only_the_sbom_receipt(before, after)
     assert the_sbom_is_current(after)
+    assert the_sbom_is_kept_where_the_layout_puts_it(receipt)
     assert the_result_reports_the_receipt(receipt, outputs)

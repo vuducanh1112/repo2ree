@@ -1,9 +1,18 @@
 from __future__ import annotations
 
+from basis import (
+    activation_basis_now,
+    activation_basis_of,
+    build_basis_now,
+    build_basis_of,
+    experiment_of,
+    run_basis_now,
+    run_basis_of,
+)
+
 from repo2ree_protocol.command import RunExperimentArgs, RunExperimentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import RunnableOperationOutputs
-from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import Ree
 from repo2ree_ree.receipt import RunExperimentReceipt
 
@@ -11,40 +20,16 @@ from repo2ree_ree.receipt import RunExperimentReceipt
 def a_run_is_refused_unless_a_draft_has_the_experiment_its_source_and_a_current_activation(
     before: Ree, args: RunExperimentArgs, attempt: CompletedOperation
 ) -> bool:
-    declared, receipts = before.subject.definition, before.subject.receipts
-    acquired, build, activation = (
-        receipts.acquire_source,
-        receipts.build_experiment_environment,
-        receipts.activate_experiment_environment,
-    )
-    environment = declared.experiment_environment
-    if build is not None:
-        built: Digest | None = build.produced_artifact_digest
-    else:
-        built = None
-    build_current = (
-        build is not None
-        and acquired is not None
-        and build.snapshot_digest == acquired.snapshot_digest
-        and build.build_experiment_environment_script_digest == environment.build_experiment_environment_script_digest
-        and build.artifact_path == environment.artifact_path
-        and build.launch_script_digest == declared.launch.launch_script_digest
-    )
-    activation_current = (
-        activation is not None
-        and acquired is not None
-        and activation.snapshot_digest == acquired.snapshot_digest
-        and activation.activate_experiment_environment_script_digest
-        == declared.activate_experiment_environment.activate_experiment_environment_script_digest
-        and activation.launch_script_digest == declared.launch.launch_script_digest
-        and activation.experiment_environment_digest == built
-    )
+    receipts = before.subject.receipts
+    build, activation = receipts.build_experiment_environment, receipts.activate_experiment_environment
+    build_current = build is not None and build_basis_of(build) == build_basis_now(before)
+    activation_current = activation is not None and activation_basis_of(activation) == activation_basis_now(before)
     unmet = (
         before.seal is not None
-        or args.experiment_name not in {experiment.name for experiment in declared.experiments}
-        or acquired is None
+        or experiment_of(before, args.experiment_name) is None
+        or receipts.acquire_source is None
         or not activation_current
-        or (environment.artifact_path is not None and not build_current)
+        or (before.subject.definition.experiment_environment.artifact_path is not None and not build_current)
     )
     if not unmet:
         return True
@@ -64,34 +49,8 @@ def a_failed_run_reports_no_receipt(args: RunExperimentArgs, attempt: CompletedO
 
 
 def the_run_is_current(ree: Ree, name: str) -> bool:
-    declared, receipts = ree.subject.definition, ree.subject.receipts
-    run, acquired, build, activation = (
-        receipts.experiments.get(name),
-        receipts.acquire_source,
-        receipts.build_experiment_environment,
-        receipts.activate_experiment_environment,
-    )
-    experiment = next((experiment for experiment in declared.experiments if experiment.name == name), None)
-    if declared.experiment_environment.artifact_path is not None and build is not None:
-        built: Digest | None = build.produced_artifact_digest
-    else:
-        built = None
-    return (
-        run is not None
-        and experiment is not None
-        and acquired is not None
-        and activation is not None
-        and run.experiment_name == name
-        and run.snapshot_digest == acquired.snapshot_digest
-        and run.run_script_digest == experiment.run_script_digest
-        and run.activate_experiment_environment_script_digest
-        == declared.activate_experiment_environment.activate_experiment_environment_script_digest
-        and run.activate_experiment_environment_script_digest
-        == activation.activate_experiment_environment_script_digest
-        and run.launch_script_digest == declared.launch.launch_script_digest
-        and run.experiment_environment_digest == built
-        and run.experiment_environment_digest == activation.experiment_environment_digest
-    )
+    run = ree.subject.receipts.experiments.get(name)
+    return run is not None and run.experiment_name == name and run_basis_of(run) == run_basis_now(ree, name)
 
 
 def a_run_is_left_as_it_is_only_when_current_and_not_asked_again(before: Ree, args: RunExperimentArgs) -> bool:
