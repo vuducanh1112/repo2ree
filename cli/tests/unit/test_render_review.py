@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from repo2ree_cli.render import review
 from repo2ree_core.evidence.review.records import new_review_record
+from repo2ree_ree.digest import Digest
 from repo2ree_ree.hardware import HardwareComparison, HardwareDifference
 from repo2ree_ree.instant import parse_utc_instant
 from repo2ree_ree.primitives import VariableName
@@ -19,7 +20,9 @@ from repo2ree_ree.variables import ObservedVariable, VariableComparison, Variabl
 
 def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
     record = new_review_record(
-        "review-1", subject=ReviewSubject(name="hello"), at=parse_utc_instant("2026-12-03T12:10:09.655665Z")
+        "review-1",
+        subject=ReviewSubject(name="hello", ree_digest=Digest("sha256:" + "0" * 64)),
+        at=parse_utc_instant("2026-12-03T12:10:09.655665Z"),
     ).model_copy(
         update={
             "source_comparison": SourceComparison(basis="bundled", verdict="identical"),
@@ -117,7 +120,9 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
 
 def test_an_environment_identical_by_digest_says_so_rather_than_counting_packages() -> None:
     record = new_review_record(
-        "review-2", subject=ReviewSubject(name="hello"), at=parse_utc_instant("2026-12-03T12:10:00Z")
+        "review-2",
+        subject=ReviewSubject(name="hello", ree_digest=Digest("sha256:" + "0" * 64)),
+        at=parse_utc_instant("2026-12-03T12:10:00Z"),
     ).model_copy(
         update={
             "experiment_environment_comparison": ExperimentEnvironmentComparison(

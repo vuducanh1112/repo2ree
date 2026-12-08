@@ -29,10 +29,6 @@ def handle_sign_review(args: SignReviewArgs, *, layout: ReeLayout, log: LogSink)
     if record.status == "running":
         return ActionResult.failed("precondition", f"review {args.review_id} is running: sign it once it settles")
     seal = record.subject.ree_digest
-    if seal is None:
-        return ActionResult.failed(
-            "precondition", f"review {args.review_id} is of a draft: only a review of a sealed REE is signed"
-        )
     path = review_signature_path()
     target = review.root / path
     if target.exists():

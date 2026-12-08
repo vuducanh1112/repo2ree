@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from scriptinfer_helpers import FixedEngines
 
 from repo2ree_core.operations.handlers.author import suggest_scripts as handler
@@ -43,17 +44,9 @@ def _args(*kinds: str) -> SuggestScriptsArgs:
     return SuggestScriptsArgs(targets=targets)
 
 
-def test_no_targets_is_validation_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _store_at(tmp_path, monkeypatch)
-    result = handler.handle_suggest_scripts(
-        SuggestScriptsArgs(targets=[]),
-        log=_silent_log,
-        is_canceled=_never_canceled,
-        layout=ReeLayout(root=tmp_path),
-    )
-    assert result.status == "failed"
-    assert result.failure is not None
-    assert result.failure.category == "validation"
+def test_a_suggestion_names_at_least_one_target() -> None:
+    with pytest.raises(ValidationError):
+        SuggestScriptsArgs(targets=[])
 
 
 def test_missing_upstream_is_precondition(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

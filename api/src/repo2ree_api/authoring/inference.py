@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from repo2ree_api.contracts import ERROR_RESPONSES
 from repo2ree_api.contracts.runs import runs
@@ -24,7 +24,7 @@ class ScriptTargetSelectorPayload(ScriptTargetSelectorArg):
 class SuggestScriptsPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    targets: list[ScriptTargetSelectorPayload]
+    targets: list[ScriptTargetSelectorPayload] = Field(min_length=1)
 
 
 @inference_router.post(

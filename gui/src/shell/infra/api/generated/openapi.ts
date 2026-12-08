@@ -4458,7 +4458,7 @@ export interface components {
              */
             version: string;
             /** Ree Digest */
-            ree_digest?: string | null;
+            ree_digest: string;
             /**
              * Experiments
              * @default []

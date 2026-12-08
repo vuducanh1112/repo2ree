@@ -78,10 +78,12 @@ def new_review_record(
 
 def review_subject(ree: Ree) -> ReviewSubject:
     definition = ree.subject.definition
+    if ree.seal is None:
+        raise ValueError("only a sealed REE is reviewed")
     return ReviewSubject(
         name=definition.name,
         version=definition.catalog.version,
-        ree_digest=ree.seal.ree_digest if ree.seal else None,
+        ree_digest=ree.seal.ree_digest,
         experiments=tuple(experiment.name for experiment in definition.experiments),
     )
 

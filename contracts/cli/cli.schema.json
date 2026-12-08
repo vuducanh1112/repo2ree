@@ -10602,16 +10602,8 @@
           "type": "string"
         },
         "ree_digest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Ree Digest"
+          "title": "Ree Digest",
+          "type": "string"
         },
         "experiments": {
           "default": [],
@@ -10623,7 +10615,8 @@
         }
       },
       "required": [
-        "name"
+        "name",
+        "ree_digest"
       ],
       "title": "ReviewSubject",
       "type": "object"

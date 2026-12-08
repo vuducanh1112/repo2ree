@@ -83,7 +83,7 @@ def _for(annotation: Any) -> st.SearchStrategy[Any]:
 
 def _model(model: type[BaseModel]) -> st.SearchStrategy[BaseModel]:
     fields = {
-        name: _for(info.annotation).filter(lambda value: value != "")
+        name: _for(info.annotation).filter(lambda value: len(value) > 0)
         if any(getattr(item, "min_length", 0) for item in info.metadata)
         else _for(info.annotation)
         for name, info in model.model_fields.items()

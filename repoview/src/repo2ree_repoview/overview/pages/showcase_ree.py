@@ -370,7 +370,7 @@ def review_body(review: FinalReview, test: ShowcaseTest) -> str:
         ("Review", f"<code>{esc(report.review_id)}</code><br>{status} · {signed}"),
         (
             "Reviewed",
-            f"<code>{esc(report.subject.name)}</code><br><code>{esc(report.subject.ree_digest or '—')}</code>",
+            f"<code>{esc(report.subject.name)}</code><br><code>{esc(report.subject.ree_digest)}</code>",
         ),
         ("Machine", f"{esc(report.machine.system)} {esc(report.machine.architecture)}"),
         ("Opened", f"{esc(report.created_at)}<br>updated {esc(report.updated_at)}"),

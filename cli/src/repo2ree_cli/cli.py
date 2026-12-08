@@ -550,10 +550,6 @@ def _review_statement(invocation: Invocation, words: str, layout: ReeLayout, rev
     record = read_review_record(review)
     if record is None:
         refuse(invocation, words, "precondition", f"no review {review_id}")
-    if record.subject.ree_digest is None:
-        refuse(
-            invocation, words, "precondition", f"review {review_id} is of a draft: only a review of a seal is signed"
-        )
     return _Statement(
         ree_name=record.subject.name,
         ree_digest=record.subject.ree_digest,
@@ -1411,8 +1407,6 @@ def verify_signatures_cmd(
         reviewed = read_review_record(review)
         if reviewed is None:
             refuse(invocation, words, "precondition", f"no review {review_id}")
-        if reviewed.subject.ree_digest is None:
-            refuse(invocation, words, "precondition", f"review {review_id} is of a draft, which no one signs")
         seal = reviewed.subject.ree_digest
         record = json.loads(review.metadata.read_bytes())
         claim: VerifiedClaim = "review"

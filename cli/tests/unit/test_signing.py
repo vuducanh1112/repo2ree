@@ -204,13 +204,11 @@ def test_a_ree_without_a_sigstore_client_says_so(monkeypatch: pytest.MonkeyPatch
     assert raised.value.category == "precondition"
 
 
-def reviewed(root: Path, review_id: str, seal: str | None) -> Path:
+def reviewed(root: Path, review_id: str, seal: str) -> Path:
     review = ReeLayout(root=root).review(review_id)
     at = parse_utc_instant("2026-11-19T00:00:00Z")
     record = with_step(
-        new_review_record(
-            review_id, subject=ReviewSubject(name="demo", ree_digest=Digest(seal) if seal else None), at=at
-        ),
+        new_review_record(review_id, subject=ReviewSubject(name="demo", ree_digest=Digest(seal)), at=at),
         "acquire_source",
         status="completed",
         at=at,
@@ -238,19 +236,6 @@ def test_a_review_is_signed_with_its_record_as_the_predicate(
     with open_history(ReeLayout(root=sealed).review("r1")) as history:
         committed = history.git("ls-tree", "-r", "--name-only", "HEAD").stdout.decode().split()
     assert review_signature_path() in committed, "the review's history holds its signature, as a download carries it"
-
-
-def test_a_review_of_a_draft_is_refused_before_anyone_signs_in(
-    draft: Path, requests: list[signing.SigningRequest]
-) -> None:
-    reviewed(draft, "r1", None)
-
-    result = ree(draft, "sign-review", "--review-id", "r1")
-
-    failure = answered(result).failure
-    assert failure is not None
-    assert failure.category == "precondition"
-    assert requests == []
 
 
 def test_a_bundle_over_another_record_is_refused(sealed: Path, tmp_path: Path) -> None:

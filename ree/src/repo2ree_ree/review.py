@@ -258,7 +258,7 @@ class ReviewReceipts(_ReviewModel):
 class ReviewSubject(_ReviewModel):
     name: str
     version: str = ""
-    ree_digest: Digest | None = None
+    ree_digest: Digest
     experiments: tuple[str, ...] = ()
 
 

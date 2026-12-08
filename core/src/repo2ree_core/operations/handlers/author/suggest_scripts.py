@@ -29,9 +29,6 @@ def handle_suggest_scripts(
     log: LogSink,
     is_canceled: CancelCheck,
 ) -> ActionResult:
-    if not args.targets:
-        return ActionResult.failed("validation", "no inference targets requested")
-
     upstream = layout.upstream
     if not upstream.is_dir():
         log("system", "error", "no acquired source to infer from")

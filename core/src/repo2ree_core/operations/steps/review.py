@@ -83,11 +83,16 @@ def require_ree_baseline(ree_layout: ReeLayout, *, log: LogSink) -> Ree | Action
         log("system", "error", message)
         return ActionResult.failed("precondition", message)
     try:
-        return store.read_ree()
+        ree = store.read_ree()
     except UNREADABLE_DOCUMENT as exc:
         message = f"The REE under review has unreadable metadata: {exc}"
         log("system", "error", message)
         return ActionResult.failed("precondition", message)
+    if ree.seal is None:
+        message = "The REE is a draft: only a sealed REE is reviewed"
+        log("system", "error", message)
+        return ActionResult.failed("precondition", message)
+    return ree
 
 
 def require_review_record(review_layout: ReviewLayout, review_id: str, log: LogSink) -> ReviewRecord | ActionResult:

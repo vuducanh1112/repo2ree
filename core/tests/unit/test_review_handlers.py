@@ -52,8 +52,10 @@ from repo2ree_ree.model import (
     LaunchDefinition,
     Ree,
     ReeReceipts,
+    ReeSeal,
     ReeSubject,
     SourceDefinition,
+    canonical_subject_digest,
 )
 from repo2ree_ree.primitives import (
     ExperimentEnvironmentPath,
@@ -89,10 +91,16 @@ from repo2ree_ree.review import (
 
 _NOW = parse_utc_instant("2026-08-03T00:00:00Z")
 _REVIEW_ID = "review-one"
-_SUBJECT = ReviewSubject(name="ree-under-review")
+_SUBJECT = ReviewSubject(name="ree-under-review", ree_digest=digest_bytes(b"sealed"))
 _EXPERIMENT_ENVIRONMENT_PATH = "runtime.tar"
 _EXPERIMENT_ENVIRONMENT = b"experiment environment bytes\n"
 _ACTIVATE = b'#!/bin/sh\nexec "$@"\n'
+
+
+def _write_sealed(store: ReeDirectory, ree: Ree) -> None:
+    store.write_ree(
+        ree.model_copy(update={"seal": ReeSeal(sealed_at=_NOW, ree_digest=canonical_subject_digest(ree.subject))})
+    )
 
 
 def _build_recipe(experiment_environment_path: ExperimentEnvironmentPath) -> ExperimentEnvironmentDefinition:
@@ -223,7 +231,7 @@ def _workbench(
     layout = ReeLayout(tmp_path / "ree")
     store = ReeDirectory(layout)
     store.ensure_dirs()
-    store.write_ree(_author_ree(launch, _author_outputs(layout.results_dir(_EXPERIMENT_NAME))))
+    _write_sealed(store, _author_ree(launch, _author_outputs(layout.results_dir(_EXPERIMENT_NAME))))
     review = layout.review(_REVIEW_ID)
     kept = review.kept_environment(_EXPERIMENT_ENVIRONMENT_PATH)
     kept.parent.mkdir(parents=True)
@@ -302,7 +310,8 @@ def test_source_review_reads_definition_and_author_receipt(
     layout = ReeLayout(tmp_path / "ree")
     store = ReeDirectory(layout)
     store.ensure_dirs()
-    store.write_ree(
+    _write_sealed(
+        store,
         with_fixed_scripts(
             layout,
             Ree(
@@ -331,7 +340,7 @@ def test_source_review_reads_definition_and_author_receipt(
                     ),
                 )
             ),
-        )
+        ),
     )
     result = acquire_source.handle_review_acquire_source(
         ReviewAcquireSourceArgs(review_id=_REVIEW_ID, basis="independent"),
@@ -354,9 +363,9 @@ def test_source_review_reads_definition_and_author_receipt(
     assert record.subject == ReviewSubject(
         name=definition.name,
         version=definition.catalog.version,
-        ree_digest=None,
+        ree_digest=canonical_subject_digest(store.read_ree().subject),
         experiments=tuple(experiment.name for experiment in definition.experiments),
-    ), "a draft is named by what it declares, and by no seal"
+    ), "a review names the REE by what it declares and by its seal"
     assert record.machine.system
     assert record.machine.architecture
 
@@ -386,7 +395,8 @@ def test_a_bundled_history_of_another_commit_with_the_same_files_is_a_different_
     snapshot = pack_directory_tar_gz(files, layout.snapshot_archive)
     held = pack_source_history(origin, layout.source_history)
     assert held.revision != claimed
-    store.write_ree(
+    _write_sealed(
+        store,
         with_fixed_scripts(
             layout,
             Ree(
@@ -412,7 +422,7 @@ def test_a_bundled_history_of_another_commit_with_the_same_files_is_a_different_
                     ),
                 )
             ),
-        )
+        ),
     )
 
     result = acquire_source.handle_review_acquire_source(
@@ -438,7 +448,8 @@ def test_bundled_experiment_environment_review_records_only_the_input_it_used(
     store = ReeDirectory(layout)
     store.ensure_dirs()
     store.artifacts.write_bytes("runtime.tar", _EXPERIMENT_ENVIRONMENT)
-    store.write_ree(
+    _write_sealed(
+        store,
         with_fixed_scripts(
             layout,
             Ree(
@@ -448,7 +459,7 @@ def test_bundled_experiment_environment_review_records_only_the_input_it_used(
                     )
                 )
             ),
-        )
+        ),
     )
     review = layout.review(_REVIEW_ID)
     write_review_record(review, _acquired(review, basis="bundled"))
@@ -478,7 +489,8 @@ def test_an_independent_review_build_keeps_what_it_built_beside_the_review(tmp_p
     store = ReeDirectory(layout)
     store.ensure_dirs()
     store.overlay.write_bytes(RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, build)
-    store.write_ree(
+    _write_sealed(
+        store,
         with_fixed_scripts(
             layout,
             Ree(
@@ -488,7 +500,7 @@ def test_an_independent_review_build_keeps_what_it_built_beside_the_review(tmp_p
                     )
                 )
             ),
-        )
+        ),
     )
     review = layout.review(_REVIEW_ID)
     write_review_record(review, _acquired(review))
@@ -517,7 +529,8 @@ def test_a_review_runs_the_authors_check_before_anything_else_runs_there(
     store.ensure_dirs()
     store.artifacts.write_bytes("runtime.tar", _EXPERIMENT_ENVIRONMENT)
     store.overlay.write_bytes(RESERVED_CHECK_WORKING_ENVIRONMENT_SCRIPT, check)
-    store.write_ree(
+    _write_sealed(
+        store,
         with_fixed_scripts(
             layout,
             Ree(
@@ -531,7 +544,7 @@ def test_a_review_runs_the_authors_check_before_anything_else_runs_there(
                     )
                 )
             ),
-        )
+        ),
     )
     review = layout.review(_REVIEW_ID)
     write_review_record(review, _acquired(review, basis="bundled"))
@@ -979,10 +992,12 @@ def test_a_reviewed_run_reports_how_its_machine_differs_from_the_authors_and_che
         }
     )
     needs = HardwareRequirements(architectures=("riscv64",))
-    store.write_ree(
+    _write_sealed(
+        store,
         replace_definition(
-            commit_receipt(ree, receipt), ree.subject.definition.model_copy(update={"hardware_requirements": needs})
-        )
+            commit_receipt(ree.model_copy(update={"seal": None}), receipt),
+            ree.subject.definition.model_copy(update={"hardware_requirements": needs}),
+        ),
     )
     assert _activate(layout).outputs["outcome"]["verdict"] == "passed"
     logged: list[tuple[str, str]] = []

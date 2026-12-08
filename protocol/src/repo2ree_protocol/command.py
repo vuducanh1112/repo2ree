@@ -392,7 +392,9 @@ class ScriptTarget(BaseModel):
 class SuggestScriptsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    targets: list[ScriptTargetSelectorArg] = Field(description="The scripts to propose, each KIND[:EXPERIMENT].")
+    targets: list[ScriptTargetSelectorArg] = Field(
+        min_length=1, description="The scripts to propose, each KIND[:EXPERIMENT]."
+    )
 
 
 class SuggestScriptsCommand(BaseModel):

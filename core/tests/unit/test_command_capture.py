@@ -442,7 +442,7 @@ def test_every_command_records_inputs_and_selected_scope(ree, monkeypatch, comma
         "path": "file.txt",
         "content": "bytes",
         "patch": {},
-        "targets": [],
+        "targets": [{"kind": "launch"}],
     }
     args_cls = command_cls.model_fields["args"].annotation
     args = args_cls(**{name: values[name] for name, field in args_cls.model_fields.items() if field.is_required()})
