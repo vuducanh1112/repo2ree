@@ -10,11 +10,8 @@ def a_suggestion_changes_nothing(changed: frozenset[str]) -> bool:
     return not changed
 
 
-def a_suggestion_without_targets_is_refused(args: SuggestScriptsArgs, attempt: CompletedOperation) -> bool:
-    if len(args.targets) > 0:
-        return True
-    failure = attempt.result.failure
-    return failure is not None and failure.category == "validation"
+def a_suggestion_names_at_least_one_target(args: SuggestScriptsArgs) -> bool:
+    return len(args.targets) > 0
 
 
 def every_target_is_answered(args: SuggestScriptsArgs, report: InferenceReport) -> bool:
@@ -30,9 +27,9 @@ def the_suggestion_is_made_from_the_snapshot_acquired(before: Ree, report: Infer
 
 def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozenset[str]) -> None:
     args = SuggestScriptsCommand.model_validate(attempt.command).args
+    assert a_suggestion_names_at_least_one_target(args)
     assert a_suggestion_changes_nothing(changed)
     if attempt.result.status != "succeeded":
-        assert a_suggestion_without_targets_is_refused(args, attempt)
         return
     report = InferenceReport.model_validate(attempt.result.outputs)
     assert every_target_is_answered(args, report)

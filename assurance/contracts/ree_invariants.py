@@ -18,10 +18,10 @@ MadeFromTheSource = (
 )
 
 
-def the_source_receipt_records_the_declared_source(ree: Ree) -> bool:
+def the_source_is_declared_exactly_when_acquired(ree: Ree) -> bool:
     receipt, source = ree.subject.receipts.acquire_source, ree.subject.definition.source
     if receipt is None:
-        return True
+        return source is None
     return source is not None and (receipt.origin_url, receipt.source_type, receipt.requested_ref) == (
         source.origin_url,
         source.source_type,
@@ -39,6 +39,16 @@ def experiment_receipts_are_for_declared_experiments(ree: Ree) -> bool:
     return receipts.experiments.keys() | receipts.verifications.keys() <= declared
 
 
+def a_run_rests_on_an_activation(ree: Ree) -> bool:
+    if not ree.subject.receipts.experiments:
+        return True
+    return ree.subject.receipts.activate_experiment_environment is not None
+
+
+def a_verification_rests_on_a_run(ree: Ree, name: str) -> bool:
+    return name in ree.subject.receipts.experiments
+
+
 def a_draft_lists_no_contents(ree: Ree) -> bool:
     if ree.seal is not None:
         return True
@@ -46,7 +56,7 @@ def a_draft_lists_no_contents(ree: Ree) -> bool:
 
 
 def check_ree(ree: Ree) -> None:
-    assert the_source_receipt_records_the_declared_source(ree)
+    assert the_source_is_declared_exactly_when_acquired(ree)
     receipts = ree.subject.receipts
     made_from_the_source: tuple[MadeFromTheSource | None, ...] = (
         receipts.evaluate_reproducibility,
@@ -59,4 +69,7 @@ def check_ree(ree: Ree) -> None:
         if receipt is not None:
             assert a_receipt_made_from_the_source_records_the_acquired_snapshot(ree, receipt)
     assert experiment_receipts_are_for_declared_experiments(ree)
+    assert a_run_rests_on_an_activation(ree)
+    for name in receipts.verifications:
+        assert a_verification_rests_on_a_run(ree, name)
     assert a_draft_lists_no_contents(ree)

@@ -138,13 +138,14 @@ class Judging:
         self.reached: Counter[str] = Counter()
         self.findings: dict[str, list[Finding]] = {}
         self.errors: list[Finding] = []
-        self._codes: dict[CodeType, tuple[Claim, ...]] = {}
+        self._codes: dict[tuple[str, int], tuple[Claim, ...]] = {}
 
     def _claims_of(self, code: CodeType) -> tuple[Claim, ...]:
-        if code not in self._codes:
+        key = (code.co_filename, code.co_firstlineno)
+        if key not in self._codes:
             by_line = self.claims.get(str(Path(code.co_filename).resolve()), {})
-            self._codes[code] = by_line.get(code.co_firstlineno, ())
-        return self._codes[code]
+            self._codes[key] = by_line.get(code.co_firstlineno, ())
+        return self._codes[key]
 
     def _profile(self, frame: FrameType, event: str, _arg: object) -> None:
         if event != "return":

@@ -5,6 +5,7 @@ from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import ReviewAcquireSourceOutputs
 from repo2ree_ree.layout import ACQUIRE_SCRIPT, COMPARISONS, RECEIPTS, REVIEW_RECORD, RUNS, SNAPSHOT
 from repo2ree_ree.model import Ree
+from repo2ree_ree.receipt import AcquireSourceReceipt
 from repo2ree_ree.review import (
     EvidenceBasis,
     ReviewAcquireSourceReceipt,
@@ -19,10 +20,7 @@ from repo2ree_ree.review import (
 def bases_the_ree_holds(reviewed: Ree) -> set[EvidenceBasis]:
     source = reviewed.subject.definition.source
     fetchable = source is not None and bool(source.origin_url) and source.source_type in ("git", "tarball", "zip")
-    if reviewed.seal is None:
-        bundled = reviewed.subject.receipts.acquire_source is not None
-    else:
-        bundled = SNAPSHOT in {entry.path for entry in reviewed.subject.contents.entries}
+    bundled = SNAPSHOT in {entry.path for entry in reviewed.subject.contents.entries}
     held: set[EvidenceBasis] = set()
     if fetchable:
         held.add("independent")
@@ -65,15 +63,13 @@ def the_review_is_opened_as_asked(after: ReviewRecord, args: ReviewAcquireSource
 
 
 def the_review_names_the_ree_it_reviews(after: ReviewRecord, reviewed: Ree) -> bool:
-    definition = reviewed.subject.definition
-    named = ReviewSubject(
+    definition, seal = reviewed.subject.definition, reviewed.seal
+    return seal is not None and after.subject == ReviewSubject(
         name=definition.name,
         version=definition.catalog.version,
+        ree_digest=seal.ree_digest,
         experiments=tuple(experiment.name for experiment in definition.experiments),
     )
-    if reviewed.seal is None:
-        return after.subject == named
-    return after.subject == named.model_copy(update={"ree_digest": reviewed.seal.ree_digest})
 
 
 def an_acquisition_starts_the_review_afresh(after: ReviewRecord, receipt: ReviewAcquireSourceReceipt) -> bool:
@@ -110,14 +106,18 @@ def the_receipt_records_what_the_comparison_expected_and_observed(
     )
 
 
-def the_review_expects_the_source_the_author_acquired(reviewed: Ree, comparison: SourceComparison) -> bool:
-    author = reviewed.subject.receipts.acquire_source
-    expected = (comparison.expected_swhid, comparison.expected_revision)
-    if author is None:
-        return expected == (None, None)
+def the_reviewed_ree_acquired_its_source(reviewed: Ree) -> bool:
+    return reviewed.subject.receipts.acquire_source is not None
+
+
+def the_review_expects_the_source_the_author_acquired(
+    author: AcquireSourceReceipt, comparison: SourceComparison
+) -> bool:
     if author.observed_swhid is None:
-        return expected == (None, author.resolved_revision)
-    return expected == (str(author.observed_swhid), author.resolved_revision)
+        swhid: str | None = None
+    else:
+        swhid = str(author.observed_swhid)
+    return (comparison.expected_swhid, comparison.expected_revision) == (swhid, author.resolved_revision)
 
 
 def an_independent_acquisition_records_the_declared_origin_and_a_bundled_none(
@@ -174,7 +174,10 @@ def check(
     assert an_acquisition_starts_the_review_afresh(after, receipt)
     assert the_receipt_is_this_attempts(receipt, attempt)
     assert the_receipt_records_what_the_comparison_expected_and_observed(receipt, comparison)
-    assert the_review_expects_the_source_the_author_acquired(reviewed, comparison)
+    assert the_reviewed_ree_acquired_its_source(reviewed)
+    author = reviewed.subject.receipts.acquire_source
+    assert author is not None
+    assert the_review_expects_the_source_the_author_acquired(author, comparison)
     assert an_independent_acquisition_records_the_declared_origin_and_a_bundled_none(reviewed, receipt, comparison)
     assert changes_no_file_but_the_acquisitions(receipt, changed)
     assert the_result_reports_the_receipt_and_the_comparison(after, receipt, comparison, outputs)

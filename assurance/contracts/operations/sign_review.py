@@ -7,10 +7,10 @@ from repo2ree_ree.review import ReviewRecord
 from repo2ree_ree.signature import review_signature_path
 
 
-def a_signature_is_refused_unless_a_settled_review_of_a_seal_exists(
+def a_signature_is_refused_unless_a_settled_review_exists(
     before: ReviewRecord | None, attempt: CompletedOperation
 ) -> bool:
-    settled = before is not None and before.status != "running" and before.subject.ree_digest is not None
+    settled = before is not None and before.status != "running"
     if settled:
         return True
     failure = attempt.result.failure
@@ -30,7 +30,7 @@ def changes_no_file_but_the_reviews_signature(changed: frozenset[str]) -> bool:
 
 
 def the_result_reports_the_signature_of_the_reviewed_seal(after: ReviewRecord, outputs: SignReviewOutputs) -> bool:
-    return after.subject.ree_digest is not None and outputs == SignReviewOutputs(
+    return outputs == SignReviewOutputs(
         review_id=after.review_id, path=review_signature_path(), ree_digest=after.subject.ree_digest
     )
 
@@ -43,7 +43,7 @@ def check(
     reviewed: Ree,
 ) -> None:
     if attempt.result.status != "succeeded":
-        assert a_signature_is_refused_unless_a_settled_review_of_a_seal_exists(before, attempt)
+        assert a_signature_is_refused_unless_a_settled_review_exists(before, attempt)
         assert a_failed_signature_changes_nothing(changed)
         return
     outputs = SignReviewOutputs.model_validate(attempt.result.outputs)

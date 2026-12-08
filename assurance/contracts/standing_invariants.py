@@ -45,20 +45,9 @@ def core_records_a_standing_for_every_receipt(ree: Ree, recorded: Mapping[str, E
 
 
 def the_acquisition_stands_as_its_basis_gives(ree: Ree, recorded: EvidenceStatus | None) -> bool:
-    source, receipt = ree.subject.definition.source, ree.subject.receipts.acquire_source
-    if receipt is None and source is None:
+    if ree.subject.receipts.acquire_source is None:
         return recorded == "not_applicable"
-    if receipt is None:
-        return recorded == "missing"
-    if source is None:
-        return recorded == "stale"
-    if (receipt.origin_url, receipt.source_type, receipt.requested_ref) == (
-        source.origin_url,
-        source.source_type,
-        source.requested_ref,
-    ):
-        return recorded == "current"
-    return recorded == "stale"
+    return recorded == "current"
 
 
 def the_evaluation_stands_as_its_basis_gives(ree: Ree, recorded: EvidenceStatus | None) -> bool:
@@ -67,11 +56,7 @@ def the_evaluation_stands_as_its_basis_gives(ree: Ree, recorded: EvidenceStatus 
         return recorded == "not_applicable"
     if receipt is None:
         return recorded == "missing"
-    if source is None:
-        return recorded == "stale"
-    if receipt.snapshot_digest == acquired(ree):
-        return recorded == "current"
-    return recorded == "stale"
+    return recorded == "current"
 
 
 def the_check_stands_as_its_basis_gives(ree: Ree, recorded: EvidenceStatus | None) -> bool:
@@ -171,25 +156,28 @@ def the_run_stands_as_its_basis_gives(ree: Ree, name: str, recorded: EvidenceSta
     receipt, activation = receipts.experiments.get(name), receipts.activate_experiment_environment
     if receipt is None:
         return recorded == "missing"
-    if experiment is None or activation is None:
-        return recorded == "stale"
     activate_script = declared.activate_experiment_environment.activate_experiment_environment_script_digest
     if (
-        receipt.snapshot_digest,
-        receipt.experiment_environment_digest,
-        receipt.experiment_environment_digest,
-        receipt.activate_experiment_environment_script_digest,
-        receipt.activate_experiment_environment_script_digest,
-        receipt.run_script_digest,
-        receipt.launch_script_digest,
-    ) == (
-        acquired(ree),
-        built(ree),
-        activation.experiment_environment_digest,
-        activation.activate_experiment_environment_script_digest,
-        activate_script,
-        experiment.run_script_digest,
-        declared.launch.launch_script_digest,
+        experiment is not None
+        and activation is not None
+        and (
+            receipt.snapshot_digest,
+            receipt.experiment_environment_digest,
+            receipt.experiment_environment_digest,
+            receipt.activate_experiment_environment_script_digest,
+            receipt.activate_experiment_environment_script_digest,
+            receipt.run_script_digest,
+            receipt.launch_script_digest,
+        )
+        == (
+            acquired(ree),
+            built(ree),
+            activation.experiment_environment_digest,
+            activation.activate_experiment_environment_script_digest,
+            activate_script,
+            experiment.run_script_digest,
+            declared.launch.launch_script_digest,
+        )
     ):
         return recorded == "current"
     return recorded == "stale"
@@ -201,18 +189,21 @@ def the_verification_stands_as_its_basis_gives(ree: Ree, name: str, recorded: Ev
     receipt, run = receipts.verifications.get(name), receipts.experiments.get(name)
     if receipt is None:
         return recorded == "missing"
-    if experiment is None or run is None:
-        return recorded == "stale"
     if (
-        receipt.snapshot_digest,
-        receipt.verified_output_digest,
-        receipt.verify_script_digest,
-        receipt.launch_script_digest,
-    ) == (
-        acquired(ree),
-        run.produced_output_digest,
-        experiment.verify_script_digest,
-        declared.launch.launch_script_digest,
+        experiment is not None
+        and run is not None
+        and (
+            receipt.snapshot_digest,
+            receipt.verified_output_digest,
+            receipt.verify_script_digest,
+            receipt.launch_script_digest,
+        )
+        == (
+            acquired(ree),
+            run.produced_output_digest,
+            experiment.verify_script_digest,
+            declared.launch.launch_script_digest,
+        )
     ):
         return recorded == "current"
     return recorded == "stale"

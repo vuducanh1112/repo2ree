@@ -171,8 +171,7 @@ def a_review_signature_is_committed_to_git(signature: Held) -> bool:
 def the_review_signature_signs_the_review_of_its_seal(review: ReviewRecord, content: bytes) -> bool:
     statement = signed_statement(content)
     return (
-        review.subject.ree_digest is not None
-        and str(review.subject.ree_digest) in statement.digests
+        str(review.subject.ree_digest) in statement.digests
         and statement.predicate_type == REVIEW_PREDICATE_TYPE
         and ReviewRecord.model_validate(statement.predicate) == review
     )

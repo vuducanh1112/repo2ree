@@ -19,11 +19,7 @@ def a_check_is_refused_unless_the_outputs_asked_for_are_kept(
     else:
         earlier = None
     reproduced = earlier is not None and earlier.run_exit_code is not None
-    run = reviewed.subject.receipts.experiments.get(name)
-    if reviewed.seal is None:
-        shipped = run is not None and run.produced_output_digest is not None
-    else:
-        shipped = any(entry.path.startswith(f"{RESULTS}/{name}/") for entry in reviewed.subject.contents.entries)
+    shipped = any(entry.path.startswith(f"{RESULTS}/{name}/") for entry in reviewed.subject.contents.entries)
     if args.outputs == "bundled":
         kept = not reproduced and shipped
     else:

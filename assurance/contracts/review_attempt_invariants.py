@@ -44,6 +44,13 @@ def the_attempt_names_the_seal_it_reviews(attempt: CompletedOperation, reviewed:
     return attempt.author_seal_digest == str(reviewed.seal.ree_digest)
 
 
+def a_review_of_a_draft_is_refused(attempt: CompletedOperation, reviewed: Ree) -> bool:
+    if reviewed.seal is not None:
+        return True
+    failure = attempt.result.failure
+    return failure is not None and failure.category in ("validation", "precondition")
+
+
 def a_refused_attempt_records_at_most_its_failure(
     attempt: CompletedOperation, after: ReviewRecord | None, changed: frozenset[str]
 ) -> bool:
@@ -74,9 +81,7 @@ def a_step_succeeds_only_on_the_seal_its_review_names(
 ) -> bool:
     if attempt.result.status != "succeeded":
         return True
-    if reviewed.seal is None:
-        return after is not None and after.subject.ree_digest is None
-    return after is not None and after.subject.ree_digest == reviewed.seal.ree_digest
+    return after is not None and reviewed.seal is not None and after.subject.ree_digest == reviewed.seal.ree_digest
 
 
 def a_signed_review_changes_no_more(signed: bool, changed: frozenset[str]) -> bool:
@@ -97,6 +102,7 @@ def check_every_review_attempt(
     assert the_record_says_whether_the_attempt_changed_the_review(attempt, changed)
     assert the_attempt_is_scoped_to_its_review(attempt, review_id)
     assert the_attempt_names_the_seal_it_reviews(attempt, reviewed)
+    assert a_review_of_a_draft_is_refused(attempt, reviewed)
     assert a_refused_attempt_records_at_most_its_failure(attempt, after, changed)
     assert a_review_keeps_its_id_subject_and_machine(before, after)
     assert a_review_is_the_one_its_attempt_names(after, review_id)

@@ -7,6 +7,7 @@ from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import ReviewBuildExperimentEnvironmentOutputs
 from repo2ree_ree.layout import ARTIFACTS, COMPARISONS, OVERLAY, RECEIPTS, REVIEW_RECORD, RUNS, SBOM
 from repo2ree_ree.model import Ree
+from repo2ree_ree.receipt import BuildExperimentEnvironmentReceipt
 from repo2ree_ree.review import (
     ExperimentEnvironmentComparison,
     ReviewBuildExperimentEnvironmentReceipt,
@@ -22,12 +23,9 @@ def a_certification_is_refused_unless_the_source_is_reproduced_and_the_environme
     attempt: CompletedOperation,
 ) -> bool:
     declared = reviewed.subject.definition.experiment_environment.artifact_path
-    if reviewed.seal is None:
-        bundled = declared is not None and reviewed.subject.receipts.build_experiment_environment is not None
-    else:
-        bundled = declared is not None and f"{ARTIFACTS}/{PurePosixPath(declared).name}" in {
-            entry.path for entry in reviewed.subject.contents.entries
-        }
+    bundled = declared is not None and f"{ARTIFACTS}/{PurePosixPath(declared).name}" in {
+        entry.path for entry in reviewed.subject.contents.entries
+    }
     acquired = before is not None and any(
         step.step == "acquire_source" and step.status == "completed" for step in before.steps
     )
@@ -74,12 +72,16 @@ def the_comparison_observed_the_environment_certified(
     return comparison.observed_artifact_digest == receipt.produced_artifact_digest
 
 
-def the_review_expects_the_environment_the_author_built(
-    reviewed: Ree, receipt: ReviewBuildExperimentEnvironmentReceipt, comparison: ExperimentEnvironmentComparison
+def the_reviewed_ree_built_the_environment_certified(
+    reviewed: Ree, receipt: ReviewBuildExperimentEnvironmentReceipt
 ) -> bool:
     build = reviewed.subject.receipts.build_experiment_environment
-    if build is None or build.artifact_path != receipt.artifact_path:
-        return comparison.expected_artifact_digest is None
+    return build is not None and build.artifact_path == receipt.artifact_path
+
+
+def the_review_expects_the_environment_the_author_built(
+    build: BuildExperimentEnvironmentReceipt, comparison: ExperimentEnvironmentComparison
+) -> bool:
     return comparison.expected_artifact_digest == build.produced_artifact_digest
 
 
@@ -162,7 +164,10 @@ def check(
     assert the_certification_is_of_the_declared_environment(reviewed, receipt)
     assert a_rebuild_runs_the_declared_script(reviewed, receipt, comparison)
     assert the_comparison_observed_the_environment_certified(receipt, comparison)
-    assert the_review_expects_the_environment_the_author_built(reviewed, receipt, comparison)
+    assert the_reviewed_ree_built_the_environment_certified(reviewed, receipt)
+    build = reviewed.subject.receipts.build_experiment_environment
+    assert build is not None
+    assert the_review_expects_the_environment_the_author_built(build, comparison)
     assert the_review_expects_the_sbom_the_author_generated(reviewed, comparison)
     assert changes_only_the_certification(before, after, receipt)
     for path in changed:
