@@ -6,23 +6,23 @@ import pytest
 
 from repo2ree_repoview.diagrams.ree import Anatomy, Layout, Link, Pair, Schema, anatomy, render_dot
 from repo2ree_repoview.overview.bundle import Bundle
-from repo2ree_repoview.overview.exports import CONTRACTS_EXPORT, Contracts, exported
+from repo2ree_repoview.overview.exports import SCHEMAS_EXPORT, Schemas, exported
 
-REGISTRY = Contracts.model_validate_json(exported(CONTRACTS_EXPORT))
+REGISTRY = Schemas.model_validate_json(exported(SCHEMAS_EXPORT))
 
 
-def contract() -> Schema:
+def ree_schema() -> Schema:
     return Schema.model_validate_json(REGISTRY.entry("ree-schema").file.read_text(encoding="utf-8"))
 
 
 def drawn() -> Anatomy:
     return anatomy(
-        contract(), Layout.model_validate_json(REGISTRY.entry("ree-layout").file.read_text(encoding="utf-8"))
+        ree_schema(), Layout.model_validate_json(REGISTRY.entry("ree-layout").file.read_text(encoding="utf-8"))
     )
 
 
 def test_every_section_of_the_definition_and_every_receipt_is_a_box() -> None:
-    schema = contract()
+    schema = ree_schema()
     subject = schema.of(schema.properties["subject"])
     boxes = {(box.role, box.name) for box in drawn().boxes}
     for name, prop in schema.of(subject.properties["definition"]).properties.items():

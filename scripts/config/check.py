@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from scripts.config.export import ROOT, build_contract
+from scripts.config.export import ROOT, build_environment
 
 WORKSPACE_MEMBERS = tuple(tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["uv"]["workspace"]["members"])
 PYTHON_ROOTS = (*(f"{member}/src" for member in WORKSPACE_MEMBERS), "scripts")
@@ -186,23 +186,23 @@ def _declared(name: str, exact: set[str], patterns: tuple[re.Pattern[str], ...])
     return name in exact or any(pattern.fullmatch(name) for pattern in patterns)
 
 
-def forbidden_workflow_environment(contract: dict[str, Any]) -> list[str]:
+def forbidden_workflow_environment(environment: dict[str, Any]) -> list[str]:
     return sorted(
         name
-        for name, detail in contract["variables"].items()
+        for name, detail in environment["variables"].items()
         if detail["kind"] == "workflow" and name not in ALLOWED_WORKFLOW_ENVIRONMENT
     )
 
 
 def main() -> int:
-    contract = build_contract()
-    forbidden_workflow = forbidden_workflow_environment(contract)
+    environment = build_environment()
+    forbidden_workflow = forbidden_workflow_environment(environment)
     if forbidden_workflow:
         for name in forbidden_workflow:
             print(f"workflow configuration must be a command argument, not environment variable: {name}")
         return 1
-    declared = set(contract["variables"])
-    declared_patterns = tuple(re.compile(pattern) for pattern in contract["patterns"])
+    declared = set(environment["variables"])
+    declared_patterns = tuple(re.compile(pattern) for pattern in environment["patterns"])
     references = referenced_environment()
     unknown = sorted(name for name in references if not _declared(name, declared, declared_patterns))
     if unknown:
@@ -211,7 +211,7 @@ def main() -> int:
             for reference in sorted(references[name], key=lambda item: (item.path, item.line, item.access)):
                 print(f"  {reference.access:12} {reference.path.relative_to(ROOT)}:{reference.line}")
         return 1
-    print(f"configuration contract valid: {len(declared)} variables, {len(declared_patterns)} patterns")
+    print(f"environment schema valid: {len(declared)} variables, {len(declared_patterns)} patterns")
     return 0
 
 

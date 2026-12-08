@@ -1,4 +1,4 @@
-// Generated from contracts/openapi.json by `python -m scripts.contracts write gui-vocabulary`. Do not edit.
+// Generated from schemas/openapi.json by `python -m scripts.schemas write gui-vocabulary`. Do not edit.
 
 /** #/components/schemas/ReeStepState/properties/key/enum */
 export const STEP_KEYS = [

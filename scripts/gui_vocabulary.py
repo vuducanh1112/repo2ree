@@ -8,7 +8,7 @@ from typing import Any, Literal, cast
 from repo2ree_protocol.catalog import ReeStepKey, step_name
 
 ROOT = Path(__file__).resolve().parents[1]
-OPENAPI = ROOT / "contracts/openapi.json"
+OPENAPI = ROOT / "schemas/openapi.json"
 BIOME = ROOT / "gui/biome.json"
 
 Read = Literal["enum", "properties", "receipt_operations"]
@@ -63,7 +63,7 @@ def _schemas() -> dict[str, Any]:
 def vocabulary_module() -> str:
     schemas = _schemas()
     lines = [
-        "// Generated from contracts/openapi.json by `python -m scripts.contracts write gui-vocabulary`. Do not edit.",
+        "// Generated from schemas/openapi.json by `python -m scripts.schemas write gui-vocabulary`. Do not edit.",
         "",
     ]
     for gui_set in SETS:

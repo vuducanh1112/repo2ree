@@ -8,7 +8,7 @@ from typing import Any
 from scripts.vocabulary.check import check, downstream, edge_problems, mermaid
 from scripts.vocabulary.discover import biome_sites, python_sites, typescript_sets, typescript_sites
 from scripts.vocabulary.model import Context, Edge, Graph, Ignored, Located, Origin, Reader, Relation, Vocabulary
-from scripts.vocabulary.readers import CatalogueTable, ContractSet, RoutedOperations, SourceSet, route_path, words
+from scripts.vocabulary.readers import CatalogueTable, RoutedOperations, SchemaSet, SourceSet, route_path, words
 
 ROOTS = frozenset({"build", "run", "review_run"})
 
@@ -24,10 +24,10 @@ class Fixed(Reader):
         return (Located("fixed", self.names),)
 
 
-def context(contracts: dict[str, Any] | None = None, sources: dict[str, Located] | None = None) -> Context:
+def context(schemas: dict[str, Any] | None = None, sources: dict[str, Located] | None = None) -> Context:
     spec: Any = SimpleNamespace(operations={"build": "", "run": ""}, review_operations={"review_run": ""})
     return Context(
-        load_contract=lambda name: (contracts or {}).get(name, {}),
+        load_schema=lambda name: (schemas or {}).get(name, {}),
         load_spec=lambda: spec,
         discover_sources=lambda roots: sources or {},
     )
@@ -87,12 +87,12 @@ def test_a_derived_edge_is_never_checked() -> None:
 
 
 def test_copies_that_disagree_are_named_with_what_each_has() -> None:
-    contracts: dict[str, Any] = {
+    schemas: dict[str, Any] = {
         "ree": {"$defs": {"A": {"properties": {"build": {}, "run": {}}}}},
         "cli": {"$defs": {"A": {"properties": {"build": {}}}}},
     }
-    copied = Vocabulary("a", Origin.CONTRACT, ContractSet(("*:/$defs/A/properties",)), "")
-    found = problems(graph(copied, edges=(Edge("a", Relation.WITHIN, ("operations",)),)), context(contracts))
+    copied = Vocabulary("a", Origin.SCHEMA, SchemaSet(("*:/$defs/A/properties",)), "")
+    found = problems(graph(copied, edges=(Edge("a", Relation.WITHIN, ("operations",)),)), context(schemas))
     assert found == [
         "a: its copies disagree: cli:/$defs/A/properties has [] and lacks [run] of ree:/$defs/A/properties"
     ]
@@ -126,15 +126,15 @@ def test_the_impact_of_a_vocabulary_is_everything_held_to_it() -> None:
 
 
 def test_every_set_sharing_a_name_with_the_catalogue_must_be_claimed() -> None:
-    contracts = {"protocol": {"$defs": {"Kind": {"enum": ["build", "launch"]}, "Other": {"enum": ["x", "y"]}}}}
+    schemas = {"protocol": {"$defs": {"Kind": {"enum": ["build", "launch"]}, "Other": {"enum": ["x", "y"]}}}}
     sources = {"core/a.py::STAGES": Located("core/a.py::STAGES", frozenset({"run", "seal"}))}
-    found = problems(graph(), context(contracts, sources))
+    found = problems(graph(), context(schemas, sources))
     assert found == [
         "core/a.py::STAGES names [run, seal] and no vocabulary or exception claims it",
         "protocol:/$defs/Kind/enum names [build, launch] and no vocabulary or exception claims it",
     ]
     claimed = graph(ignored=(Ignored("core/a.py::STAGES", "no"), Ignored("protocol:/$defs/Kind/enum", "no")))
-    assert problems(claimed, context(contracts, sources)) == []
+    assert problems(claimed, context(schemas, sources)) == []
 
 
 def test_a_claim_on_nothing_is_stale() -> None:

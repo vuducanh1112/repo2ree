@@ -18,7 +18,7 @@ dev = [
     # graph, so layering is only enforced here.
     "import-linter~=2.15",
     # Validates sample journal records against the generated behaviour event schema
-    # (contracts/behaviour), so the schema and the checker agree on what a record is.
+    # (schemas/behaviour), so the schema and the checker agree on what a record is.
     "jsonschema~=4.26",
     "types-jsonschema~=4.26",
     # Property-based testing (the `property`-marked tests). Resolves transitively
@@ -381,7 +381,7 @@ name = "API layers"
 type = "layers"
 exhaustive = true
 # `export_openapi` imports `main` to serialize its OpenAPI document for
-# scripts/contracts.py: a build step that happens to live in the package, not a
+# scripts/schemas.py: a build step that happens to live in the package, not a
 # tier of it. `store_admin` is the operator's command for registering stores and
 # minting their tokens on the service host, likewise.
 exhaustive_ignores = ["export_openapi", "store_admin"]

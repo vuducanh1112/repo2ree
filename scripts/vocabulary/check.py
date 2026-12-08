@@ -4,8 +4,8 @@ import fnmatch
 from collections import deque
 from dataclasses import dataclass
 
-from scripts.vocabulary.discover import contract_sets
-from scripts.vocabulary.model import CONTRACTS, Context, Edge, Graph, Located, Relation
+from scripts.vocabulary.discover import schema_sets
+from scripts.vocabulary.model import SCHEMAS, Context, Edge, Graph, Located, Relation
 
 
 @dataclass(frozen=True)
@@ -111,8 +111,8 @@ def discovered(context: Context) -> dict[str, Located]:
     roots = context.roots()
     found = {
         located.where: located
-        for contract in CONTRACTS
-        for located in contract_sets(contract, context.contract(contract))
+        for schema in SCHEMAS
+        for located in schema_sets(schema, context.schema(schema))
         if located.names & roots
     }
     return found | context.sources()

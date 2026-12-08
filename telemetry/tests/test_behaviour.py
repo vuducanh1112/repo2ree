@@ -12,19 +12,19 @@ from repo2ree_telemetry.behaviour import VOCABULARY, events
 from repo2ree_telemetry.behaviour.events import AuthorApiActionName
 from repo2ree_telemetry.behaviour.writer import FileJournal, Journal, close_journal, journal, open_journal
 
-CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "behaviour" / "events.schema.json"
+SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "behaviour" / "events.schema.json"
 
 
 def records(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def kept_contract(journals: Path) -> subprocess.CompletedProcess[str]:
+def kept_schema(journals: Path) -> subprocess.CompletedProcess[str]:
     command = [sys.executable, "-m", "repo2ree_assurance_checker", "validate-journal", str(journals)]
     return subprocess.run(command, capture_output=True, text=True, check=False)
 
 
-def test_every_typed_record_keeps_the_published_contract(tmp_path: Path) -> None:
+def test_every_typed_record_keeps_the_published_schema(tmp_path: Path) -> None:
     open_journal(tmp_path, "api", hosts=("supervisor",))
     events.author_api_action(
         "a1", None, "requested", action="build_experiment_environment", partition="ree-1", facts={"run_id": "r1"}
@@ -57,7 +57,7 @@ def test_every_typed_record_keeps_the_published_contract(tmp_path: Path) -> None
     events.follow_run_received("a4", "unknown", partition="ree-1")
     close_journal(final=True)
     assert sent == "api-000001#4"
-    checked = kept_contract(tmp_path)
+    checked = kept_schema(tmp_path)
     assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
@@ -80,7 +80,7 @@ def test_a_workbench_journal_and_its_references_are_named_by_its_store(tmp_path:
     )
     reference = journal().send("workbench", "own", "asked", "a3", partition="ree-1")
     close_journal()
-    checked = kept_contract(tmp_path)
+    checked = kept_schema(tmp_path)
     assert checked.returncode == 0, checked.stdout + checked.stderr
     assert reference == "store-1/workbench-000001#7"
     assert opened.id == "store-1/workbench-000001"
@@ -88,7 +88,7 @@ def test_a_workbench_journal_and_its_references_are_named_by_its_store(tmp_path:
     assert records(opened.path)[0]["hosts"] == ["workbench"]
 
 
-def test_a_cancel_keeps_the_published_contract(tmp_path: Path) -> None:
+def test_a_cancel_keeps_the_published_schema(tmp_path: Path) -> None:
     open_journal(tmp_path, "api", hosts=("supervisor",))
     sent = events.cancel_run_sent("a1", partition="ree-1", facts={"run_id": "r1", "session": "s1"})
     events.cancel_run_received("a1", "done", partition="ree-1")
@@ -96,7 +96,7 @@ def test_a_cancel_keeps_the_published_contract(tmp_path: Path) -> None:
     events.cancel_run_abandoned("a2", partition="ree-1", reason="TimeoutError")
     close_journal()
     assert sent == "api-000001#2"
-    checked = kept_contract(tmp_path)
+    checked = kept_schema(tmp_path)
     assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
@@ -158,7 +158,7 @@ def test_concurrent_processes_never_share_an_epoch(tmp_path: Path) -> None:
 
 
 def test_the_author_api_actions_are_the_ones_the_contract_names() -> None:
-    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     named = schema["$defs"]["AuthorApiAction"]["properties"]["facts"]["properties"]["action"]["enum"]
 
     assert set(get_args(AuthorApiActionName)) == set(named)

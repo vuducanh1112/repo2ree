@@ -77,9 +77,9 @@ def test_pack_directory_tar_gz_returns_digest_of_written_archive(tmp_path):
 
 
 def _fixture() -> dict[str, list[dict[str, Any]]]:
-    root = next(parent for parent in Path(__file__).resolve().parents if (parent / "contracts").is_dir())
+    root = next(parent for parent in Path(__file__).resolve().parents if (parent / "schemas").is_dir())
     fixture: dict[str, list[dict[str, Any]]] = json.loads(
-        (root / "contracts" / "ree" / "fixtures" / "digests.json").read_text(encoding="utf-8")
+        (root / "schemas" / "ree" / "fixtures" / "digests.json").read_text(encoding="utf-8")
     )
     return fixture
 

@@ -1,4 +1,4 @@
-# Generated views and enforcement for the typed environment contract.
+# Generated views and enforcement for the typed environment schema.
 
 [group('Configuration')]
 check-config:
@@ -6,7 +6,7 @@ check-config:
 
 [group('Configuration')]
 export-config: && check-config
-    python -m scripts.contracts write environment
+    python -m scripts.schemas write environment
 
 [group('Configuration')]
 show-config owner="all":

@@ -31,7 +31,7 @@ REPORTS_DIR := "reports"
 DIAGRAM_DIR := REPORTS_DIR + "/diagrams"
 JUST_RECIPE_GRAPH := DIAGRAM_DIR + "/just-recipes.svg"
 REE_ANATOMY := DIAGRAM_DIR + "/ree/anatomy.svg"
-CONTRACT_GRAPHS := DIAGRAM_DIR + "/contracts"
+SCHEMA_GRAPHS := DIAGRAM_DIR + "/schemas"
 # Records the commit each generated diagram or metric came from (repo2ree_repoview stamp).
 STAMP_DIAGRAMS := "python -m repo2ree_repoview stamp --folder " + DIAGRAM_DIR
 ARCH_DIR := DIAGRAM_DIR + "/architecture"
@@ -48,7 +48,7 @@ import 'just/architecture.just'
 import 'just/domain.just'
 import 'just/docs.just'
 import 'just/presentations.just'
-import 'just/contracts.just'
+import 'just/schemas.just'
 import 'just/gui-tests.just'
 import 'just/backend-tests.just'
 import 'just/assurance.just'
@@ -65,7 +65,7 @@ _require-clean-tree:
 # Generate every architecture, domain, specification, REE anatomy, and recipe graph diagram.
 [group('Diagrams')]
 [parallel]
-generate-diagrams: generate-architecture-diagrams generate-spec-diagrams generate-just-recipe-graph generate-ree-anatomy generate-contract-graphs
+generate-diagrams: generate-architecture-diagrams generate-spec-diagrams generate-just-recipe-graph generate-ree-anatomy generate-schema-graphs
     @printf '>> diagrams written under %s\n' {{ quote(DIAGRAM_DIR + "/") }}
 
 # Run every generated tree's own prune and list what no one owns (scripts/generated.toml); `--dry-run`, `--remove-unclaimed`.
@@ -93,12 +93,12 @@ export-zones:
     python scripts/zones.py export > {{ quote(EXPORT_DIR + "/zones.json") }}
     {{ STAMP_EXPORTS }} --by export-zones {{ quote(EXPORT_DIR + "/zones.json") }}
 
-# Write the contract registry, each contract and fixture, as JSON (repo2ree-contracts/1) for the overview.
+# Write the schema registry, each schema and fixture, as JSON (repo2ree-schemas/1) for the overview.
 [group('Repository')]
-export-contracts:
+export-schemas:
     mkdir -p {{ quote(EXPORT_DIR) }}
-    python -m scripts.contracts export > {{ quote(EXPORT_DIR + "/contracts.json") }}
-    {{ STAMP_EXPORTS }} --by export-contracts {{ quote(EXPORT_DIR + "/contracts.json") }}
+    python -m scripts.schemas export > {{ quote(EXPORT_DIR + "/schemas.json") }}
+    {{ STAMP_EXPORTS }} --by export-schemas {{ quote(EXPORT_DIR + "/schemas.json") }}
 
 # Write the vocabulary graph and what its check found as JSON (repo2ree-vocabulary/1) for the overview.
 [group('Repository')]
@@ -120,17 +120,17 @@ generate-just-recipe-graph: export-just-recipes
     python -m repo2ree_repoview recipes --dump {{ quote(EXPORT_DIR + "/just-recipes.json") }} -o {{ quote(JUST_RECIPE_GRAPH) }}
     {{ STAMP_DIAGRAMS }} --by generate-just-recipe-graph {{ quote(JUST_RECIPE_GRAPH) }}
 
-# Draw the REE contract's anatomy from contracts/ree/ree.schema.json: every part, and which declared field each receipt repeats.
+# Draw the REE schema's anatomy from schemas/ree/ree.schema.json: every part, and which declared field each receipt repeats.
 [group('Diagrams')]
-generate-ree-anatomy: export-contracts
+generate-ree-anatomy: export-schemas
     python -m repo2ree_repoview ree-anatomy -o {{ quote(REE_ANATOMY) }}
     {{ STAMP_DIAGRAMS }} --by generate-ree-anatomy {{ quote(REE_ANATOMY) }}
 
-# Draw the committed JSON contracts (contracts/) as graphs of their models, one drawing per entry point each names.
+# Draw the committed JSON schemas (schemas/) as graphs of their models, one drawing per entry point each names.
 [group('Diagrams')]
-generate-contract-graphs: export-contracts
+generate-schema-graphs: export-schemas
     #!/usr/bin/env bash
     set -euo pipefail
-    written=$(python -m repo2ree_repoview contract-graphs -o {{ quote(CONTRACT_GRAPHS) }})
+    written=$(python -m repo2ree_repoview schema-graphs -o {{ quote(SCHEMA_GRAPHS) }})
     mapfile -t drawings <<< "$written"
-    {{ STAMP_DIAGRAMS }} --by generate-contract-graphs "${drawings[@]}"
+    {{ STAMP_DIAGRAMS }} --by generate-schema-graphs "${drawings[@]}"

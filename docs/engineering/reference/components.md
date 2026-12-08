@@ -57,15 +57,15 @@ one holding the runtime socket and one living inside the bench.
 ```
 
 `ree` and `protocol` are data: each publishes a JSON Schema
-(`contracts/ree/`, `contracts/protocol/`) a second implementation can generate
+(`schemas/ree/`, `schemas/protocol/`) a second implementation can generate
 from, and neither imports a transport or telemetry.
 
 ### Libraries
 
 | package | responsibility | depends on | deployed |
 |---|---|---|---|
-| **ree** | the REE document: definition, receipts, bundle inventory, seal (RFC 8785 over the subject), and the review records. Schema in `contracts/ree/`. | — | everywhere |
-| **protocol** | the typed `Command` / `ActionResult` / `LogFrame` envelope + (de)serialization (`command_adapter`), each operation's outputs and each executor query, **and** the two wire schemas: execution (`WorkbenchWsRequest` / `WorkbenchWsMessage` / `WorkbenchRef`) and capacity (`ProviderWsRequest` / `ProviderWsMessage`). Schema in `contracts/protocol/`. | ree | everywhere |
+| **ree** | the REE document: definition, receipts, bundle inventory, seal (RFC 8785 over the subject), and the review records. Schema in `schemas/ree/`. | — | everywhere |
+| **protocol** | the typed `Command` / `ActionResult` / `LogFrame` envelope + (de)serialization (`command_adapter`), each operation's outputs and each executor query, **and** the two wire schemas: execution (`WorkbenchWsRequest` / `WorkbenchWsMessage` / `WorkbenchRef`) and capacity (`ProviderWsRequest` / `ProviderWsMessage`). Schema in `schemas/protocol/`. | ree | everywhere |
 | **telemetry** | tracing, metrics, and logging bootstrap; the executor and workbench span relays; the behaviour journals the assurance checker reads. | protocol | everywhere |
 | **authoring** | script lint, target resolution, script templates, and the authoring step catalog. The bench lints saved scripts with it; the API lints drafts with no bench to ask. | protocol, ree | host **and** bench |
 | **core** | does the actual work — the command handlers (`build-runtime`, `generate-sbom`, `evaluate`, `run-experiment`) and the workspace/REE/`/ree`-tree operations. Pure library; **no CLI framework deps**. | ree, protocol, authoring, telemetry | **bench only** |

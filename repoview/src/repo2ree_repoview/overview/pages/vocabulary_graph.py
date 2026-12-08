@@ -6,8 +6,8 @@ from repo2ree_repoview.overview.exports import GraphEdge, GraphVocabulary, Vocab
 from repo2ree_repoview.overview.html import Page, esc, filter_box, prose, section, table
 
 VOCABULARY_GRAPH = "vocabulary-graph"
-ORIGIN_FILL = {"spec": "#ede9fe", "contract": "#dbeafe", "source": "#fef3c7"}
-ORIGIN_LINE = {"spec": "#7c3aed", "contract": "#2563eb", "source": "#d97706"}
+ORIGIN_FILL = {"spec": "#ede9fe", "schema": "#dbeafe", "source": "#fef3c7"}
+ORIGIN_LINE = {"spec": "#7c3aed", "schema": "#2563eb", "source": "#d97706"}
 FAILING = "#dc2626"
 
 
@@ -22,7 +22,7 @@ def _stroke(color: str, text: str, dashed: bool = False) -> str:
 
 _SYMBOLS = (
     (_swatch(ORIGIN_FILL["spec"], ORIGIN_LINE["spec"], "spec"), "read from the specification"),
-    (_swatch(ORIGIN_FILL["contract"], ORIGIN_LINE["contract"], "contract"), "read from a generated contract"),
+    (_swatch(ORIGIN_FILL["schema"], ORIGIN_LINE["schema"], "schema"), "read from a generated schema"),
     (_swatch(ORIGIN_FILL["source"], ORIGIN_LINE["source"], "source"), "a literal written in code"),
     (_swatch("#fff", FAILING, "unanchored", dashed=True), "not traced back to the catalogue"),
     (_stroke("#15803d", "equals"), "the same names as its sources"),

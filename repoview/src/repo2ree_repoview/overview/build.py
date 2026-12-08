@@ -7,13 +7,12 @@ from pathlib import Path
 from repo2ree_repoview.diagrams.recipes import read_recipes
 from repo2ree_repoview.overview import contract_trees
 from repo2ree_repoview.overview.bundle import Bundle, Origin
-from repo2ree_repoview.overview.contracts import CliSchema, Environment, OpenApi
 from repo2ree_repoview.overview.exports import (
     EXPORTS,
-    Contracts,
     ExerciseCase,
     Exercises,
     Operations,
+    Schemas,
     ShowcaseRuns,
     ShowcaseTest,
     Spec,
@@ -57,6 +56,7 @@ from repo2ree_repoview.overview.receipt import (
     tier_receipts,
     unreached,
 )
+from repo2ree_repoview.overview.schema_readers import CliSchema, Environment, OpenApi
 from repo2ree_repoview.overview.showcase_ree import SealedRee, preserved_ree
 from repo2ree_repoview.overview.showcase_review import FinalReview, preserved_review
 from repo2ree_repoview.overview.timings import LOGS, read_invocations, summarize
@@ -152,7 +152,7 @@ def build(output: Path | None, exports: Path = EXPORTS) -> Path:
     bundle = Bundle(output or OVERVIEWS / bundle_name(now), now.revision)
     zones = Zones.model_validate_json(kept(bundle, exports, "zones"))
     spec = Spec.model_validate_json(kept(bundle, exports, "spec"))
-    registry = Contracts.model_validate_json(kept(bundle, exports, "contracts"))
+    registry = Schemas.model_validate_json(kept(bundle, exports, "schemas"))
     vocabulary = VocabularyGraph.model_validate_json(kept(bundle, exports, "vocabulary"))
     receipt = read_receipt()
     evidence = bundle_evidence(bundle, receipt)

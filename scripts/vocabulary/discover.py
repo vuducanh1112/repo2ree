@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.vocabulary.model import CONTRACTS, Contract, Located
+from scripts.vocabulary.model import SCHEMAS, Located, Schema
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -18,15 +18,15 @@ def escape(key: str) -> str:
     return key.replace("~", "~0").replace("/", "~1")
 
 
-def contract_sets(contract: Contract, document: Any) -> Iterator[Located]:
+def schema_sets(schema: Schema, document: Any) -> Iterator[Located]:
     def walk(value: Any, pointer: str) -> Iterator[Located]:
         if isinstance(value, dict):
             enum = value.get("enum")
             if isinstance(enum, list) and enum and all(isinstance(item, str) for item in enum):
-                yield Located(f"{contract}:{pointer}/enum", frozenset(enum))
+                yield Located(f"{schema}:{pointer}/enum", frozenset(enum))
             properties = value.get("properties")
             if isinstance(properties, dict) and properties:
-                yield Located(f"{contract}:{pointer}/properties", frozenset(properties))
+                yield Located(f"{schema}:{pointer}/properties", frozenset(properties))
             for key, child in value.items():
                 yield from walk(child, f"{pointer}/{escape(str(key))}")
         elif isinstance(value, list):
@@ -36,8 +36,8 @@ def contract_sets(contract: Contract, document: Any) -> Iterator[Located]:
     yield from walk(document, "")
 
 
-def load_contract(contract: Contract) -> Any:
-    return json.loads((ROOT / CONTRACTS[contract]).read_text(encoding="utf-8"))
+def load_schema(schema: Schema) -> Any:
+    return json.loads((ROOT / SCHEMAS[schema]).read_text(encoding="utf-8"))
 
 
 def tracked(*patterns: str) -> list[str]:

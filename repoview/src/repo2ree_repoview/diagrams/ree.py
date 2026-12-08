@@ -13,7 +13,7 @@ from pydantic import Field, ValidationError
 from repo2ree_repoview.diagrams import emit
 from repo2ree_repoview.documents import Document
 from repo2ree_repoview.graphviz import inline_svg, quote
-from repo2ree_repoview.overview.exports import Contracts
+from repo2ree_repoview.overview.exports import Schemas
 
 Role = Literal["definition", "receipt", "bundle"]
 Covers = Literal["file", "tree", "paths", "subject", "outside"]
@@ -377,11 +377,11 @@ def svg(drawn: Anatomy) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--contracts", type=Path, help="the contract registry as exported (reports/exports/)")
+    parser.add_argument("--schemas", type=Path, help="the schema registry as exported (reports/exports/)")
     parser.add_argument("-o", "--output", type=Path, help="write here instead of stdout")
     args = parser.parse_args()
     try:
-        registry = Contracts.read(args.contracts) if args.contracts else Contracts.read()
+        registry = Schemas.read(args.schemas) if args.schemas else Schemas.read()
         schema = Schema.model_validate_json(registry.entry("ree-schema").file.read_text(encoding="utf-8"))
         tree = registry.entry("ree-layout")
         layout = Layout.model_validate_json(tree.file.read_text(encoding="utf-8"))

@@ -104,7 +104,7 @@ pbt-cli-spec-cov examples="25" steps="30" keep="3" hours="" workers="1" least="1
 pbt-cli-branch-cov examples="25" steps="30" keep="3" hours="" workers="1" least="10": (_load-environment "bare-measured")
     python -m repo2ree_testbed search branch-cov --examples {{ quote(examples) }} --steps {{ quote(steps) }} --keep {{ quote(keep) }} --workers {{ quote(workers) }} --least {{ quote(least) }} {{ if hours != "" { "--hours " + quote(hours) } else { "" } }}
 
-# Fuzz every API operation against its contract on one stack, not gated.
+# Fuzz every API operation against its schema on one stack, not gated.
 [group('E2E tests')]
 [metadata("runs", "testbed/suites/fuzz")]
 test-e2e-fuzz: build-e2e-bundles

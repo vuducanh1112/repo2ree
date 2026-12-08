@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 
-from repo2ree_repoview.overview.exports import Contracts, Spec
+from repo2ree_repoview.overview.exports import Schemas, Spec
 from repo2ree_repoview.overview.html import Page, esc, section, table
 
 TYPES = {
@@ -127,7 +127,7 @@ def boundary_code(spec: Spec, name: str) -> str:
     return code(lines)
 
 
-def page_vocabulary(spec: Spec, registry: Contracts) -> Page:
+def page_vocabulary(spec: Spec, registry: Schemas) -> Page:
     processes: dict[str, list[str]] = defaultdict(list)
     for component in spec.components.values():
         processes[component.process].append(component.name)

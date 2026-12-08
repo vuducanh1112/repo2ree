@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 from repo2ree_ree.export_schema import schema_document
 from repo2ree_ree.layout import REE_TREE
 
-SEALED = sorted((Path(__file__).resolve().parents[2] / "contracts/ree/fixtures/sealed").glob("*.json"))
+SEALED = sorted((Path(__file__).resolve().parents[2] / "schemas/ree/fixtures/sealed").glob("*.json"))
 
 
 def test_there_are_sealed_documents() -> None:

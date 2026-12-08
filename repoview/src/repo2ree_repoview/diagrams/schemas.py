@@ -12,7 +12,7 @@ from pydantic import Field, JsonValue, ValidationError
 
 from repo2ree_repoview.documents import Document
 from repo2ree_repoview.graphviz import inline_svg, quote
-from repo2ree_repoview.overview.exports import ContractName, Contracts
+from repo2ree_repoview.overview.exports import SchemaName, Schemas
 
 Shape = Literal["one", "optional", "list", "map", "union"]
 Kind = Literal["entry", "model", "alias"]
@@ -103,8 +103,8 @@ class Entry:
 
 
 @dataclass(frozen=True)
-class Contract:
-    key: ContractName
+class SchemaGraph:
+    key: SchemaName
     path: str
     title: str
     defs: dict[str, Node]
@@ -158,7 +158,7 @@ class _Cli(Document):
     defs: dict[str, Node] = Field(default_factory=dict, alias="$defs")
 
 
-def cli_contract(registry: Contracts) -> Contract:
+def cli_graph(registry: Schemas) -> SchemaGraph:
     found = registry.entry("cli-schema")
     document = _Cli.model_validate_json(found.file.read_bytes())
     entries = [_entry("result", "Every command's result", {"result": document.result})]
@@ -167,7 +167,7 @@ def cli_contract(registry: Contracts) -> Contract:
         for command in document.commands
         if command.outputs
     ]
-    return Contract("cli-schema", found.path, "Command line", document.defs, tuple(entries))
+    return SchemaGraph("cli-schema", found.path, "Command line", document.defs, tuple(entries))
 
 
 class _Read(Document):
@@ -182,7 +182,7 @@ class _Protocol(Document):
     defs: dict[str, Node] = Field(default_factory=dict, alias="$defs")
 
 
-def protocol_contract(registry: Contracts) -> Contract:
+def protocol_graph(registry: Schemas) -> SchemaGraph:
     found = registry.entry("protocol-schema")
     document = _Protocol.model_validate_json(found.file.read_bytes())
     entries = [
@@ -196,7 +196,7 @@ def protocol_contract(registry: Contracts) -> Contract:
         _entry(f"read-{slug(verb)}", f"read {verb}", {"query": read.query, "reply": read.reply})
         for verb, read in document.queries.items()
     ]
-    return Contract("protocol-schema", found.path, "Protocol", document.defs, tuple(entries))
+    return SchemaGraph("protocol-schema", found.path, "Protocol", document.defs, tuple(entries))
 
 
 class _Media(Document):
@@ -232,7 +232,7 @@ class _OpenApi(Document):
 _METHODS = ("get", "post", "put", "patch", "delete")
 
 
-def openapi_contract(registry: Contracts) -> Contract:
+def openapi_graph(registry: Schemas) -> SchemaGraph:
     found = registry.entry("openapi")
     document = _OpenApi.model_validate_json(found.file.read_bytes())
     tagged: dict[str, dict[str, JsonValue]] = {}
@@ -247,7 +247,7 @@ def openapi_contract(registry: Contracts) -> Contract:
             if status and (answer := operation.responses[status].carried()):
                 rows[f"{operation.operation_id} → {status}"] = answer
     entries = tuple(_entry(slug(tag), f"{tag} operations", rows) for tag, rows in sorted(tagged.items()) if rows)
-    return Contract("openapi", found.path, "HTTP API", document.components.schemas, entries)
+    return SchemaGraph("openapi", found.path, "HTTP API", document.components.schemas, entries)
 
 
 class _Rooted(Document):
@@ -262,24 +262,22 @@ class _Rooted(Document):
         )
 
 
-def events_contract(registry: Contracts) -> Contract:
+def events_graph(registry: Schemas) -> SchemaGraph:
     found = registry.entry("behaviour-schema")
     document = _Rooted.model_validate_json(found.file.read_bytes())
     entries = (Entry("records", "a journal record", document.root()),)
-    return Contract("behaviour-schema", found.path, "Behaviour events", document.defs, entries)
+    return SchemaGraph("behaviour-schema", found.path, "Behaviour events", document.defs, entries)
 
 
-def ree_contract(registry: Contracts) -> Contract:
+def ree_graph(registry: Schemas) -> SchemaGraph:
     found = registry.entry("ree-schema")
     document = _Rooted.model_validate_json(found.file.read_bytes())
     entries = (Entry("document", "ree.json", document.root()),)
-    return Contract("ree-schema", found.path, "REE document", document.defs, entries)
+    return SchemaGraph("ree-schema", found.path, "REE document", document.defs, entries)
 
 
-def contracts(registry: Contracts) -> tuple[Contract, ...]:
-    return tuple(
-        read(registry) for read in (cli_contract, protocol_contract, openapi_contract, events_contract, ree_contract)
-    )
+def schema_graphs(registry: Schemas) -> tuple[SchemaGraph, ...]:
+    return tuple(read(registry) for read in (cli_graph, protocol_graph, openapi_graph, events_graph, ree_graph))
 
 
 def esc(text: str) -> str:
@@ -320,52 +318,52 @@ def _name(field: str, required: bool) -> str:
     return f'<FONT FACE="Courier" POINT-SIZE="10" COLOR="{INK}">{esc(field)}{"" if required else "?"}</FONT>'
 
 
-def render_dot(contract: Contract, entry: Entry) -> str:
-    reached = contract.reached(entry)
+def render_dot(graph: SchemaGraph, entry: Entry) -> str:
+    reached = graph.reached(entry)
     lines = [
-        "digraph contract {",
+        "digraph schema {",
         '  rankdir=LR; bgcolor="transparent"; pad=0.2; nodesep=0.2; ranksep=0.8;',
         '  node [shape=plain, fontname="Helvetica", fontsize=11];',
         f'  edge [color="{EDGE}", fontname="Helvetica", fontsize=8, fontcolor="{MUTED}", arrowsize=0.6];',
         f'  "entry" [label=<{box(entry.title, "entry", entry.root)}>];',
     ]
     for name in reached:
-        node = contract.defs[name]
+        node = graph.defs[name]
         kind: Kind = "model" if node.properties else "alias"
         lines.append(f"  {quote(name)} [label=<{box(name, kind, node)}>];")
     marks = {"one": "", "optional": "?", "list": "[*]", "map": "{*}", "union": "|"}
-    for source, node in (("entry", entry.root), *((name, contract.defs[name]) for name in reached)):
+    for source, node in (("entry", entry.root), *((name, graph.defs[name]) for name in reached)):
         for field, held, shape in fields_of(node):
-            if held in contract.defs:
+            if held in graph.defs:
                 label = f' [label="{marks[shape]}"]' if marks[shape] else ""
                 lines.append(f"  {quote(source)}:{quote(port(field))}:e -> {quote(held)}:{quote('_')}:w{label};")
     lines.append("}")
     return "\n".join(lines)
 
 
-def svg(contract: Contract, entry: Entry) -> str:
-    drawing = inline_svg(render_dot(contract, entry))
+def svg(graph: SchemaGraph, entry: Entry) -> str:
+    drawing = inline_svg(render_dot(graph, entry))
     drawing = re.sub(r'font-family="Courier[^"]*"', 'font-family="ui-monospace,Menlo,monospace"', drawing)
     return re.sub(r'font-family="Helvetica[^"]*"', 'font-family="system-ui,sans-serif"', drawing)
 
 
-def drawing_path(output: Path, contract: Contract, entry: Entry) -> Path:
-    return output / contract.key / f"{entry.slug}.svg"
+def drawing_path(output: Path, graph: SchemaGraph, entry: Entry) -> Path:
+    return output / graph.key / f"{entry.slug}.svg"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-o", "--output", type=Path, required=True, help="the directory to draw into")
-    parser.add_argument("--contracts", type=Path, help="the contract registry as exported (reports/exports/)")
+    parser.add_argument("--schemas", type=Path, help="the schema registry as exported (reports/exports/)")
     args = parser.parse_args()
     try:
-        drawn = contracts(Contracts.read(args.contracts) if args.contracts else Contracts.read())
+        drawn = schema_graphs(Schemas.read(args.schemas) if args.schemas else Schemas.read())
         written: set[Path] = set()
-        for contract in drawn:
-            for entry in contract.entries:
-                target = drawing_path(args.output, contract, entry)
+        for graph in drawn:
+            for entry in graph.entries:
+                target = drawing_path(args.output, graph, entry)
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(svg(contract, entry), encoding="utf-8")
+                target.write_text(svg(graph, entry), encoding="utf-8")
                 written.add(target)
                 print(target)
         for stale in set(args.output.glob("*/*.svg")) - written:

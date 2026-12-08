@@ -29,7 +29,7 @@ from repo2ree_testbed.exercise_cli import (
     local_ree,
 )
 
-CLI_SCHEMA: Final = ROOT / "contracts/cli/cli.schema.json"
+CLI_SCHEMA: Final = ROOT / "schemas/cli/cli.schema.json"
 
 CheckedKind = Literal["violated", "inconclusive"]
 ProblemKind = Literal["answer", CheckedKind]

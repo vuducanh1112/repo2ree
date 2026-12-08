@@ -12,7 +12,7 @@ from schemathesis.specs.openapi.checks import response_schema_conformance, statu
 from system_client import BASE_URL, ROOT, Api
 
 SCHEMA = (
-    schemathesis.openapi.from_path(ROOT / "contracts/openapi.json")
+    schemathesis.openapi.from_path(ROOT / "schemas/openapi.json")
     .exclude(path="/api/v1/rees", method="POST")
     .exclude(path="/api/v1/rees/{ree_id}", method="DELETE")
 )

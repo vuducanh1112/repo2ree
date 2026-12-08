@@ -20,7 +20,7 @@ def graph(problems: tuple[str, ...] = ()) -> VocabularyGraph:
                 },
                 {
                     "name": "steps",
-                    "origin": "contract",
+                    "origin": "schema",
                     "summary": "The steps.",
                     "where": "cli:/x",
                     "names": ["build", "metadata"],

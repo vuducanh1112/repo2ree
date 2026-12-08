@@ -99,7 +99,7 @@ MODELS = (
 )
 
 
-def build_contract() -> dict[str, Any]:
+def build_environment() -> dict[str, Any]:
     variables: dict[str, dict[str, Any]] = {}
     schemas: dict[str, dict[str, Any]] = {}
     for owner, model in MODELS:
@@ -124,20 +124,20 @@ def build_contract() -> dict[str, Any]:
     }
 
 
-def rendered_contract() -> str:
-    return json.dumps(build_contract(), indent=2, sort_keys=True) + "\n"
+def rendered_environment() -> str:
+    return json.dumps(build_environment(), indent=2, sort_keys=True) + "\n"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--show", metavar="OWNER", required=True)
     args = parser.parse_args()
-    contract = json.loads(rendered_contract())
-    for name, detail in contract["variables"].items():
+    environment = json.loads(rendered_environment())
+    for name, detail in environment["variables"].items():
         if args.show == "all" or detail["owner"] == args.show:
             default = detail["schema"].get("default", "<required>")
             print(f"{name:42} {detail['owner']:12} {detail['kind']:10} default={default}")
-    for pattern, detail in contract["patterns"].items():
+    for pattern, detail in environment["patterns"].items():
         if args.show == "all" or detail["owner"] == args.show:
             print(f"{pattern:42} {detail['owner']:12} {detail['kind']:10} pattern")
     return 0

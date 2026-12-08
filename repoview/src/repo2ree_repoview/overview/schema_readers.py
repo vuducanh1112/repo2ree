@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import Field, JsonValue
 
 from repo2ree_repoview.documents import Document
-from repo2ree_repoview.overview.exports import Contracts
+from repo2ree_repoview.overview.exports import Schemas
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
 
@@ -21,16 +21,16 @@ class Variable(Document):
 
 
 class Environment(Document):
-    contract_path: str = ""
+    schema_path: str = ""
     rendered_by: str = ""
     variables: dict[str, Variable]
     patterns: dict[str, Variable] = Field(default_factory=dict)
 
     @classmethod
-    def read(cls, registry: Contracts) -> Environment:
+    def read(cls, registry: Schemas) -> Environment:
         found = registry.entry("environment")
         return cls.model_validate_json(found.file.read_bytes()).model_copy(
-            update={"contract_path": found.path, "rendered_by": found.rendered_by}
+            update={"schema_path": found.path, "rendered_by": found.rendered_by}
         )
 
 
@@ -61,13 +61,13 @@ class Operation(Document):
 
 
 class OpenApi(Document):
-    contract_path: str = ""
+    schema_path: str = ""
     paths: dict[str, dict[str, Operation]]
 
     @classmethod
-    def read(cls, registry: Contracts) -> OpenApi:
+    def read(cls, registry: Schemas) -> OpenApi:
         found = registry.entry("openapi")
-        return cls.model_validate_json(found.file.read_bytes()).model_copy(update={"contract_path": found.path})
+        return cls.model_validate_json(found.file.read_bytes()).model_copy(update={"schema_path": found.path})
 
     @property
     def operations(self) -> int:
@@ -146,7 +146,7 @@ class CliStep(Document):
 
 
 class CliSchema(Document):
-    contract_path: str = ""
+    schema_path: str = ""
     exit_codes: dict[str, str]
     failure_categories: tuple[str, ...]
     events: dict[str, str]
@@ -154,6 +154,6 @@ class CliSchema(Document):
     commands: tuple[CliCommand, ...]
 
     @classmethod
-    def read(cls, registry: Contracts) -> CliSchema:
+    def read(cls, registry: Schemas) -> CliSchema:
         found = registry.entry("cli-schema")
-        return cls.model_validate_json(found.file.read_bytes()).model_copy(update={"contract_path": found.path})
+        return cls.model_validate_json(found.file.read_bytes()).model_copy(update={"schema_path": found.path})

@@ -6,8 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from scripts.vocabulary.discover import ROOT, contract_sets
-from scripts.vocabulary.model import CONTRACTS, Context, Contract, Located, Reader
+from scripts.vocabulary.discover import ROOT, schema_sets
+from scripts.vocabulary.model import SCHEMAS, Context, Located, Reader, Schema
 
 REVIEW = "review"
 
@@ -106,7 +106,7 @@ class SpecUnsettledStates(Reader):
 
 
 @dataclass(frozen=True)
-class ContractSet(Reader):
+class SchemaSet(Reader):
     patterns: tuple[str, ...]
 
     def describe(self) -> str:
@@ -118,21 +118,21 @@ class ContractSet(Reader):
     def read(self, context: Context) -> tuple[Located, ...]:
         found = [
             located
-            for contract in CONTRACTS
-            for located in contract_sets(contract, context.contract(contract))
+            for schema in SCHEMAS
+            for located in schema_sets(schema, context.schema(schema))
             if any(fnmatch.fnmatchcase(located.where, pattern) for pattern in self.patterns)
         ]
         return tuple(found)
 
 
 def _commands(context: Context) -> list[dict[str, Any]]:
-    return list(context.contract("cli")["commands"])
+    return list(context.schema("cli")["commands"])
 
 
 @dataclass(frozen=True)
 class CommandsRunByName(Reader):
     def describe(self) -> str:
-        return "operations a `ree` command spelled as their name runs (contracts/cli/cli.schema.json)"
+        return "operations a `ree` command spelled as their name runs (schemas/cli/cli.schema.json)"
 
     def read(self, context: Context) -> tuple[Located, ...]:
         names = {
@@ -145,7 +145,7 @@ class CommandsRunByName(Reader):
 
 
 def _routes(context: Context) -> list[tuple[str, str, dict[str, Any]]]:
-    paths: dict[str, dict[str, dict[str, Any]]] = context.contract("openapi")["paths"]
+    paths: dict[str, dict[str, dict[str, Any]]] = context.schema("openapi")["paths"]
     return [(path, method, route) for path, methods in paths.items() for method, route in methods.items()]
 
 
@@ -161,7 +161,7 @@ class RoutedOperations(Reader):
             "declared": "operations a route declares in x-operations",
             "named": "operations a route that declares them is named after (operationId in camel case)",
             "posted": "operations whose named route is a POST to their words under the REE or its review",
-        }[self.which] + " (contracts/openapi.json)"
+        }[self.which] + " (schemas/openapi.json)"
 
     def read(self, context: Context) -> tuple[Located, ...]:
         names: set[str] = set()
@@ -197,18 +197,18 @@ def _operations_named(document: object) -> set[str]:
 
 @dataclass(frozen=True)
 class OperationsNamed(Reader):
-    contract: Contract | None = None
+    schema: Schema | None = None
 
     def describe(self) -> str:
-        named = f"{self.contract} names" if self.contract else "a contract names"
+        named = f"{self.schema} names" if self.schema else "a schema names"
         return f"every operation {named}: an operation const, an operations or x-operations list"
 
     def read(self, context: Context) -> tuple[Located, ...]:
-        contracts = [self.contract] if self.contract else [name for name in CONTRACTS if name != "behaviour"]
+        schemas = [self.schema] if self.schema else [name for name in SCHEMAS if name != "behaviour"]
         names: set[str] = set()
-        for contract in contracts:
-            names |= _operations_named(context.contract(contract))
-        where = f"{self.contract}:operation names" if self.contract else "contracts:operation names"
+        for schema in schemas:
+            names |= _operations_named(context.schema(schema))
+        where = f"{self.schema}:operation names" if self.schema else "schemas:operation names"
         return (Located(where, frozenset(names)),)
 
 

@@ -15,10 +15,10 @@ from repo2ree_ree.digest import digest_bytes, digest_json
 from repo2ree_ree.instant import format_utc_instant, parse_utc_instant
 from repo2ree_ree.model import Ree, canonical_subject_digest
 
-CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "ree" / "fixtures"
-SEALED = sorted((CONTRACT / "sealed").glob("*.json"))
-CANONICAL = json.loads((CONTRACT / "canonical.json").read_text(encoding="utf-8"))
-INVALID = json.loads((CONTRACT / "invalid.json").read_text(encoding="utf-8"))
+FIXTURES = Path(__file__).resolve().parents[2] / "schemas" / "ree" / "fixtures"
+SEALED = sorted((FIXTURES / "sealed").glob("*.json"))
+CANONICAL = json.loads((FIXTURES / "canonical.json").read_text(encoding="utf-8"))
+INVALID = json.loads((FIXTURES / "invalid.json").read_text(encoding="utf-8"))
 
 
 def load(path: Path) -> Any:
@@ -96,7 +96,7 @@ def test_a_sealed_document_keeps_its_seal(path: Path) -> None:
 
 
 def test_the_maximal_document_sets_every_field() -> None:
-    assert missing(Ree, load(CONTRACT / "sealed" / "maximal.json"), "") == []
+    assert missing(Ree, load(FIXTURES / "sealed" / "maximal.json"), "") == []
 
 
 @pytest.mark.parametrize("vector", CANONICAL["digests"], ids=lambda vector: vector["name"])
@@ -118,12 +118,12 @@ def test_canonical_instant(vector: dict[str, str]) -> None:
 
 
 def test_the_invalid_base_is_valid_unsealed() -> None:
-    Ree.model_validate(patched(load(CONTRACT / INVALID["base"]), [{"op": "remove", "path": "/seal"}]))
+    Ree.model_validate(patched(load(FIXTURES / INVALID["base"]), [{"op": "remove", "path": "/seal"}]))
 
 
 @pytest.mark.parametrize("case", INVALID["cases"], ids=lambda case: case["name"])
 def test_an_invalid_document_is_refused(case: dict[str, Any]) -> None:
-    document = patched(load(CONTRACT / INVALID["base"]), case["patch"])
+    document = patched(load(FIXTURES / INVALID["base"]), case["patch"])
 
     with pytest.raises(ValidationError, match=re.escape(case["error"])):
         Ree.model_validate(document)

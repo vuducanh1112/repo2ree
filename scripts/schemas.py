@@ -10,7 +10,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from scripts.config.export import rendered_contract as environment_contract
+from scripts.config.export import rendered_environment
 from scripts.gui_vocabulary import biome_config, vocabulary_module
 
 from repo2ree_api.export_openapi import openapi_document
@@ -23,10 +23,10 @@ from repo2ree_ree.layout import layout_document
 from repo2ree_testbed.exercise import schema_document as exercise_schema
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACTS = PurePosixPath("contracts")
+SCHEMAS = PurePosixPath("schemas")
 FIXTURES = "fixtures"
-FORMAT = "repo2ree-contracts/1"
-OPENAPI = PurePosixPath("contracts/openapi.json")
+FORMAT = "repo2ree-schemas/1"
+OPENAPI = PurePosixPath("schemas/openapi.json")
 OPENAPI_TYPESCRIPT = PurePosixPath("gui/node_modules/.bin/openapi-typescript")
 
 
@@ -45,7 +45,7 @@ class Name(StrEnum):
 
 
 @dataclass(frozen=True)
-class Contract:
+class Schema:
     name: Name
     path: PurePosixPath
     summary: str
@@ -77,81 +77,81 @@ def openapi_types() -> str:
     return done.stdout
 
 
-REGISTRY: tuple[Contract, ...] = (
-    Contract(
+REGISTRY: tuple[Schema, ...] = (
+    Schema(
         Name.REE_SCHEMA,
-        PurePosixPath("contracts/ree/ree.schema.json"),
+        PurePosixPath("schemas/ree/ree.schema.json"),
         "The REE document (`ree.json`): definition, receipts, seal.",
         "every reader and writer of an REE",
         ree_schema,
     ),
-    Contract(
+    Schema(
         Name.REE_LAYOUT,
-        PurePosixPath("contracts/ree/layout.json"),
+        PurePosixPath("schemas/ree/layout.json"),
         "The REE's file tree: every path, and how a capture stores it.",
         "core and every reader of an REE's files",
         layout_document,
     ),
-    Contract(
+    Schema(
         Name.PROTOCOL_SCHEMA,
-        PurePosixPath("contracts/protocol/protocol.schema.json"),
+        PurePosixPath("schemas/protocol/protocol.schema.json"),
         "The commands and reads the workbench runs as `ree` argv, their results and outputs, and the workbench's "
         "WebSocket messages.",
         "the supervisor, the workbench and `ree`",
         protocol_schema,
     ),
-    Contract(
+    Schema(
         Name.CLI_SCHEMA,
-        PurePosixPath("contracts/cli/cli.schema.json"),
+        PurePosixPath("schemas/cli/cli.schema.json"),
         "Every `ree` command: its options, stdin, what it prints and its outputs; exit statuses and the steps.",
         "whoever runs `ree`, by hand or from a program, and `ree`",
         cli_schema,
     ),
-    Contract(
+    Schema(
         Name.OPENAPI,
         OPENAPI,
         "Every HTTP operation, its request and responses, and the operations that advance each step.",
         "the GUI and HTTP clients, and the API",
         openapi_document,
     ),
-    Contract(
+    Schema(
         Name.OPENAPI_TYPES,
         PurePosixPath("gui/src/shell/infra/api/generated/openapi.ts"),
-        "The OpenAPI contract as the GUI's TypeScript types.",
+        "The OpenAPI schema as the GUI's TypeScript types.",
         "the GUI and the API",
         openapi_types,
     ),
-    Contract(
+    Schema(
         Name.GUI_VOCABULARY,
         PurePosixPath("gui/src/core/generated/vocabulary.ts"),
-        "The sets of names the GUI reads off the wire, from the OpenAPI contract.",
+        "The sets of names the GUI reads off the wire, from the OpenAPI schema.",
         "the GUI and the API",
         vocabulary_module,
     ),
-    Contract(
+    Schema(
         Name.BIOME_NAMING,
         PurePosixPath("gui/biome.json"),
         "The GUI's lint configuration, whose naming conventions let a property be spelled as a wire name.",
         "the GUI's sources",
         biome_config,
     ),
-    Contract(
+    Schema(
         Name.BEHAVIOUR_SCHEMA,
-        PurePosixPath("contracts/behaviour/events.schema.json"),
+        PurePosixPath("schemas/behaviour/events.schema.json"),
         "The behaviour events each component journals, from the specification.",
         "the components and the assurance checker",
         behaviour_schema,
     ),
-    Contract(
+    Schema(
         Name.ENVIRONMENT,
-        PurePosixPath("contracts/config/environment.json"),
+        PurePosixPath("schemas/config/environment.json"),
         "The environment variables each process reads.",
         "a deployment and the processes it starts",
-        environment_contract,
+        rendered_environment,
     ),
-    Contract(
+    Schema(
         Name.EXERCISE_SCHEMA,
-        PurePosixPath("contracts/exercise/exercise.schema.json"),
+        PurePosixPath("schemas/exercise/exercise.schema.json"),
         "One replayable input to the domain: the REEs it works in, the operations it runs in each, and its faults.",
         "whatever generates, stores or replays exercises",
         exercise_schema,
@@ -169,60 +169,60 @@ class Problem:
 
 
 def write(
-    names: Sequence[Name] = (), *, registry: Sequence[Contract] = REGISTRY, root: Path = ROOT
+    names: Sequence[Name] = (), *, registry: Sequence[Schema] = REGISTRY, root: Path = ROOT
 ) -> list[PurePosixPath]:
     written: list[PurePosixPath] = []
-    for contract in registry:
-        if names and contract.name not in names:
+    for schema in registry:
+        if names and schema.name not in names:
             continue
-        target = root / contract.path
-        rendered = contract.render()
+        target = root / schema.path
+        rendered = schema.render()
         if not target.is_file() or target.read_text(encoding="utf-8") != rendered:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(rendered, encoding="utf-8")
-            written.append(contract.path)
+            written.append(schema.path)
     return written
 
 
-def check(*, registry: Sequence[Contract] = REGISTRY, root: Path = ROOT) -> list[Problem]:
+def check(*, registry: Sequence[Schema] = REGISTRY, root: Path = ROOT) -> list[Problem]:
     problems: list[Problem] = []
-    for contract in registry:
-        target = root / contract.path
-        regenerate = f"python -m scripts.contracts write {contract.name}"
+    for schema in registry:
+        target = root / schema.path
+        regenerate = f"python -m scripts.schemas write {schema.name}"
         if not target.is_file():
-            problems.append(Problem(contract.path, "missing", regenerate))
-        elif target.read_text(encoding="utf-8") != contract.render():
-            problems.append(Problem(contract.path, "stale", regenerate))
-    registered = {contract.path for contract in registry}
+            problems.append(Problem(schema.path, "missing", regenerate))
+        elif target.read_text(encoding="utf-8") != schema.render():
+            problems.append(Problem(schema.path, "stale", regenerate))
+    registered = {schema.path for schema in registry}
     problems.extend(
         Problem(
             path,
             "unaccounted",
-            f"register it in scripts/contracts.py, move it under a {FIXTURES}/ directory, or delete it",
+            f"register it in scripts/schemas.py, move it under a {FIXTURES}/ directory, or delete it",
         )
-        for path in _files(root, CONTRACTS)
+        for path in _files(root, SCHEMAS)
         if path not in registered and not is_fixture(path)
     )
     return problems
 
 
 def fixtures(root: Path = ROOT) -> list[PurePosixPath]:
-    return [path for path in _files(root, CONTRACTS) if is_fixture(path)]
+    return [path for path in _files(root, SCHEMAS) if is_fixture(path)]
 
 
-def export(*, registry: Sequence[Contract] = REGISTRY, root: Path = ROOT) -> str:
+def export(*, registry: Sequence[Schema] = REGISTRY, root: Path = ROOT) -> str:
     document = {
         "format": FORMAT,
-        "contracts": [
+        "schemas": [
             {
-                "name": contract.name.value,
-                "path": str(contract.path),
-                "summary": contract.summary,
-                "between": contract.between,
-                "rendered_by": contract.rendered_by,
-                "write": f"python -m scripts.contracts write {contract.name}",
+                "name": schema.name.value,
+                "path": str(schema.path),
+                "summary": schema.summary,
+                "between": schema.between,
+                "rendered_by": schema.rendered_by,
+                "write": f"python -m scripts.schemas write {schema.name}",
             }
-            for contract in registry
+            for schema in registry
         ],
         "fixtures": [str(path) for path in fixtures(root)],
     }
@@ -241,9 +241,9 @@ def _files(root: Path, directory: PurePosixPath) -> list[PurePosixPath]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m scripts.contracts")
+    parser = argparse.ArgumentParser(prog="python -m scripts.schemas")
     commands = parser.add_subparsers(dest="command", required=True)
-    writing = commands.add_parser("write", help="write every contract, or the named ones")
+    writing = commands.add_parser("write", help="write every schema, or the named ones")
     writing.add_argument("names", nargs="*", type=Name, choices=list(Name), metavar="NAME")
     commands.add_parser("check", help="exit 1 on a missing, stale or unaccounted file")
     commands.add_parser("export", help="print the registry as JSON")

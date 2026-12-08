@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from repo2ree_repoview.diagrams.contracts import slug
-from repo2ree_repoview.overview.contracts import CliCommand, CliParam, CliSchema, OpenApi, schema_name
+from repo2ree_repoview.diagrams.schemas import slug
 from repo2ree_repoview.overview.html import Page, esc, filter_box, link_card, prose, section, table
 from repo2ree_repoview.overview.pages.schemas import graph_link
+from repo2ree_repoview.overview.schema_readers import CliCommand, CliParam, CliSchema, OpenApi, schema_name
 
 INTERFACES = "interfaces"
 CLI_PAGE = "interfaces-cli"
 API_PAGE = "interfaces-api"
-_PRINTS = {"result": "one result", "bytes": "bytes", "script": "a shell script", "schema": "this contract"}
+_PRINTS = {"result": "one result", "bytes": "bytes", "script": "a shell script", "schema": "this schema"}
 _NONE = '<span class="muted">&ndash;</span>'
 
 
@@ -25,14 +25,14 @@ def _steps(cli: CliSchema, api: OpenApi) -> str:
             ", ".join(f"<code>{esc(key)}</code>" for key in step.requires) or _NONE,
             "<br>".join(f"<code>ree {esc(words)}</code>" for words in step.commands),
             "<br>".join(f"<code>{esc(action)}</code>" for action in actions.get(step.key, []))
-            or '<span class="no">none in the contract</span>',
+            or '<span class="no">none in the schema</span>',
         ]
         for step in sorted(cli.steps, key=lambda step: step.order)
     ]
     return (
         "<h3 id='steps'>Authoring steps, on both surfaces</h3>"
         '<p class="lede">The steps of authoring an REE, the steps each needs first, and what advances it: the '
-        "<code>ree</code> commands the command line's contract names, and the operations the API's contract names "
+        "<code>ree</code> commands the command line's schema names, and the operations the API's schema names "
         "(<code>listReeSteps</code>). Both read where an REE stands on them from the REE itself.</p>"
         + table(["#", "Step", "Needs", "Command line", "HTTP API"], rows)
     )
@@ -40,14 +40,14 @@ def _steps(cli: CliSchema, api: OpenApi) -> str:
 
 def page_interfaces(cli: CliSchema, api: OpenApi) -> Page:
     lede = (
-        "How an REE is driven, as the committed contracts specify it. A person or an agent runs <code>ree</code>; "
+        "How an REE is driven, as the committed schemas specify it. A person or an agent runs <code>ree</code>; "
         "the GUI and HTTP clients call the API, whose workbench runs the same <code>ree</code> commands, spelled "
         "from the same protocol models."
     )
     cards = (
         '<div class="cards">'
-        + link_card(CLI_PAGE, "Command line", f"{len(cli.commands)} commands", f"<code>{esc(cli.contract_path)}</code>")
-        + link_card(API_PAGE, "HTTP API", f"{api.operations} operations", f"<code>{esc(api.contract_path)}</code>")
+        + link_card(CLI_PAGE, "Command line", f"{len(cli.commands)} commands", f"<code>{esc(cli.schema_path)}</code>")
+        + link_card(API_PAGE, "HTTP API", f"{api.operations} operations", f"<code>{esc(api.schema_path)}</code>")
         + "</div>"
     )
     teaser = f"{len(cli.commands)} commands and {api.operations} HTTP operations, and the steps both advance"
@@ -105,7 +105,7 @@ def page_cli(cli: CliSchema) -> Page:
     )
     categories = ", ".join(f"<code>{esc(category)}</code>" for category in cli.failure_categories)
     lede = (
-        f"{len(cli.commands)} commands, from <code>{esc(cli.contract_path)}</code>, which "
+        f"{len(cli.commands)} commands, from <code>{esc(cli.schema_path)}</code>, which "
         "<code>ree schema</code> prints. Each runs against the REE at <code>-C</code>, or the nearest at or above "
         "the current directory, and ends in one result ("
         + graph_link("cli-schema", "result", "<code>ActionResult</code>")
@@ -146,7 +146,7 @@ def page_api(api: OpenApi) -> Page:
     ]
     rows.sort(key=lambda row: (row[0], row[2]))
     lede = (
-        f"{api.operations} operations on {len(api.paths)} paths, from <code>{esc(api.contract_path)}</code>. An "
+        f"{api.operations} operations on {len(api.paths)} paths, from <code>{esc(api.schema_path)}</code>. An "
         "operation that runs a command returns a run to follow (<code>observeRun</code>); the API runs it through "
         "the REE's workbench, which runs <code>ree --json</code>. Each tag links to the graph of the models its "
         "operations send and answer with."

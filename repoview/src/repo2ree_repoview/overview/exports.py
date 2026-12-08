@@ -15,7 +15,7 @@ from repo2ree_repoview.repository import ROOT
 EXPORTS = ROOT / "reports/exports"
 SPEC_EXPORT = (sys.executable, "-m", "repo2ree_assurance_checker", "export")
 ZONES_EXPORT = (sys.executable, "scripts/zones.py", "export")
-CONTRACTS_EXPORT = (sys.executable, "-m", "scripts.contracts", "export")
+SCHEMAS_EXPORT = (sys.executable, "-m", "scripts.schemas", "export")
 VOCABULARY_EXPORT = (sys.executable, "-m", "scripts.vocabulary", "export")
 
 
@@ -285,7 +285,7 @@ class Zones(Export):
 
 class GraphVocabulary(Document):
     name: str
-    origin: Literal["spec", "contract", "source"]
+    origin: Literal["spec", "schema", "source"]
     summary: str
     where: str
     names: tuple[str, ...]
@@ -315,7 +315,7 @@ class VocabularyGraph(Export):
     problems: tuple[str, ...]
 
 
-class GeneratedContract(Document):
+class GeneratedSchema(Document):
     name: str
     path: str
     summary: str
@@ -332,25 +332,25 @@ class GeneratedContract(Document):
         return hashlib.sha256(self.file.read_bytes()).hexdigest()
 
 
-type ContractName = Literal[
+type SchemaName = Literal[
     "cli-schema", "protocol-schema", "openapi", "behaviour-schema", "ree-schema", "ree-layout", "environment"
 ]
 
 
-class Contracts(Export):
-    FORMAT = "repo2ree-contracts/1"
+class Schemas(Export):
+    FORMAT = "repo2ree-schemas/1"
 
-    contracts: tuple[GeneratedContract, ...]
+    schemas: tuple[GeneratedSchema, ...]
     fixtures: tuple[str, ...]
 
     @classmethod
-    def read(cls, path: Path = EXPORTS / "contracts.json") -> Contracts:
+    def read(cls, path: Path = EXPORTS / "schemas.json") -> Schemas:
         return cls.model_validate_json(path.read_bytes())
 
-    def entry(self, name: ContractName) -> GeneratedContract:
-        found = next((contract for contract in self.contracts if contract.name == name), None)
+    def entry(self, name: SchemaName) -> GeneratedSchema:
+        found = next((schema for schema in self.schemas if schema.name == name), None)
         if found is None:
-            raise LookupError(f"the contract registry names no {name!r}")
+            raise LookupError(f"the schema registry names no {name!r}")
         return found
 
 

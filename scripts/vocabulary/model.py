@@ -8,20 +8,20 @@ from typing import TYPE_CHECKING, Any, Literal
 if TYPE_CHECKING:
     from repo2ree_assurance_checker.spec import Spec
 
-Contract = Literal["ree", "protocol", "openapi", "cli", "behaviour", "exercise"]
-CONTRACTS: dict[Contract, str] = {
-    "ree": "contracts/ree/ree.schema.json",
-    "protocol": "contracts/protocol/protocol.schema.json",
-    "openapi": "contracts/openapi.json",
-    "cli": "contracts/cli/cli.schema.json",
-    "behaviour": "contracts/behaviour/events.schema.json",
-    "exercise": "contracts/exercise/exercise.schema.json",
+Schema = Literal["ree", "protocol", "openapi", "cli", "behaviour", "exercise"]
+SCHEMAS: dict[Schema, str] = {
+    "ree": "schemas/ree/ree.schema.json",
+    "protocol": "schemas/protocol/protocol.schema.json",
+    "openapi": "schemas/openapi.json",
+    "cli": "schemas/cli/cli.schema.json",
+    "behaviour": "schemas/behaviour/events.schema.json",
+    "exercise": "schemas/exercise/exercise.schema.json",
 }
 
 
 class Origin(StrEnum):
     SPEC = "spec"
-    CONTRACT = "contract"
+    SCHEMA = "schema"
     SOURCE = "source"
 
 
@@ -83,17 +83,17 @@ class Graph:
 
 @dataclass
 class Context:
-    load_contract: Callable[[Contract], Any]
+    load_schema: Callable[[Schema], Any]
     load_spec: Callable[[], Spec]
     discover_sources: Callable[[frozenset[str]], dict[str, Located]]
-    _contracts: dict[Contract, Any] = field(default_factory=dict)
+    _schemas: dict[Schema, Any] = field(default_factory=dict)
     _spec: Spec | None = None
     _sources: dict[str, Located] | None = None
 
-    def contract(self, name: Contract) -> Any:
-        if name not in self._contracts:
-            self._contracts[name] = self.load_contract(name)
-        return self._contracts[name]
+    def schema(self, name: Schema) -> Any:
+        if name not in self._schemas:
+            self._schemas[name] = self.load_schema(name)
+        return self._schemas[name]
 
     def spec(self) -> Spec:
         if self._spec is None:

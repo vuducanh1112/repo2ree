@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from collections import Counter
 
-from repo2ree_repoview.overview.contracts import Environment
 from repo2ree_repoview.overview.html import Page, esc, filter_box, section, table
+from repo2ree_repoview.overview.schema_readers import Environment
 
 ENVIRONMENT_PAGE = "schemas-environment"
 
@@ -31,7 +31,7 @@ def page_environment(environment: Environment) -> Page:
         )
     kinds = Counter(variable.kind for variable in environment.variables.values())
     lede = (
-        f"The environment-variable contract (<code>{esc(environment.contract_path)}</code>), rendered by "
+        f"The environment-variable schema (<code>{esc(environment.schema_path)}</code>), rendered by "
         f"<code>{esc(environment.rendered_by)}</code>: " + ", ".join(f"{n} {k}" for k, n in kinds.most_common()) + "."
     )
     body = section(

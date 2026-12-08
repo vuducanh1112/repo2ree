@@ -4,11 +4,11 @@ from scripts.vocabulary.model import Edge, Graph, Ignored, Origin, Relation, Voc
 from scripts.vocabulary.readers import (
     CatalogueTable,
     CommandsRunByName,
-    ContractSet,
     GuiVocabularySet,
     OperationContracts,
     OperationsNamed,
     RoutedOperations,
+    SchemaSet,
     SourceSet,
     SourceSites,
     SpecReceipts,
@@ -16,7 +16,7 @@ from scripts.vocabulary.readers import (
 )
 
 EQUALS, WITHIN, DERIVED = Relation.EQUALS, Relation.WITHIN, Relation.DERIVED
-SPEC, CONTRACT, SOURCE = Origin.SPEC, Origin.CONTRACT, Origin.SOURCE
+SPEC, SCHEMA, SOURCE = Origin.SPEC, Origin.SCHEMA, Origin.SOURCE
 
 OPERATIONS = ("operations", "review_operations")
 API_ACTIONS = (
@@ -54,12 +54,12 @@ def _source(name: str, site: str, summary: str) -> Vocabulary:
     return Vocabulary(name, SOURCE, SourceSet(site), summary)
 
 
-def _contract(name: str, summary: str, *patterns: str) -> Vocabulary:
-    return Vocabulary(name, CONTRACT, ContractSet(patterns), summary)
+def _schema(name: str, summary: str, *patterns: str) -> Vocabulary:
+    return Vocabulary(name, SCHEMA, SchemaSet(patterns), summary)
 
 
 def _gui(name: str, constant: str, summary: str) -> Vocabulary:
-    return Vocabulary(name, CONTRACT, GuiVocabularySet(constant), summary)
+    return Vocabulary(name, SCHEMA, GuiVocabularySet(constant), summary)
 
 
 VOCABULARIES = (
@@ -73,52 +73,48 @@ VOCABULARIES = (
         SpecUnsettledStates("Attempt"),
         "The states an attempt passes before it settles.",
     ),
-    _contract(
+    _schema(
         "behaviour.receipt_kinds",
         "A Receipt fact's kind, published from the specification.",
         "behaviour:/$defs/Receipt/*/facts/properties/kind/enum",
     ),
-    _contract(
+    _schema(
         "behaviour.operations",
         "An Attempt's, an Execution's and a start_run's operation, published from the catalogue.",
         "behaviour:/$defs/Attempt/*operation/enum",
         "behaviour:/$defs/Execution/*operation/enum",
         "behaviour:/$defs/start_run/*operation/enum",
     ),
-    _contract(
+    _schema(
         "exercise.fault_points",
         "Where in a step's attempt an exercise's fault lands.",
         "exercise:/$defs/Fault/properties/at/enum",
     ),
-    _contract(
+    _schema(
         "behaviour.author_api_actions",
         "An AuthorApiAction fact's action.",
         "behaviour:/$defs/AuthorApiAction/*/facts/properties/action/enum",
     ),
-    Vocabulary("contracts.operation_names", CONTRACT, OperationsNamed(), "Every operation a contract names."),
-    Vocabulary("exercise.operations", CONTRACT, OperationsNamed("exercise"), "The operations an exercise's steps run."),
-    Vocabulary("cli.commands", CONTRACT, CommandsRunByName(), "The operations a `ree` command spelled as each runs."),
-    Vocabulary("http.declared", CONTRACT, RoutedOperations("declared"), "The operations a route starts."),
-    Vocabulary("http.named", CONTRACT, RoutedOperations("named"), "The operations a route is named after."),
-    Vocabulary(
-        "http.posted", CONTRACT, RoutedOperations("posted"), "The operations whose named route is placed right."
-    ),
-    _contract(
-        "run.operations", "A run's operation.", "openapi:/components/schemas/RunSummary/properties/operation/enum"
-    ),
-    _contract(
+    Vocabulary("schemas.operation_names", SCHEMA, OperationsNamed(), "Every operation a schema names."),
+    Vocabulary("exercise.operations", SCHEMA, OperationsNamed("exercise"), "The operations an exercise's steps run."),
+    Vocabulary("cli.commands", SCHEMA, CommandsRunByName(), "The operations a `ree` command spelled as each runs."),
+    Vocabulary("http.declared", SCHEMA, RoutedOperations("declared"), "The operations a route starts."),
+    Vocabulary("http.named", SCHEMA, RoutedOperations("named"), "The operations a route is named after."),
+    Vocabulary("http.posted", SCHEMA, RoutedOperations("posted"), "The operations whose named route is placed right."),
+    _schema("run.operations", "A run's operation.", "openapi:/components/schemas/RunSummary/properties/operation/enum"),
+    _schema(
         "ree.receipts",
         "The REE's receipts: one slot per stage that files one.",
         "*:/$defs/ReeReceipts/properties",
         "openapi:/components/schemas/ReeReceipts/properties",
     ),
-    _contract(
+    _schema(
         "ree.audit",
         "What the audit reports on: one step audit per receipt.",
         "*:/$defs/ReeAudit/properties",
         "openapi:/components/schemas/ReeAudit/properties",
     ),
-    _contract(
+    _schema(
         "steps",
         "The steps of authoring an REE, as `ree status` and the API's step catalogue name them.",
         "*:/$defs/ReeStepState/properties/key/enum",
@@ -128,25 +124,25 @@ VOCABULARIES = (
         "openapi:/components/schemas/ReeStep*/properties/requires/items/enum",
         "openapi:/components/schemas/ReeStep*/properties/next/anyOf/0/enum",
     ),
-    _contract(
+    _schema(
         "review.steps",
         "The steps of a review attempt.",
         "*:/$defs/ReviewStepState/properties/step/enum",
         "openapi:/components/schemas/ReviewStepState/properties/step/enum",
     ),
-    _contract(
+    _schema(
         "review.receipts",
         "A review attempt's receipts.",
         "*:/$defs/ReviewReceipts/properties",
         "openapi:/components/schemas/ReviewReceipts/properties",
     ),
-    _contract(
+    _schema(
         "ree.definition",
         "The REE definition's fields: its declarations, some named for the stage that runs them.",
         "*:/$defs/ReeDefinition/properties",
         "openapi:/components/schemas/ReeDefinition-*/properties",
     ),
-    _contract(
+    _schema(
         "script.kinds",
         "The kinds of script an REE has: a stage's, the launch, an experiment's run and verify.",
         "*:/$defs/ScriptTarget/properties/kind/enum",
@@ -156,7 +152,7 @@ VOCABULARIES = (
         "exercise:/$defs/WriteScript/properties/script/enum",
         "openapi:/components/schemas/ScriptTarget*/properties/kind/enum",
     ),
-    _contract(
+    _schema(
         "script.templates",
         "The script template catalogue: each kind's templates and where its scripts belong.",
         "*:/*ScriptTemplateCatalog/properties",
@@ -323,7 +319,7 @@ VOCABULARIES = (
 
 EDGES = (
     Edge("spec.operation_contracts", EQUALS, OPERATIONS),
-    Edge("contracts.operation_names", WITHIN, OPERATIONS),
+    Edge("schemas.operation_names", WITHIN, OPERATIONS),
     Edge("exercise.operations", EQUALS, OPERATIONS),
     Edge("exercise.fault_points", EQUALS, ("spec.attempt_unsettled",)),
     Edge("cli.commands", EQUALS, OPERATIONS),

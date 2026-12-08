@@ -7,7 +7,7 @@ import { experimentRunScriptPath, experimentVerifyScriptPath } from "./paths";
 const fixture = JSON.parse(
   readFileSync(
     fileURLToPath(
-      new URL("../../../../../contracts/ree/fixtures/experiment-slugs.json", import.meta.url),
+      new URL("../../../../../schemas/ree/fixtures/experiment-slugs.json", import.meta.url),
     ),
     "utf-8",
   ),

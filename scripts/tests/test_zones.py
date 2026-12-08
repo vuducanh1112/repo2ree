@@ -13,7 +13,7 @@ RUNTIME = "core/src/repo2ree_core/operations/capture.py"
 def test_a_specification_change_with_its_generated_contract_checker_and_gate_is_allowed() -> None:
     paths = [
         "assurance/spec/entities/run.toml",
-        "contracts/behaviour/events.schema.json",
+        "schemas/behaviour/events.schema.json",
         "assurance/checker/src/repo2ree_assurance_checker/check.py",
         "assurance/checker/expected-verdicts.toml",
         "scripts/gates/assurance_gate.py",
@@ -36,7 +36,7 @@ def test_unprotected_changes_alone_are_allowed() -> None:
     [
         "assurance/spec/invariants.toml",
         "assurance/spec/vocabulary/run.toml",
-        "contracts/behaviour/events.schema.json",
+        "schemas/behaviour/events.schema.json",
         "assurance/checker/tests/test_check.py",
         "assurance/checker/expected-verdicts.toml",
         "scripts/gates/assurance_gate.py",
@@ -61,7 +61,7 @@ def test_the_longest_entry_decides() -> None:
     assert declared.entry("testbed/suites/system/test_failures.py").group == "scenarios"  # type: ignore[union-attr]
     assert declared.entry("testbed/src/repo2ree_testbed/stack/e2e.py").zone == "tooling"  # type: ignore[union-attr]
     assert declared.entry("assurance/collector/src/repo2ree_assurance_collector/cli.py").zone == "assurance"  # type: ignore[union-attr]
-    assert declared.protected("contracts/behaviour/events.schema.json")
+    assert declared.protected("schemas/behaviour/events.schema.json")
     assert not declared.protected("telemetry/src/repo2ree_telemetry/behaviour/writer.py")
 
 

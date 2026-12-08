@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from repo2ree_testbed.api_models import CONTRACT_SCHEMAS
 from repo2ree_testbed.artifacts import ROOT
 
-SCHEMAS: dict[str, dict[str, Any]] = json.loads((ROOT / "contracts/openapi.json").read_text())["components"]["schemas"]
+SCHEMAS: dict[str, dict[str, Any]] = json.loads((ROOT / "schemas/openapi.json").read_text())["components"]["schemas"]
 MODELS = sorted(CONTRACT_SCHEMAS.items(), key=lambda item: item[0].__name__)
 
 

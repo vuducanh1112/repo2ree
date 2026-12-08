@@ -13,7 +13,7 @@ from repo2ree_ree.reserved_paths import (
     is_overlay_path,
 )
 
-_FIXTURE = Path(__file__).resolve().parents[2] / "contracts/ree/fixtures/experiment-slugs.json"
+_FIXTURE = Path(__file__).resolve().parents[2] / "schemas/ree/fixtures/experiment-slugs.json"
 _CASES = json.loads(_FIXTURE.read_text(encoding="utf-8"))["cases"]
 
 

@@ -6,7 +6,7 @@ import json
 import sys
 
 from scripts.vocabulary.check import check, discovered, downstream, export, mermaid
-from scripts.vocabulary.discover import load_contract, source_sites
+from scripts.vocabulary.discover import load_schema, source_sites
 from scripts.vocabulary.model import Context
 from scripts.vocabulary.registry import GRAPH
 
@@ -14,7 +14,7 @@ from repo2ree_assurance_checker.files import load_spec
 
 
 def context() -> Context:
-    return Context(load_contract=load_contract, load_spec=load_spec, discover_sources=source_sites)
+    return Context(load_schema=load_schema, load_spec=load_spec, discover_sources=source_sites)
 
 
 def main(argv: list[str] | None = None) -> int:
