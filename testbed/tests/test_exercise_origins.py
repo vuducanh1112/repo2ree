@@ -30,8 +30,9 @@ def receipt(trace: Trace) -> dict[str, JsonValue]:
 
 
 @pytest.mark.skipif(GIT is None, reason="needs git")
-def test_the_origins_are_built_the_same_every_time(tmp_path: Path) -> None:
-    assert build(tmp_path / "one") == build(tmp_path / "two")
+def test_the_origins_are_built_the_same_every_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert build(Path("one")) == build(tmp_path / "two")
 
 
 @pytest.mark.skipif(GIT is None, reason="needs git")

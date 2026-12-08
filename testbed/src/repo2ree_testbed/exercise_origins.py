@@ -72,6 +72,7 @@ def _tarball(work: Path, target: Path) -> None:
 
 
 def build(directory: Path, project: Project = INSTANT) -> str:
+    directory = directory.resolve()
     shutil.rmtree(directory, ignore_errors=True)
     work = directory / "work"
     work.mkdir(parents=True)
@@ -94,6 +95,7 @@ def build(directory: Path, project: Project = INSTANT) -> str:
 
 @contextmanager
 def served(directory: Path, host: str, log: Path) -> Iterator[ServedOrigins]:
+    directory = directory.resolve()
     first = build(directory)
     port = free_port()
     log.parent.mkdir(parents=True, exist_ok=True)
