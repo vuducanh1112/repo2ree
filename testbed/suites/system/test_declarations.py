@@ -78,7 +78,9 @@ def test_declared_hardware_experiment_environment_activation_and_experiments_com
 
     api.patch(ree_id, {"experiment_environment": {"artifact_path": None}})
     assert api.audit(ree_id)["build_experiment_environment"]["evidence"] == "stale"
+    assert api.audit(ree_id)["activate_experiment_environment"]["evidence"] == "stale"
     api.patch(ree_id, {"experiment_environment": {"artifact_path": f"{EXPERIMENT_ENVIRONMENT}.renamed"}})
+    assert api.audit(ree_id)["activate_experiment_environment"]["evidence"] == "stale"
     api.patch(ree_id, {"experiment_environment": {"artifact_path": EXPERIMENT_ENVIRONMENT}})
     api.patch(ree_id, {"activate_experiment_environment": None}, expect=400)
     assert api.audit(ree_id)["activate_experiment_environment"]["evidence"] == "current"

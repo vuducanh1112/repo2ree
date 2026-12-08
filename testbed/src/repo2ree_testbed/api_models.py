@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 RunStatus = Literal["queued", "provisioning", "running", "canceling", "succeeded", "failed", "canceled"]
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
@@ -375,7 +375,11 @@ class ExperimentPatch(_Payload):
 
 
 class ExperimentEnvironmentPatch(_Payload):
-    artifact_path: str
+    artifact_path: str | None
+
+    @model_serializer(mode="plain")
+    def _undeclared_is_null(self) -> dict[str, str | None]:
+        return {"artifact_path": self.artifact_path}
 
 
 class DefinitionPatch(_Payload):

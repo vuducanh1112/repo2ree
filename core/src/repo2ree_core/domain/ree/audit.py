@@ -145,11 +145,20 @@ def _experiment_environment_is_declared(subject: _Subject) -> bool:
     return subject.definition.experiment_environment.artifact_path is not None
 
 
+def _environment_digest(subject: _Subject) -> Digest | None:
+    build = subject.receipts.build_experiment_environment
+    if build is None or not _experiment_environment_is_declared(subject):
+        return None
+    return build.produced_artifact_digest
+
+
 def _audit_generate_sbom(subject: _Subject) -> StepAudit:
     receipt, build = subject.receipts.generate_sbom, subject.receipts.build_experiment_environment
     reasons: list[str] = []
     if receipt and build and receipt.experiment_environment_digest != build.produced_artifact_digest:
         reasons.append("experiment environment changed")
+    if receipt and receipt.experiment_environment_path != subject.definition.experiment_environment.artifact_path:
+        reasons.append("experiment environment artifact path changed")
     return _step(
         receipt.run_id if receipt else None,
         reasons or (() if receipt else ("SBOM has not been generated",)),
@@ -186,11 +195,9 @@ def _audit_activate_experiment_environment(subject: _Subject) -> StepAudit:
         reasons.extend(_activation_reasons(subject, receipt.activate_experiment_environment_script_digest))
         if _launch_changed(subject, receipt.launch_script_digest):
             reasons.append("launch script changed")
-        if (
-            subject.receipts.build_experiment_environment
-            and receipt.experiment_environment_digest
-            != subject.receipts.build_experiment_environment.produced_artifact_digest
-        ):
+        if receipt.experiment_environment_path != subject.definition.experiment_environment.artifact_path:
+            reasons.append("experiment environment artifact path changed")
+        if receipt.experiment_environment_digest != _environment_digest(subject):
             reasons.append("experiment environment changed")
     return _step(
         receipt.run_id if receipt else None,
@@ -222,11 +229,7 @@ def _audit_experiments(subject: _Subject) -> tuple[ExperimentAudit, ...]:
             reasons.extend(_activation_reasons(subject, receipt.activate_experiment_environment_script_digest))
             if _launch_changed(subject, receipt.launch_script_digest):
                 reasons.append("launch script changed")
-            if (
-                subject.receipts.build_experiment_environment
-                and receipt.experiment_environment_digest
-                != subject.receipts.build_experiment_environment.produced_artifact_digest
-            ):
+            if receipt.experiment_environment_digest != _environment_digest(subject):
                 reasons.append("experiment environment changed")
             if (activation := subject.receipts.activate_experiment_environment) and (
                 receipt.activate_experiment_environment_script_digest

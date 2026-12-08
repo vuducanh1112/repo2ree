@@ -270,8 +270,15 @@
       "additionalProperties": false,
       "properties": {
         "artifact_path": {
-          "title": "Artifact Path",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifact Path"
         }
       },
       "required": [

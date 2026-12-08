@@ -31,6 +31,7 @@ from repo2ree_ree.primitives import (
 )
 from repo2ree_ree.receipt import (
     AcquireSourceReceipt,
+    ActivateExperimentEnvironmentReceipt,
     BuildExperimentEnvironmentReceipt,
     CrossCheckSbomReceipt,
     EvaluateReproducibilityReceipt,
@@ -396,6 +397,65 @@ def test_editing_the_activate_script_leaves_what_ran_through_it_stale_but_not_th
 
     assert result.build_experiment_environment.evidence == "current"
     assert result.experiments[0].run.reasons == ("activate experiment environment script changed",)
+
+
+def _activation_receipt(
+    path: ExperimentEnvironmentPath | None, digest: Digest | None
+) -> ActivateExperimentEnvironmentReceipt:
+    return ActivateExperimentEnvironmentReceipt(
+        run_id=RunId("activation-1"),
+        started_at=_NOW,
+        finished_at=_NOW,
+        duration_ms=0,
+        recorded_at=_NOW,
+        snapshot_digest=_DIGEST,
+        experiment_environment_path=path,
+        experiment_environment_digest=digest,
+        activate_experiment_environment_script_digest=_DIGEST,
+        launch_script_digest=LAUNCH,
+    )
+
+
+def _undeclared(ree: Ree) -> Ree:
+    definition = ree.subject.definition
+    environment = definition.experiment_environment.model_copy(update={"artifact_path": None})
+    return replace_definition(ree, definition.model_copy(update={"experiment_environment": environment}))
+
+
+def test_an_environment_no_longer_declared_leaves_what_used_it_stale() -> None:
+    ree = commit_receipt(
+        replace_definition(
+            _built_ree(),
+            _built_ree().subject.definition.model_copy(update={"experiments": (_experiment(),)}),
+        ),
+        _activation_receipt(_EXPERIMENT_ENVIRONMENT_PATH, _EXPERIMENT_ENVIRONMENT_DIGEST),
+    )
+    ree = commit_receipt(ree, _experiment_receipt())
+
+    result = audit(_undeclared(ree))
+
+    assert result.activate_experiment_environment.reasons == (
+        "experiment environment artifact path changed",
+        "experiment environment changed",
+    )
+    assert result.experiments[0].run.reasons == ("experiment environment changed",)
+
+
+def test_what_runs_without_a_declared_environment_is_current_beside_a_build_left_from_one() -> None:
+    ree = _undeclared(
+        replace_definition(
+            _built_ree(),
+            _built_ree().subject.definition.model_copy(update={"experiments": (_experiment(),)}),
+        )
+    )
+    ree = commit_receipt(ree, _activation_receipt(None, None))
+    ree = commit_receipt(ree, _experiment_receipt().model_copy(update={"experiment_environment_digest": None}))
+
+    result = audit(ree)
+
+    assert result.build_experiment_environment.evidence == "stale"
+    assert result.activate_experiment_environment.evidence == "current"
+    assert result.experiments[0].run.evidence == "current"
 
 
 def test_an_evaluation_rests_on_the_source_alone_so_rewriting_a_script_leaves_it_current() -> None:
