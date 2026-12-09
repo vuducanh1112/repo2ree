@@ -18,9 +18,9 @@ from repo2ree_testbed.showcases import RESULT as RESULT
 from repo2ree_testbed.stack.sigstore import AUTHOR_APPROVAL, REVIEW, local_sigstore, sign
 
 ROOT = Path(__file__).resolve().parents[3]
-BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT = "ree-scripts/build_experiment_environment.sh"
-ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT = "ree-scripts/activate_experiment_environment.sh"
-LAUNCH_SCRIPT = "ree-scripts/launch.sh"
+BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT = ".ree/build_experiment_environment.sh"
+ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT = ".ree/activate_experiment_environment.sh"
+LAUNCH_SCRIPT = ".ree/launch.sh"
 
 TERMINAL = frozenset({"succeeded", "failed", "canceled"})
 

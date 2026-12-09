@@ -15,6 +15,7 @@
           "lint_scripts": "#/$defs/LintScriptsCommand",
           "load_ree_bundle": "#/$defs/LoadReeBundleCommand",
           "patch_ree_definition": "#/$defs/PatchReeDefinitionCommand",
+          "remove_file": "#/$defs/RemoveFileCommand",
           "remove_source": "#/$defs/RemoveSourceCommand",
           "review_acquire_source": "#/$defs/ReviewAcquireSourceCommand",
           "review_activate_experiment_environment": "#/$defs/ReviewActivateExperimentEnvironmentCommand",
@@ -55,6 +56,9 @@
         },
         {
           "$ref": "#/$defs/WriteScriptCommand"
+        },
+        {
+          "$ref": "#/$defs/RemoveFileCommand"
         },
         {
           "$ref": "#/$defs/PatchReeDefinitionCommand"
@@ -213,6 +217,9 @@
           "$ref": "#/$defs/VersionConflictOutputs"
         }
       ]
+    },
+    "remove_file": {
+      "$ref": "#/$defs/NoOutputs"
     },
     "patch_ree_definition": {
       "anyOf": [
@@ -868,7 +875,7 @@
       "additionalProperties": false,
       "properties": {
         "activate_experiment_environment_script_path": {
-          "default": "ree-scripts/activate_experiment_environment.sh",
+          "default": ".ree/activate_experiment_environment.sh",
           "title": "Activate Experiment Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -881,7 +888,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
             ]
           }
         },
@@ -990,7 +997,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -1017,7 +1034,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -1052,6 +1069,7 @@
         "recorded_at",
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
+        "extra_files_digest",
         "launch_script_digest"
       ],
       "title": "ActivateExperimentEnvironmentReceipt",
@@ -1380,7 +1398,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/build_experiment_environment.sh"
+              "overlay/.ree/build_experiment_environment.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -1422,7 +1450,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -1458,6 +1486,7 @@
         "snapshot_digest",
         "build_experiment_environment_script_path",
         "build_experiment_environment_script_digest",
+        "extra_files_digest",
         "artifact_path",
         "produced_artifact_digest",
         "launch_script_digest"
@@ -1915,7 +1944,7 @@
       "additionalProperties": false,
       "properties": {
         "check_working_environment_script_path": {
-          "default": "ree-scripts/check_working_environment.sh",
+          "default": ".ree/check_working_environment.sh",
           "title": "Check Working Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -1928,7 +1957,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/check_working_environment.sh"
+              "overlay/.ree/check_working_environment.sh"
             ]
           }
         },
@@ -1990,7 +2019,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/check_working_environment.sh"
+              "overlay/.ree/check_working_environment.sh"
             ]
           }
         },
@@ -2009,7 +2038,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -3094,6 +3123,19 @@
           ],
           "title": "Part",
           "type": "string"
+        },
+        "refused": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the next command cannot record the change; none when it records it.",
+          "title": "Refused"
         }
       },
       "required": [
@@ -3940,7 +3982,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+              "overlay/.ree/experiments/{experiment_slug}.sh"
             ]
           }
         },
@@ -3962,7 +4004,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              "overlay/.ree/experiments/{experiment_slug}.verify.sh"
             ]
           }
         },
@@ -4315,7 +4357,7 @@
       "additionalProperties": false,
       "properties": {
         "build_experiment_environment_script_path": {
-          "default": "ree-scripts/build_experiment_environment.sh",
+          "default": ".ree/build_experiment_environment.sh",
           "title": "Build Experiment Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -4328,7 +4370,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/build_experiment_environment.sh"
+              "overlay/.ree/build_experiment_environment.sh"
             ]
           }
         },
@@ -6060,7 +6102,7 @@
       "additionalProperties": false,
       "properties": {
         "launch_script_path": {
-          "default": "ree-scripts/launch.sh",
+          "default": ".ree/launch.sh",
           "title": "Launch Script Path",
           "type": "string",
           "x-relative-to": [
@@ -6073,7 +6115,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -6269,7 +6311,8 @@
       "additionalProperties": false,
       "properties": {
         "targets": {
-          "description": "The scripts to check, each KIND[:EXPERIMENT].",
+          "default": [],
+          "description": "The scripts to check, each KIND[:EXPERIMENT], KIND one of build_experiment_environment, activate_experiment_environment, experiment_run, experiment_verify, launch, check_working_environment, EXPERIMENT for experiment_run and experiment_verify; by default every script the REE holds.",
           "items": {
             "$ref": "#/$defs/ScriptTargetSelectorArg"
           },
@@ -6277,9 +6320,6 @@
           "type": "array"
         }
       },
-      "required": [
-        "targets"
-      ],
       "title": "LintScriptsArgs",
       "type": "object"
     },
@@ -8593,6 +8633,16 @@
           "title": "Experiments",
           "type": "array"
         },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
         "recorded_variables": {
           "anyOf": [
             {
@@ -8653,7 +8703,8 @@
         "experiment_environment",
         "activate_experiment_environment",
         "check_working_environment",
-        "launch"
+        "launch",
+        "extra_files_digest"
       ],
       "title": "ReeDefinition",
       "type": "object"
@@ -8872,6 +8923,12 @@
           "title": "Commands",
           "type": "array"
         },
+        "optional": {
+          "default": false,
+          "description": "Whether an REE can be complete without this step.",
+          "title": "Optional",
+          "type": "boolean"
+        },
         "status": {
           "enum": [
             "complete",
@@ -8955,6 +9012,40 @@
         "definition"
       ],
       "title": "ReeSubject",
+      "type": "object"
+    },
+    "RemoveFileArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "The file under .ree/, as its path in the REE; a required script is never removed.",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "RemoveFileArgs",
+      "type": "object"
+    },
+    "RemoveFileCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "remove_file",
+          "default": "remove_file",
+          "title": "Operation",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/RemoveFileArgs"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "RemoveFileCommand",
       "type": "object"
     },
     "RemoveSourceArgs": {
@@ -10804,7 +10895,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
             ]
           }
         },
@@ -10814,9 +10905,31 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+              "overlay/.ree/experiments/{experiment_slug}.sh"
             ]
           }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
+        "output_paths": {
+          "default": [],
+          "description": "The outputs the experiment declared when it ran.",
+          "items": {
+            "type": "string",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "title": "Output Paths",
+          "type": "array"
         },
         "run_exit_code": {
           "const": 0,
@@ -10841,7 +10954,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -10897,6 +11010,7 @@
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
         "run_script_digest",
+        "extra_files_digest",
         "launch_script_digest"
       ],
       "title": "RunExperimentReceipt",
@@ -12195,7 +12309,7 @@
       "additionalProperties": false,
       "properties": {
         "targets": {
-          "description": "The scripts to propose, each KIND[:EXPERIMENT].",
+          "description": "The scripts to propose, each KIND[:EXPERIMENT], KIND one of build_experiment_environment, activate_experiment_environment, experiment_run, experiment_verify, launch, check_working_environment, EXPERIMENT for experiment_run and experiment_verify; by default every script the REE holds.",
           "items": {
             "$ref": "#/$defs/ScriptTargetSelectorArg"
           },
@@ -12288,6 +12402,19 @@
           "default": "templates",
           "title": "Query",
           "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A KIND: list its templates; a template, KIND:KEY or a KEY one kind has: print its body.",
+          "title": "Key"
         }
       },
       "title": "TemplatesQuery",
@@ -12699,7 +12826,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              "overlay/.ree/experiments/{experiment_slug}.verify.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -12741,7 +12878,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -12777,6 +12914,7 @@
         "experiment_name",
         "snapshot_digest",
         "verify_script_digest",
+        "extra_files_digest",
         "verified_run_id",
         "verified_output_digest",
         "launch_script_digest"
@@ -13260,12 +13398,12 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "description": "The script, as its KIND[:EXPERIMENT] or its path in the REE.",
+          "description": "The file: a script as its KIND[:EXPERIMENT], or any file by its path under .ree/.",
           "title": "Path",
           "type": "string"
         },
         "content": {
-          "description": "The script.",
+          "description": "The file's content.",
           "title": "Content",
           "type": "string"
         },

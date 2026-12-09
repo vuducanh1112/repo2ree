@@ -5,7 +5,7 @@ import json
 import shutil
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import cache
 from pathlib import Path
 from typing import Any, Final, Literal
@@ -16,15 +16,17 @@ from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict
 
 from repo2ree_testbed.artifacts import ROOT
-from repo2ree_testbed.exercise import Exercise
+from repo2ree_testbed.exercise import Exercise, Label
 from repo2ree_testbed.exercise_behaviours import Behaviour, from_report, ordered, outcomes
 from repo2ree_testbed.exercise_cli import (
     LOCAL_HOST,
     CliReplay,
+    EditByHand,
     Measuring,
     Ran,
     Replayed,
     RunRee,
+    asks_help,
     covered_ree,
     local_ree,
 )
@@ -135,6 +137,8 @@ def _validator(reference: dict[str, Any]) -> Draft202012Validator:
 
 
 def _answer_problems(step: int, ran: Ran) -> list[Problem]:
+    if asks_help(ran.words):
+        return []
     command = schema_command(ran.words)
     subject = "ree " + " ".join(command["words"])
 
@@ -247,9 +251,11 @@ def judge(
     run: RunRee = local_ree,
     measuring: Measuring = covered_ree,
     origin_host: str = LOCAL_HOST,
+    places: Mapping[Label, Path] | None = None,
+    by_hand: EditByHand | None = None,
 ) -> Trace:
     data = workdir / "coverage"
-    replay = CliReplay(measuring(data) if measured else run, workdir, origin_host)
+    replay = CliReplay(measuring(data) if measured else run, workdir, origin_host, places=places or {}, by_hand=by_hand)
     replayed = replay.replay(exercise)
     checked = behaviour(replay.histories(exercise), workdir / "check", replay.journals)
     problems = (*answer_problems(replayed), *checked.problems)

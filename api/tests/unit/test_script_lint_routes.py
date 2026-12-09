@@ -24,7 +24,7 @@ def sent(online_ree: ReeRoute, monkeypatch: pytest.MonkeyPatch) -> list[tuple[An
 
     def lint_draft(handle: ReeRoute, query: LintDraftQuery) -> LintReport:
         calls.append((handle, query))
-        return LintReport(engine_version="1", target=ScriptTarget(kind=query.kind, path="ree-scripts/x.sh"))
+        return LintReport(engine_version="1", target=ScriptTarget(kind=query.kind, path=".ree/x.sh"))
 
     monkeypatch.setattr(command_dispatcher, "lint_draft", lint_draft)
     return calls

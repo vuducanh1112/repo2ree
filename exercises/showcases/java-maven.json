@@ -1,0 +1,165 @@
+{
+  "summary": "A Maven project built in Docker is run, sealed and published, and a reviewer reproduces it on the JVM.",
+  "showcase": "java_maven",
+  "machine": "docker",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "java-maven"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "java_maven"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime.tar"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "java-hello",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/java-hello.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "java_maven",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/java-hello.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "java_maven",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "java_maven",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "build_experiment_environment"
+          }
+        ],
+        "write": "single-project-root-dockerfile-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "docker-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "description": "repo2ree's java_maven showcase: java-hello",
+        "license": "CC-BY-4.0",
+        "contributors": [
+          "repo2ree testbed"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "reserve_doi",
+        "archive": "dataverse"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "deposit",
+        "archive": "dataverse",
+        "publish": true
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "java-maven-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author",
+        "via": "dataverse"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "java-hello": "identical"
+      }
+    }
+  ]
+}

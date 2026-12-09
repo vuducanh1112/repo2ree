@@ -81,6 +81,16 @@ def test_each_command_answers_with_its_status_and_failure_category_or_no_result(
     }
 
 
+def test_asking_for_help_answers_with_no_outcome_of_a_command() -> None:
+    replayed = (
+        Replayed(step=0, ree="author", operation="help", ran=Ran(words=("--help",), exit=0)),
+        Replayed(step=1, ree="author", operation="help", ran=Ran(words=("review", "--help"), exit=0)),
+        Replayed(step=2, ree="author", operation="initialize_ree", ran=Ran(words=("initialize-ree",), exit=0)),
+    )
+
+    assert set(outcomes(replayed, schema_command)) == {Outcome(command="initialize-ree", status=None, category=None)}
+
+
 def test_a_case_is_read_back_with_every_behaviour_it_was_written_with(tmp_path: Path) -> None:
     behaviours = (
         Outcome(command="initialize-ree"),

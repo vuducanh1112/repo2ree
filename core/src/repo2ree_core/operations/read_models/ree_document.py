@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from repo2ree_authoring.targets import resolve_target
+from repo2ree_core.author_recipes.inference.repository_facts import resolve_logical_root
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.steps import ree_steps
 from repo2ree_core.domain.ree.transitions import revision_of
@@ -41,6 +42,12 @@ def get_ree_steps(layout: ReeLayout) -> ReeSteps:
     return ree_steps(ree, audit(ree))
 
 
+def project_root(layout: ReeLayout) -> str | None:
+    if not layout.upstream.is_dir() or not any(layout.upstream.iterdir()):
+        return None
+    return resolve_logical_root(layout.upstream)
+
+
 def get_ree_status(layout: ReeLayout) -> ReeStatusReport:
     directory = ReeDirectory(layout)
     if not directory.manifest_exists():
@@ -54,6 +61,7 @@ def get_ree_status(layout: ReeLayout) -> ReeStatusReport:
         revision=str(revision_of(ree)),
         running=running,
         drift=None if running else find_drift(layout),
+        project_root=project_root(layout),
         steps=ree_steps(ree, ree_audit),
         audit=ree_audit,
         scripts=[

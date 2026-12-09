@@ -34,7 +34,6 @@ from repo2ree_testbed.api_models import (
     RunStatus,
     ScriptKind,
 )
-from repo2ree_testbed.cli_cast import append_command, cast_file
 from repo2ree_testbed.cli_machine import Done, Machine, keep_histories
 from repo2ree_testbed.cli_session import LOG_LINES, CliCommand, append, kept_result, kept_stdin, session_file
 from repo2ree_testbed.run_watch import INSTANT_RUN, RunWatch
@@ -49,8 +48,8 @@ from repo2ree_testbed.stack.sigstore import local_sigstore
 LICENSE = "CC-BY-4.0"
 CONTRIBUTOR = "repo2ree testbed"
 
-BUILD_SCRIPT = "ree-scripts/build_experiment_environment.sh"
-LAUNCH_SCRIPT = "ree-scripts/launch.sh"
+BUILD_SCRIPT = ".ree/build_experiment_environment.sh"
+LAUNCH_SCRIPT = ".ree/launch.sh"
 
 
 class CliError(AssertionError):
@@ -70,7 +69,6 @@ class CliClient:
     archive_dir: Path
     kept_dir: Path
     session: Path | None = None
-    cast: Path | None = None
     _logs: dict[str, str] = field(default_factory=dict)
 
     def root(self, ree_id: str) -> Path:
@@ -140,16 +138,6 @@ class CliClient:
                 finished=time.time(),
             )
             append(self.session, command)
-        if self.cast is not None:
-            append_command(
-                self.cast,
-                ("ree", *words),
-                where=ree_id,
-                stdin_bytes=len(stdin or b""),
-                started=started,
-                finished=time.time(),
-                printed=done.printed,
-            )
         return done
 
     def _bytes(self, ree_id: str, *words: str) -> bytes:
@@ -478,7 +466,7 @@ def client() -> Client:
     machine = Machine.of_this_test()
     if machine is None:
         raise RuntimeError("the CLI showcases run ree on a machine the stack starts for each test")
-    return CliClient(machine, ARCHIVE_DIR, KEPT_REE_DIR, session_file(), cast_file())
+    return CliClient(machine, ARCHIVE_DIR, KEPT_REE_DIR, session_file())
 
 
 @pytest.fixture(scope="session")
@@ -486,7 +474,7 @@ def reviewer() -> CliClient:
     machines = Machine.all_of_this_test()
     if len(machines) < 2:
         raise RuntimeError("a review on a machine of its own needs a second machine: run the tier with --machines 2")
-    return CliClient(machines[1], ARCHIVE_DIR, KEPT_REE_DIR, session_file(), cast_file())
+    return CliClient(machines[1], ARCHIVE_DIR, KEPT_REE_DIR, session_file())
 
 
 @pytest.fixture

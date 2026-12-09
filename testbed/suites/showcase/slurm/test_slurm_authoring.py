@@ -27,4 +27,4 @@ def test_an_experiment_run_as_a_job_is_sealed_and_downloaded(client: Client, new
     assert client.sign(ree_id).status == "succeeded"
     entries = zipfile.ZipFile(client.archive(ree_id, "sealed")).namelist()
     assert f"ree/results/{F.experiment}/{RESULT}" in entries
-    assert "ree/overlay/ree-scripts/launch.sh" in entries
+    assert "ree/overlay/.ree/launch.sh" in entries

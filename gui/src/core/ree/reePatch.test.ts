@@ -25,8 +25,8 @@ describe("toReePatchFromSlices", () => {
         {
           name: "benchmark",
           description: "Measure throughput",
-          runScript: "ree-scripts/experiments/benchmark.sh",
-          verifyScript: "ree-scripts/experiments/benchmark.verify.sh",
+          runScript: ".ree/experiments/benchmark.sh",
+          verifyScript: ".ree/experiments/benchmark.verify.sh",
           outputPaths: ["results/benchmark.json"],
           runtimeEstimate: "15-20 min",
           resourceEstimates: {
@@ -82,7 +82,7 @@ describe("toReePatchFromSlices", () => {
       experiments: [
         {
           name: "benchmark",
-          run_script_path: "ree-scripts/experiments/benchmark.sh",
+          run_script_path: ".ree/experiments/benchmark.sh",
           output_paths: ["results/benchmark.json"],
         },
       ],

@@ -17,6 +17,8 @@ from repo2ree_ree.reserved_paths import (
     RESERVED_LAUNCH_SCRIPT,
 )
 
+DEFAULT_EXPERIMENT_ENVIRONMENT_ARTIFACT = "runtime-venv.tar.gz"
+
 
 def _template(name: str) -> str:
     return files(__package__).joinpath(name).read_text(encoding="utf-8")
@@ -115,9 +117,8 @@ def experiment_run_templates() -> tuple[ScriptTemplate, ...]:
     return (
         ScriptTemplate(
             key="command",
-            label="Command",
-            description="Run the experiment inside the activated experiment environment, "
-            "writing stdout to a workspace log the verify script can read.",
+            label="To write",
+            description="A run script to write: it fails, saying so, until it holds the experiment's command.",
             body=_template("experiment_run.sh"),
         ),
     )
@@ -127,8 +128,8 @@ def experiment_verify_templates() -> tuple[ScriptTemplate, ...]:
     return (
         ScriptTemplate(
             key="none",
-            label="No check",
-            description="Verify nothing: the experiment counts as verified whenever its run script succeeds.",
+            label="To write",
+            description="A verify script to write: it fails, saying so, until it checks the outputs.",
             body=_template("verify_none.sh"),
         ),
         ScriptTemplate(

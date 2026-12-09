@@ -64,7 +64,7 @@ def test_flat_single_dockerfile_is_complete_automatic(tmp_path: Path) -> None:
     assert len(result.candidates) == 1
     candidate = result.candidates[0]
     body = _body(result)
-    assert candidate.target.path == "ree-scripts/build_experiment_environment.sh"
+    assert candidate.target.path == ".ree/build_experiment_environment.sh"
     assert "DOCKERFILE=Dockerfile\n" in body
     assert "BUILD_CONTEXT=.\n" in body
     assert not any(w.blocking for w in result.warnings)

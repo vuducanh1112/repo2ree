@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from pydantic import JsonValue, ValidationError
+from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 
 from repo2ree_testbed.records import Record
 
@@ -17,6 +17,9 @@ LOG_LINES = 200
 
 
 class CliCommand(Record):
+    kind: Literal["command"] = "command"
+    step: int | None = None
+    aside: bool = False
     ree: str
     words: tuple[str, ...]
     run_id: str | None = None
@@ -38,6 +41,28 @@ class CliCommand(Record):
     def status(self) -> str:
         found = (self.result or {}).get("status")
         return str(found) if isinstance(found, str) else ("succeeded" if self.exit == 0 else f"exit {self.exit}")
+
+
+class FileEdited(Record):
+    kind: Literal["edit"] = "edit"
+    step: int
+    ree: str
+    path: str
+    before: str | None
+    after: str | None
+    at: float
+
+
+class UpstreamPublished(Record):
+    kind: Literal["upstream"] = "upstream"
+    step: int
+    ree: str
+    project: str
+    releases: tuple[str, ...]
+
+
+type SessionEntry = Annotated[CliCommand | FileEdited | UpstreamPublished, Field(discriminator="kind")]
+ENTRY: TypeAdapter[SessionEntry] = TypeAdapter(SessionEntry)
 
 
 def session_file() -> Path | None:
@@ -64,19 +89,19 @@ def kept_stdin(stdin: bytes | None) -> tuple[str | None, int]:
     return (text if len(text) <= STDIN_CHARACTERS else text[:STDIN_CHARACTERS] + "\n…"), len(stdin)
 
 
-def append(path: Path, command: CliCommand) -> None:
+def append(path: Path, entry: SessionEntry) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as session:
-        session.write(command.model_dump_json(exclude_none=True) + "\n")
+        session.write(entry.model_dump_json(exclude_none=True) + "\n")
 
 
-def read_session(path: Path) -> tuple[CliCommand, ...]:
+def read_session(path: Path) -> tuple[SessionEntry, ...]:
     if not path.is_file():
         return ()
-    commands = []
+    entries: list[SessionEntry] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
-            commands.append(CliCommand.model_validate_json(line))
+            entries.append(ENTRY.validate_json(line))
         except ValidationError:
             continue
-    return tuple(commands)
+    return tuple(entries)

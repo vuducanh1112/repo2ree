@@ -1,0 +1,161 @@
+{
+  "summary": "A conda environment is built, run and sealed, then published, and a reviewer rebuilds it and gets the same result.",
+  "showcase": "conda",
+  "machine": "bare",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "conda"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "conda"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-conda.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "conda-numpy",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/conda-numpy.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "conda",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/conda-numpy.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "conda",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "conda",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "conda",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/activate_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "conda",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "description": "repo2ree's conda showcase: conda-numpy",
+        "license": "CC-BY-4.0",
+        "contributors": [
+          "repo2ree testbed"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "reserve_doi",
+        "archive": "dataverse"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "deposit",
+        "archive": "dataverse",
+        "publish": true
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "conda-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author",
+        "via": "dataverse"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "conda-numpy": "identical"
+      }
+    }
+  ]
+}

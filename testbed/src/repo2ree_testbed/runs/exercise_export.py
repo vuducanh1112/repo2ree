@@ -10,8 +10,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
 from repo2ree_testbed.artifacts import ROOT, run_dir
-from repo2ree_testbed.cli_session import CliCommand
-from repo2ree_testbed.exercise import Exercise
+from repo2ree_testbed.cli_session import CliCommand, FileEdited, SessionEntry, UpstreamPublished
+from repo2ree_testbed.exercise import Exercise, PublishUpstream
 from repo2ree_testbed.exercise_behaviours import Behaviour, declared
 from repo2ree_testbed.exercise_case import (
     CASES,
@@ -23,6 +23,7 @@ from repo2ree_testbed.exercise_case import (
     campaigns,
     cases,
 )
+from repo2ree_testbed.exercise_cli import Ran, Replayed
 from repo2ree_testbed.exercise_verdict import Arcs, Problem, Trace, arcs_union, arcs_without
 from repo2ree_testbed.runs import session
 
@@ -94,28 +95,50 @@ def held_in(workdir: Path) -> Iterator[tuple[str, str, Path]]:
                 yield root.name, f"reviews/{review.name}/", review
 
 
-def commands(trace: Trace) -> tuple[CliCommand, ...]:
-    found: list[CliCommand] = []
+def _command(replayed: Replayed, ran: Ran, ree: str, *, aside: bool) -> CliCommand:
+    return CliCommand(
+        step=replayed.step,
+        aside=aside,
+        ree=ree,
+        words=ran.words,
+        exit=ran.exit,
+        result=ran.result if isinstance(ran.result, dict) else None,
+        log=ran.log,
+        started=ran.started,
+        finished=ran.finished,
+    )
+
+
+def entries(trace: Trace) -> tuple[SessionEntry, ...]:
+    found: list[SessionEntry] = []
     for replayed in trace.replayed:
         step = trace.exercise.steps[replayed.step]
-        exporter = getattr(step, "exported_by", replayed.ree)
-        found.extend(
-            CliCommand(
-                ree=exporter if ran.words[:1] == ("bundle",) else replayed.ree,
-                words=ran.words,
-                exit=ran.exit,
-                result=ran.result if isinstance(ran.result, dict) else None,
-                log=ran.log,
-                started=ran.started,
-                finished=ran.finished,
+        exporter = getattr(step, "exported_by", None) or replayed.ree
+        for ran in replayed.prepared:
+            ree = exporter if ran.words[:1] == ("bundle",) else replayed.ree
+            found.append(_command(replayed, ran, ree, aside=True))
+        if replayed.ran is not None:
+            found.append(_command(replayed, replayed.ran, replayed.ree, aside=False))
+        if (edited := replayed.edited) is not None:
+            found.append(
+                FileEdited(
+                    step=replayed.step,
+                    ree=replayed.ree,
+                    path=edited.path,
+                    before=edited.before,
+                    after=edited.after,
+                    at=edited.at,
+                )
             )
-            for ran in (*replayed.prepared, *((replayed.ran,) if replayed.ran else ()))
-        )
+        if isinstance(step, PublishUpstream):
+            found.append(
+                UpstreamPublished(step=replayed.step, ree=replayed.ree, project=step.project, releases=step.releases)
+            )
     return tuple(found)
 
 
 def session_page(workdir: Path, trace: Trace) -> Path:
-    found, unmatched = session.steps(commands(trace), held_in(workdir))
+    found, unmatched = session.steps(entries(trace), held_in(workdir))
     page = workdir / "session" / "index.html"
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(session.render(f"exercise {trace.digest}", found, unmatched), encoding="utf-8")

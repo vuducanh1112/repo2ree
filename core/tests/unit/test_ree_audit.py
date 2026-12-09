@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from ree_definitions import LAUNCH, PLACEHOLDER, ree_definition
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, PLACEHOLDER, ree_definition
 
 from repo2ree_core.domain.ree.audit import _evidence_standing, _Subject, audit
 from repo2ree_core.domain.ree.transitions import commit_receipt, replace_definition
@@ -70,6 +70,7 @@ def _source_receipt(snapshot_digest: Digest = _DIGEST) -> AcquireSourceReceipt:
 
 def _build_receipt(script_digest: Digest = _DIGEST) -> BuildExperimentEnvironmentReceipt:
     return BuildExperimentEnvironmentReceipt(
+        extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("build-1"),
         started_at=_NOW,
         finished_at=_NOW,
@@ -98,6 +99,7 @@ def _experiment(name: str = _EXPERIMENT_NAME, *, run_script_digest: Digest = _DI
 
 def _experiment_receipt(name: str = _EXPERIMENT_NAME) -> RunExperimentReceipt:
     return RunExperimentReceipt(
+        extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("experiment-1"),
         started_at=_NOW,
         finished_at=_NOW,
@@ -403,6 +405,7 @@ def _activation_receipt(
     path: ExperimentEnvironmentPath | None, digest: Digest | None
 ) -> ActivateExperimentEnvironmentReceipt:
     return ActivateExperimentEnvironmentReceipt(
+        extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("activation-1"),
         started_at=_NOW,
         finished_at=_NOW,

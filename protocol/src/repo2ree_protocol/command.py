@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
@@ -17,6 +17,7 @@ OperationName = Literal[
     "load_ree_bundle",
     "patch_ree_definition",
     "write_script",
+    "remove_file",
     "suggest_scripts",
     "lint_scripts",
     "evaluate_reproducibility",
@@ -188,9 +189,9 @@ class WriteScriptArgs(BaseModel):
     path: Annotated[
         str,
         Positional(metavar="SCRIPT"),
-        Field(description="The script, as its KIND[:EXPERIMENT] or its path in the REE."),
+        Field(description="The file: a script as its KIND[:EXPERIMENT], or any file by its path under .ree/."),
     ]
-    content: Annotated[str, STDIN, Field(description="The script.")]
+    content: Annotated[str, STDIN, Field(description="The file's content.")]
     expected_etag: str = Field(
         default="",
         description="Write only if the script is still this digest (sha256:...), as `ree --json status` reports it.",
@@ -202,6 +203,23 @@ class WriteScriptCommand(BaseModel):
 
     operation: Literal["write_script"] = "write_script"
     args: WriteScriptArgs
+
+
+class RemoveFileArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: Annotated[
+        str,
+        Positional(metavar="PATH"),
+        Field(description="The file under .ree/, as its path in the REE; a required script is never removed."),
+    ]
+
+
+class RemoveFileCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal["remove_file"] = "remove_file"
+    args: RemoveFileArgs
 
 
 class PatchReeDefinitionArgs(BaseModel):
@@ -364,6 +382,8 @@ TargetKind = Literal[
     "check_working_environment",
 ]
 
+_KINDS = f"KIND one of {', '.join(get_args(TargetKind))}, EXPERIMENT for experiment_run and experiment_verify"
+
 
 class ScriptTargetSelectorArg(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -393,7 +413,8 @@ class SuggestScriptsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     targets: list[ScriptTargetSelectorArg] = Field(
-        min_length=1, description="The scripts to propose, each KIND[:EXPERIMENT]."
+        min_length=1,
+        description=f"The scripts to propose, each KIND[:EXPERIMENT], {_KINDS}; by default every script the REE holds.",
     )
 
 
@@ -407,7 +428,10 @@ class SuggestScriptsCommand(BaseModel):
 class LintScriptsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    targets: list[ScriptTargetSelectorArg] = Field(description="The scripts to check, each KIND[:EXPERIMENT].")
+    targets: list[ScriptTargetSelectorArg] = Field(
+        default=[],
+        description=f"The scripts to check, each KIND[:EXPERIMENT], {_KINDS}; by default every script the REE holds.",
+    )
 
 
 class LintScriptsCommand(BaseModel):
@@ -471,6 +495,7 @@ Command = Annotated[
     | AcquireSourceCommand
     | LoadReeBundleCommand
     | WriteScriptCommand
+    | RemoveFileCommand
     | PatchReeDefinitionCommand
     | RemoveSourceCommand
     | BuildExperimentEnvironmentCommand

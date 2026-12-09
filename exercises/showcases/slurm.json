@@ -1,0 +1,180 @@
+{
+  "summary": "An experiment runs as a Slurm job, sealed and published; a reviewer on the cluster reproduces it as a job.",
+  "showcase": "slurm",
+  "machine": "slurm",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "slurm"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "slurm"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-venv.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "instant-slurm-hello",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/instant-slurm-hello.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "slurm",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/instant-slurm-hello.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "slurm",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "slurm",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "launch"
+          }
+        ],
+        "write": "slurm-job-step-launch"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "launch": true
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "build_experiment_environment"
+          }
+        ],
+        "write": "root-pip-requirements-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "venv-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "description": "repo2ree's slurm showcase: instant-slurm-hello",
+        "license": "CC-BY-4.0",
+        "contributors": [
+          "repo2ree testbed"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "reserve_doi",
+        "archive": "dataverse"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "deposit",
+        "archive": "dataverse",
+        "publish": true
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "slurm-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author",
+        "via": "dataverse"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "instant-slurm-hello": "identical"
+      }
+    }
+  ]
+}

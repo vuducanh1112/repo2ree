@@ -46,6 +46,11 @@ class BundleQuery(_Query):
 
 class TemplatesQuery(_Query):
     query: Annotated[Literal["templates"], VERB] = "templates"
+    key: Annotated[
+        str | None,
+        POSITIONAL,
+        Field(description="A KIND: list its templates; a template, KIND:KEY or a KEY one kind has: print its body."),
+    ] = None
 
 
 class LintDraftQuery(_Query):

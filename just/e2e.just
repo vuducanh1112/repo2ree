@@ -136,7 +136,7 @@ author-example-bundle machine="local":
     python scripts/example_bundle.py adopt
 
 [private]
-_author-example-bundle: (_tier-showcase-cli "1" "test_the_example_ree_is_sealed_without_its_experiment_environment")
+_author-example-bundle: (_tier-showcase-cli "1" "python-docker-example")
     python scripts/example_bundle.py stage
 
 # Run the real-world showcases, whole projects end to end through `ree`, each authored on the machine it names and reviewed on a second, fresh one: heavy, so on demand, not gated.

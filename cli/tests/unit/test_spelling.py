@@ -123,7 +123,11 @@ def _read(model: type[BaseModel]) -> st.SearchStrategy[BaseModel]:
     return _model(model)
 
 
-@pytest.mark.parametrize("command", command_types(), ids=lambda command: command.__name__)
+@pytest.mark.parametrize(
+    "command",
+    command_types(),
+    ids=lambda command: command.__name__,
+)
 @settings(max_examples=60, deadline=None)
 @given(data=st.data())
 def test_a_command_read_back_from_its_argv_is_the_command(command: type[BaseModel], data: st.DataObject) -> None:
@@ -160,7 +164,6 @@ def test_an_option_takes_its_value_after_an_equals_sign_too() -> None:
         (["no-such-verb"], None, "No such command"),
         (["run-experiment"], None, "experiment_name"),
         (["seal-ree", "--no-such-option"], None, "No such option"),
-        (["write-script", "--", "a.sh"], None, "read from stdin"),
         (["acquire-source", "--mode"], None, "requires an argument"),
         (["review", "acquire-source", "--basis", "nope"], None, "'nope' is not one of"),
         (["suggest-scripts", "--target", "nope"], None, "no script kind"),

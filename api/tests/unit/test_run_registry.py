@@ -176,14 +176,14 @@ def test_idempotency_key_returns_original_run_without_duplicate_work():
     first = registry.start_background(
         KNOWN_REE,
         "build_experiment_environment",
-        {"script": "ree-scripts/build_experiment_environment.sh"},
+        {"script": ".ree/build_experiment_environment.sh"},
         _runner,
         idempotency_key="request-1",
     )
     second = registry.start_background(
         KNOWN_REE,
         "build_experiment_environment",
-        {"script": "ree-scripts/build_experiment_environment.sh"},
+        {"script": ".ree/build_experiment_environment.sh"},
         _runner,
         idempotency_key="request-1",
     )
@@ -296,7 +296,7 @@ def test_structured_http_detail_survives_as_a_typed_failure():
             detail={
                 "code": "version_conflict",
                 "message": "The file changed since you read it",
-                "details": {"path": "ree-scripts/build_experiment_environment.sh", "expected_version": "etag-1"},
+                "details": {"path": ".ree/build_experiment_environment.sh", "expected_version": "etag-1"},
             },
         )
 
@@ -308,7 +308,7 @@ def test_structured_http_detail_survives_as_a_typed_failure():
     assert failure["retryable"] is False
     assert failure["message"] == "The file changed since you read it"
     assert failure["details"]["code"] == "version_conflict"
-    assert failure["details"]["details"]["path"] == "ree-scripts/build_experiment_environment.sh"
+    assert failure["details"]["details"]["path"] == ".ree/build_experiment_environment.sh"
     assert failure["details"]["http_status"] == 409
     assert final["logs"][0]["message"] == "The file changed since you read it"
 
@@ -695,7 +695,7 @@ def test_idempotent_replay_is_metered_and_the_run_counted_once(instruments: _Ins
         release.wait(timeout=5.0)
         return ActionResult(status="succeeded")
 
-    payload = {"script": "ree-scripts/build_experiment_environment.sh"}
+    payload = {"script": ".ree/build_experiment_environment.sh"}
     first = registry.start_background(
         KNOWN_REE,
         "build_experiment_environment",

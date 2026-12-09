@@ -40,6 +40,9 @@ class DriftedFile(BaseModel):
 
     path: str
     part: ReePart
+    refused: str | None = Field(
+        default=None, description="Why the next command cannot record the change; none when it records it."
+    )
 
 
 class HistoryReference(BaseModel):

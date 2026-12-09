@@ -1,0 +1,84 @@
+{
+  "summary": "A reviewer reproduces another author's example REE: its uploaded source has no origin to fetch, so the review takes the bundled one, rebuilds the environment and reruns the experiment.",
+  "showcase": "python_docker",
+  "machine": "docker",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "reviewer"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "example": "ree-hello-world"
+      },
+      {
+        "ree": "reviewer",
+        "fails": true,
+        "operation": "review_acquire_source",
+        "review": "first",
+        "basis": "independent"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_acquire_source",
+        "review": "second",
+        "basis": "bundled"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_build_experiment_environment",
+        "review": "second",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_activate_experiment_environment",
+        "review": "second"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_run_experiment",
+        "review": "second",
+        "experiment": "python-hello"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_verify_experiment",
+        "review": "second",
+        "experiment": "python-hello",
+        "outputs": "independent"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "second",
+        "signature": "keyless"
+      },
+      {
+        "ree": "reviewer",
+        "fails": true,
+        "operation": "review_run_experiment",
+        "review": "second",
+        "experiment": "python-hello"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "second",
+      "experiments": {
+        "python-hello": "identical"
+      }
+    }
+  ]
+}

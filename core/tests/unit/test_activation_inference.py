@@ -161,9 +161,9 @@ def test_missing_artifact_blocks(tmp_path: Path) -> None:
     assert {"experiment_environment_artifact_missing", "experiment_environment_not_resolved"} <= _codes(result)
 
 
-def test_experiment_environment_outside_project_root_blocks(tmp_path: Path) -> None:
+def test_experiment_environment_outside_the_workspace_blocks(tmp_path: Path) -> None:
     _tree(tmp_path, {"proj-main/Dockerfile": "FROM x\n", "proj-main/main.py": "y"})
-    result = _activation(tmp_path, experiment_environment="elsewhere/runtime.tar", files={})
+    result = _activation(tmp_path, experiment_environment="../runtime.tar", files={})
     assert result.status == "not_inferred"
     assert "experiment_environment_outside_project_root" in _codes(result)
 

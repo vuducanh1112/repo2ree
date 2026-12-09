@@ -1188,7 +1188,7 @@ export interface components {
         ActivateExperimentEnvironmentDefinition: {
             /**
              * Activate Experiment Environment Script Path
-             * @default ree-scripts/activate_experiment_environment.sh
+             * @default .ree/activate_experiment_environment.sh
              */
             activate_experiment_environment_script_path: string;
             /** Activate Experiment Environment Script Digest */
@@ -1233,6 +1233,8 @@ export interface components {
             experiment_environment_digest?: string | null;
             /** Activate Experiment Environment Script Digest */
             activate_experiment_environment_script_digest: string;
+            /** Extra Files Digest */
+            extra_files_digest: string;
             /**
              * Exit Code
              * @default 0
@@ -1484,6 +1486,8 @@ export interface components {
             build_experiment_environment_script_path: string;
             /** Build Experiment Environment Script Digest */
             build_experiment_environment_script_digest: string;
+            /** Extra Files Digest */
+            extra_files_digest: string;
             /** Artifact Path */
             artifact_path: string;
             /** Produced Artifact Digest */
@@ -1620,7 +1624,7 @@ export interface components {
         CheckWorkingEnvironmentDefinition: {
             /**
              * Check Working Environment Script Path
-             * @default ree-scripts/check_working_environment.sh
+             * @default .ree/check_working_environment.sh
              */
             check_working_environment_script_path: string;
             /** Check Working Environment Script Digest */
@@ -1995,6 +1999,11 @@ export interface components {
              * @enum {string}
              */
             part: "overlay" | "records" | "history";
+            /**
+             * Refused
+             * @description Why the next command cannot record the change; none when it records it.
+             */
+            refused?: string | null;
         };
         /** EngineObservation */
         EngineObservation: {
@@ -2394,7 +2403,7 @@ export interface components {
         ExperimentEnvironmentDefinition: {
             /**
              * Build Experiment Environment Script Path
-             * @default ree-scripts/build_experiment_environment.sh
+             * @default .ree/build_experiment_environment.sh
              */
             build_experiment_environment_script_path: string;
             /** Build Experiment Environment Script Digest */
@@ -3003,7 +3012,7 @@ export interface components {
         LaunchDefinition: {
             /**
              * Launch Script Path
-             * @default ree-scripts/launch.sh
+             * @default .ree/launch.sh
              */
             launch_script_path: string;
             /** Launch Script Digest */
@@ -3803,6 +3812,8 @@ export interface components {
              * @default []
              */
             experiments: components["schemas"]["ExperimentDefinition"][];
+            /** Extra Files Digest */
+            extra_files_digest: string;
             /** Recorded Variables */
             recorded_variables?: string[] | null;
             /** Turned Off Captures */
@@ -3833,6 +3844,8 @@ export interface components {
              * @default []
              */
             experiments: components["schemas"]["ExperimentDefinition"][];
+            /** Extra Files Digest */
+            extra_files_digest: string;
             /** Recorded Variables */
             recorded_variables?: string[] | null;
             /** Turned Off Captures */
@@ -3984,6 +3997,12 @@ export interface components {
             /** Commands */
             commands?: string[];
             /**
+             * Optional
+             * @description Whether an REE can be complete without this step.
+             * @default false
+             */
+            optional: boolean;
+            /**
              * Status
              * @enum {string}
              */
@@ -4004,6 +4023,12 @@ export interface components {
             requires?: ("acquire_source" | "metadata" | "hardware" | "check_working_environment" | "evaluate_reproducibility" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "experiments" | "seal_ree")[];
             /** Commands */
             commands?: string[];
+            /**
+             * Optional
+             * @description Whether an REE can be complete without this step.
+             * @default false
+             */
+            optional: boolean;
             /**
              * Status
              * @enum {string}
@@ -4579,6 +4604,14 @@ export interface components {
             activate_experiment_environment_script_digest: string;
             /** Run Script Digest */
             run_script_digest: string;
+            /** Extra Files Digest */
+            extra_files_digest: string;
+            /**
+             * Output Paths
+             * @description The outputs the experiment declared when it ran.
+             * @default []
+             */
+            output_paths: string[];
             /**
              * Run Exit Code
              * @default 0
@@ -4653,7 +4686,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
+            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "remove_file" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
             /**
              * Status
              * @enum {string}
@@ -5309,6 +5342,8 @@ export interface components {
             snapshot_digest: string;
             /** Verify Script Digest */
             verify_script_digest: string;
+            /** Extra Files Digest */
+            extra_files_digest: string;
             /** Verified Run Id */
             verified_run_id: string;
             /** Verified Output Digest */

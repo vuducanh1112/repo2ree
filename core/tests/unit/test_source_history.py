@@ -168,12 +168,10 @@ def test_a_workspace_gets_the_commit_and_nothing_of_the_clone(origin: Path, tmp_
     packed = pack_source_history(clone, bundle)
     workspace = tmp_path / "workspace"
     _source_of(clone, workspace)
-    (workspace / "ree-scripts").mkdir()
-    (workspace / "ree-scripts" / "run.sh").write_text("true\n")
+    (workspace / ".ree").mkdir()
+    (workspace / ".ree" / "run.sh").write_text("true\n")
 
-    lay_source_repository(
-        workspace, bundle, revision=packed.revision, history=packed.history, left_out=("/ree-scripts/",)
-    )
+    lay_source_repository(workspace, bundle, revision=packed.revision, history=packed.history, left_out=("/.ree/",))
 
     assert _git(workspace, "rev-parse", "HEAD") == packed.revision
     assert _git(workspace, "status", "--porcelain") == ""

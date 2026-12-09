@@ -41,3 +41,8 @@ class ReeStatusReport(BaseModel):
     audit: ReeAudit
     scripts: list[ScriptState] = Field(default_factory=list)
     drift: list[DriftedFile] | None = None
+    project_root: str | None = Field(
+        default=None,
+        description="Where in the workspace the project lies, its scripts running from the workspace root; none "
+        "before the source is acquired.",
+    )

@@ -1,0 +1,160 @@
+{
+  "summary": "repo2ree's own dev environment passes its commit gate, and a reviewer on a machine of their own reproduces it.",
+  "showcase": "repo2ree_dev",
+  "machine": "docker",
+  "apart": [
+    "reviewer"
+  ],
+  "terminal": false,
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "repo2ree-dev"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "cloned",
+          "project": "repo2ree_dev"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "name": "repo2ree-dev",
+        "version": "7235286f",
+        "description": "The repo2ree dev environment."
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": ".repo2ree/artifacts/dev-environment.tar"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "commit-gate",
+        "outputs": [
+          ".receipts/commit-gate.json"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/commit-gate.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "repo2ree_dev",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/commit-gate.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "repo2ree_dev",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "repo2ree_dev",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "repo2ree_dev",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/activate_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "repo2ree_dev",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "generate_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "cross_check_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": false,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "repo2ree-dev-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "independent"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "commit-gate": "reproduced"
+      },
+      "source": "identical"
+    }
+  ]
+}

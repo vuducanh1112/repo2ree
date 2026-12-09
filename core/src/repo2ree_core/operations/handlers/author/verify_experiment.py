@@ -86,6 +86,7 @@ def handle_verify_experiment(
         verified_output_digest=outputs_digest,
         working_environment=observe_working_environment(),
         launch_script_digest=ree.subject.definition.launch.launch_script_digest,
+        extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
         captured=outcome.captured,
     )

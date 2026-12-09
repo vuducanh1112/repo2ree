@@ -75,7 +75,7 @@ def capture_command(
             before = history.head_snapshot()
             if before is None:
                 raise HistoryCaptureError("the REE has no history to begin the attempt on")
-            edited = layout.overlay_file(records_edit).read_bytes() if records_edit is not None else None
+            edited = _authored_bytes(layout, records_edit)
             record.before_snapshot_id = before
             if scope == layout:
                 record.step_evidence_before = step_evidence(layout, log)
@@ -135,7 +135,8 @@ def capture_command(
                         log("system", "error", f"Cannot put the REE's files as the attempt left them: {exc}")
                 try:
                     for kept in staging.keep_workspaces(stage):
-                        log("system", "info", f"the attempt's workspace is kept at {kept} until the next step")
+                        if result.status != "succeeded":
+                            log("system", "info", f"the attempt's workspace is kept at {kept} until the next step")
                 except OSError as exc:
                     log("system", "warn", f"Cannot keep the attempt's workspace: {exc}")
                 staging.discard(stage)
@@ -177,6 +178,13 @@ def capture_command(
 _ON_THE_REE = frozenset({"load_ree_bundle"})
 
 
+def _authored_bytes(layout: ReeLayout, records_edit: str | None) -> bytes | None:
+    if records_edit is None:
+        return None
+    path = layout.overlay_file(records_edit)
+    return path.read_bytes() if path.is_file() else None
+
+
 def _drift_beside(layout: ReeLayout, recorded: str | None, edited: bytes | None, log: LogSink) -> list[DriftedFile]:
     try:
         drift = find_drift(layout)
@@ -187,11 +195,11 @@ def _drift_beside(layout: ReeLayout, recorded: str | None, edited: bytes | None,
         with suppress(OSError):
             if edited is None or (layout.root / recorded).read_bytes() == edited:
                 drift = [item for item in drift if item.path != recorded]
-    if drift:
+    if refused := [item for item in drift if item.refused is not None]:
         log(
             "system",
             "warn",
-            "changed beside this attempt while it ran, so not recorded: " + drift_refusal(layout, drift),
+            "changed beside this attempt while it ran, so not recorded: " + drift_refusal(layout, refused),
         )
     return drift
 
@@ -200,7 +208,7 @@ def _refusal(layout: ReeLayout, drift: list[DriftedFile], records_edit: str | No
     if not drift:
         return None
     edits = recordable_edits(layout, drift)
-    if records_edit is not None and records_edit in edits:
+    if records_edit is not None and records_edit in {change.path for change in edits}:
         return None
     return drift_refusal(layout, drift)
 

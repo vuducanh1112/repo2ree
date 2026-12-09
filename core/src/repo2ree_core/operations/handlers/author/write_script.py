@@ -16,7 +16,7 @@ from repo2ree_protocol.command import WriteScriptArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.paths import validate_relative_path
-from repo2ree_ree.reserved_paths import is_overlay_path
+from repo2ree_ree.reserved_paths import RESERVED_SCRIPT_DIR, is_overlay_path, is_script_slot
 
 
 def handle_write_script(
@@ -37,14 +37,15 @@ def handle_write_script(
     try:
         ree = load_ree(layout, store)
         if not is_overlay_path(args.path):
-            log("system", "error", f"not one of the REE's scripts: {args.path}")
+            log("system", "error", f"not a file the REE can hold: {args.path}")
             return ActionResult.failed(
                 "validation",
-                f"{args.path} is not one of the REE's scripts; they are {named_scripts(ree.subject.definition)}",
+                f"{args.path} is not a file the REE can hold: its files live under {RESERVED_SCRIPT_DIR}/, and its "
+                f"scripts are {named_scripts(ree.subject.definition)}",
             )
         if ree.seal is not None:
             raise ReePreconditionError("a sealed REE cannot edit authored files")
-        if not is_script_of(ree.subject.definition, args.path):
+        if is_script_slot(args.path) and not is_script_of(ree.subject.definition, args.path):
             raise ReePreconditionError(f"{args.path} is no script of this REE: declare its experiment first")
     except ReePreconditionError as exc:
         return ActionResult.failed("precondition", str(exc))
@@ -57,7 +58,6 @@ def handle_write_script(
     if is_canceled():
         return ActionResult(status="canceled")
 
-    log("system", "info", f"write_script: {args.path}")
     old_overlay = store.overlay.read_bytes(args.path) if store.overlay.is_file(args.path) else None
     before_revision = revision_of(ree)
     try:

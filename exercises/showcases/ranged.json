@@ -1,0 +1,172 @@
+{
+  "summary": "A dependency declared as a range resolves to the release published at build time; after a newer release, a rebuild resolves it, the result differs and the verification fails, while the sealed environment reproduces it identically.",
+  "showcase": "ranged",
+  "machine": "bare",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "publish_upstream",
+        "project": "ranged",
+        "releases": [
+          "1.0"
+        ],
+        "layout": "index"
+      },
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "ranged"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "ranged"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-venv.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "ranged-mean-kelvin",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/ranged-mean-kelvin.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "ranged",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/ranged-mean-kelvin.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "ranged",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "ranged",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "ranged",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "venv-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "publish_upstream",
+        "project": "ranged",
+        "releases": [
+          "1.0",
+          "2.0"
+        ],
+        "layout": "index"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "ranged-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "second",
+        "basis": "bundled"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "ranged-mean-kelvin": "different"
+      },
+      "experiment_environment": "different"
+    },
+    {
+      "ree": "reviewer",
+      "review": "second",
+      "experiments": {
+        "ranged-mean-kelvin": "identical"
+      },
+      "experiment_environment": "identical"
+    }
+  ]
+}

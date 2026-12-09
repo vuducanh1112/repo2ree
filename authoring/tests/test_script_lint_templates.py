@@ -24,7 +24,7 @@ _VENV = ScriptDeclarations(experiment_environment_path="runtime-venv.tar.gz")
 def _lint_template(name: str, kind: TargetKind) -> tuple[str, ...]:
     source = (_TEMPLATES / name).read_text()
     report = lint_script(
-        ScriptTarget(kind=kind, path=f"ree-scripts/{name}"),
+        ScriptTarget(kind=kind, path=f".ree/{name}"),
         source,
         declarations=_VENV if "venv" in name else _DOCKER,
         tiers=CONTRACT_ONLY,
@@ -91,7 +91,7 @@ def test_every_template_is_covered_by_a_case_above() -> None:
 def test_the_teed_run_script_the_tutorial_teaches_is_reported() -> None:
     source = 'docker run --rm img python main.py | tee "result.txt"\n'
     report = lint_script(
-        ScriptTarget(kind="experiment_run", path="ree-scripts/experiments/e.sh"),
+        ScriptTarget(kind="experiment_run", path=".ree/experiments/e.sh"),
         source,
         tiers=CONTRACT_ONLY,
         run=no_tools,
@@ -109,9 +109,7 @@ def test_the_teed_run_script_the_tutorial_teaches_is_reported() -> None:
     ],
 )
 def test_a_launch_that_drops_waits_for_or_closes_off_its_command_is_reported(source: str, codes: set[str]) -> None:
-    report = lint_script(
-        ScriptTarget(kind="launch", path="ree-scripts/launch.sh"), source, tiers=CONTRACT_ONLY, run=no_tools
-    )
+    report = lint_script(ScriptTarget(kind="launch", path=".ree/launch.sh"), source, tiers=CONTRACT_ONLY, run=no_tools)
     assert {finding.code for finding in report.findings} == codes
 
 

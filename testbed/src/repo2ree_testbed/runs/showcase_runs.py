@@ -1,12 +1,13 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Final, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
 from repo2ree_testbed.artifacts import ROOT, run_dir
 from repo2ree_testbed.records import RunRecord, read
+from repo2ree_testbed.showcase_cases import CASE_SUITE, CASE_TEST, ShowcaseCase, real_world_cases, showcase_cases
 from repo2ree_testbed.showcases import (
     API_TIER,
     CLI_TIER,
@@ -15,14 +16,15 @@ from repo2ree_testbed.showcases import (
     GUI_SHOWCASES,
     GUI_SUITE,
     REAL_WORLD,
+    REAL_WORLD_SUITE,
     REAL_WORLD_TIER,
     SHOWCASES,
+    ProjectName,
     ShowcaseName,
     Workflow,
     api_test,
     environments_in_use,
     gui_machines,
-    real_world_test,
 )
 from repo2ree_testbed.stack.environments import EnvironmentName
 
@@ -105,6 +107,7 @@ def browser_file(test: str) -> str:
 class _Found:
     def __init__(self, tiers: tuple[ShowcaseTier, ...], runs: Path) -> None:
         self.files: dict[tuple[str, str], tuple[str, list[str]]] = {}
+        self.each: dict[tuple[str, str], str] = {}
         for tier in tiers:
             read_from = runs_of(tier.tier, runs, whole=False) if tier.selection == "each_test" else []
             for run in [ROOT / tier.run] if tier.run else read_from:
@@ -113,6 +116,7 @@ class _Found:
                 for test in record.tests if record else ():
                     file = browser_file(test.name) if tier.surface == "browser" else api_file(test.name)
                     ran.setdefault(file, []).append(test.name)
+                    self.each[(tier.tier, test.name)] = relative(run)
                 for file, names in ran.items():
                     self.files[(tier.tier, file)] = (relative(run), names)
 
@@ -123,6 +127,23 @@ class _Found:
             ShowcaseTest(surface=surface, workflow=workflow, file=file, tier=tier, run=run if test else None, test=test)
             for test in found or [None]
         ]
+
+    def case(self, tier: str, file: str, test: str) -> ShowcaseTest:
+        run = self.each.get((tier, test))
+        return ShowcaseTest(surface="cli", workflow=None, file=file, tier=tier, run=run, test=test)
+
+
+CASE_TESTS: Final = CASE_SUITE / "test_showcase_cases.py"
+REAL_WORLD_TESTS: Final = REAL_WORLD_SUITE / "test_real_world.py"
+
+
+def case_tests(
+    found: _Found, tier: str, tests: Path, cases: dict[str, ShowcaseCase], name: ShowcaseName | ProjectName
+) -> list[ShowcaseTest]:
+    file = from_root(tests)
+    return [
+        found.case(tier, file, f"{file}::{CASE_TEST}[{case}]") for case, made in cases.items() if made.showcase == name
+    ]
 
 
 def from_root(path: Path) -> str:
@@ -136,9 +157,9 @@ def showcases(found: _Found) -> tuple[Showcase, ...]:
         tests: list[ShowcaseTest] = []
         for workflow in get_args(Workflow):
             tests += found.tests("api", workflow, API_TIER, from_root(api_test(name, workflow)))
-            tests += found.tests("cli", workflow, CLI_TIER, from_root(api_test(name, workflow)))
             if spec := GUI_SHOWCASES.get(name, {}).get(workflow):
                 tests += found.tests("browser", workflow, BROWSER_TIER, from_root(GUI_SUITE / spec))
+        tests += case_tests(found, CLI_TIER, CASE_TESTS, showcase_cases(), name)
         listed.append(Showcase(name=name, kind="showcase", environment=environment, tests=tuple(tests)))
     for feature, files in FEATURES.items():
         tests = []
@@ -150,7 +171,7 @@ def showcases(found: _Found) -> tuple[Showcase, ...]:
         machine = FEATURES_ENVIRONMENT if files.api else None
         listed.append(Showcase(name=feature, kind="feature", environment=machine, tests=tuple(tests)))
     for project, environment in REAL_WORLD.items():
-        tests = found.tests("cli", None, REAL_WORLD_TIER, from_root(real_world_test(project)))
+        tests = case_tests(found, REAL_WORLD_TIER, REAL_WORLD_TESTS, real_world_cases(), project)
         listed.append(Showcase(name=project, kind="real_world", environment=environment, tests=tuple(tests)))
     return tuple(listed)
 

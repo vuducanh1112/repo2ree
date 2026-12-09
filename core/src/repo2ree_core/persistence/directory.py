@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import shutil
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
@@ -12,6 +13,7 @@ from repo2ree_authoring.templates import reserved_script_template
 from repo2ree_core.persistence.files import write_atomic, write_json_atomic
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.ree_manifest import parse_ree_manifest, ree_manifest_bytes
+from repo2ree_protocol.inference import DEFAULT_VENV_RESTORE_DIR
 from repo2ree_ree.model import Ree
 from repo2ree_ree.paths import validate_relative_path
 from repo2ree_ree.reserved_paths import RESERVED_OVERLAY_SCRIPTS
@@ -131,9 +133,11 @@ class ReeDirectory:
         return (artifact,) if artifact is not None else ()
 
     def ensure_reserved_overlay_scripts(self) -> None:
+        own_venv = f'VENV_DIR="{DEFAULT_VENV_RESTORE_DIR}-{secrets.token_hex(4)}"'
         for path in RESERVED_OVERLAY_SCRIPTS:
             if not self.overlay.exists(path):
-                self.overlay.write_text(path, reserved_script_template(path))
+                template = reserved_script_template(path)
+                self.overlay.write_text(path, template.replace(f'VENV_DIR="{DEFAULT_VENV_RESTORE_DIR}"', own_venv))
 
     def remove(self) -> None:
         if self.layout.root.exists():

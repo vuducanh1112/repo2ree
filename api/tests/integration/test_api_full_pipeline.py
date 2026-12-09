@@ -12,10 +12,10 @@ from httpx import Client as TestClient
 
 from repo2ree_testbed.run_watch import NETWORK_RUN, client_getter, settle_run
 
-BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT = "ree-scripts/build_experiment_environment.sh"
-ACTIVATE_SCRIPT = "ree-scripts/activate_experiment_environment.sh"
+BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT = ".ree/build_experiment_environment.sh"
+ACTIVATE_SCRIPT = ".ree/activate_experiment_environment.sh"
 EXPERIMENT_NAME = "demo"
-EXPERIMENT_SCRIPT = f"ree-scripts/experiments/{EXPERIMENT_NAME}.sh"
+EXPERIMENT_SCRIPT = f".ree/experiments/{EXPERIMENT_NAME}.sh"
 EXPERIMENT_ENVIRONMENT_ARTIFACT = "runtime.tar"
 EXPERIMENT_OUTPUT = "results/demo.txt"
 

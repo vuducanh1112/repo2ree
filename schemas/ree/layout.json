@@ -78,11 +78,11 @@
         "description": "The author's files, laid over upstream/ in the workspace.",
         "children": [
           {
-            "name": "ree-scripts",
+            "name": ".ree",
             "kind": "directory",
             "origin": "authored",
             "capture": "git",
-            "description": "The REE's scripts; the overlay holds these and nothing else.",
+            "description": "The REE's own files: its scripts, and any other file the author keeps beside them; the overlay holds these and nothing else.",
             "children": [
               {
                 "name": "build_experiment_environment.sh",

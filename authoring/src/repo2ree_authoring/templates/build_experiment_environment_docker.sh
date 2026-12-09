@@ -2,7 +2,8 @@
 set -eu
 
 # Docker build: build the project's image and save it as the runtime artifact.
-# Runs from the workspace root, where the project source lives.
+# Runs from the workspace root: the source as acquired, beside .ree/. A project that came in an archive's
+# top-level folder is in that folder; `ree status` and acquire-source say where.
 
 # If the Dockerfile is not at the workspace root, point DOCKERFILE at it — the
 # dependency analysis step lists every detected Dockerfile with its path.

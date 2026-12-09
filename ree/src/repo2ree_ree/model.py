@@ -32,6 +32,7 @@ from repo2ree_ree.receipt import (
     CheckWorkingEnvironmentReceipt,
     CrossCheckSbomReceipt,
     EvaluateReproducibilityReceipt,
+    ExtraFilesDigest,
     GenerateSbomReceipt,
     LaunchScriptDigest,
     RunExperimentReceipt,
@@ -184,6 +185,7 @@ class ReeDefinition(_DomainModel):
     hbom: HardwareDefinition | None = None
     hardware_requirements: HardwareRequirements | None = None
     experiments: tuple[ExperimentDefinition, ...] = ()
+    extra_files_digest: ExtraFilesDigest
     recorded_variables: tuple[VariableName, ...] | None = None
     turned_off_captures: tuple[Capture, ...] | None = None
     turned_on_captures: tuple[OptInCapture, ...] | None = Field(
@@ -269,7 +271,7 @@ class BundleContents(_DomainModel):
         if strays := [
             path for path in paths if path.startswith(OVERLAY_ENTRY) and not is_overlay_path(path[len(OVERLAY_ENTRY) :])
         ]:
-            raise ValueError(f"an REE's overlay holds only its scripts, not {strays[0]}")
+            raise ValueError(f"an REE's overlay holds only files under .ree/, not {strays[0]}")
         return self
 
 

@@ -7,8 +7,10 @@ import pytest
 
 from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.cli_machine import Machine
+from repo2ree_testbed.exercise import EditFile
 from repo2ree_testbed.runs.api_showcase import RUNNERS, e2e_arguments
 from repo2ree_testbed.runs.e2e import parse
+from repo2ree_testbed.showcase_cases import real_world_cases, real_world_machine_of
 from repo2ree_testbed.showcases import (
     ALL_PROJECTS,
     API_FEATURES,
@@ -22,7 +24,6 @@ from repo2ree_testbed.showcases import (
     GUI_SUITE,
     PROJECTS,
     REAL_WORLD,
-    REAL_WORLD_SUITE,
     REQUIRED_SCRIPTS,
     SHOWCASES,
     SOURCE,
@@ -36,9 +37,6 @@ from repo2ree_testbed.showcases import (
     environments_in_use,
     gui_machines,
     machine_of,
-    real_world_machine_of,
-    real_world_suite,
-    real_world_test,
 )
 from repo2ree_testbed.stack.environments import (
     ENVIRONMENTS,
@@ -189,22 +187,25 @@ def test_a_test_reads_its_machines_in_the_order_the_stack_started_them(monkeypat
     assert Machine.of_this_test() is None
 
 
-def test_every_real_world_suite_directory_is_a_real_world_showcase() -> None:
-    ignored = {"__pycache__"}
-    assert {path.name for path in REAL_WORLD_SUITE.iterdir() if path.is_dir() and path.name not in ignored} == set(
-        REAL_WORLD
-    )
+def test_every_real_world_showcase_is_a_case_on_its_machine_reviewed_on_a_second() -> None:
+    cases = real_world_cases()
+    assert {case.showcase for case in cases.values()} == set(REAL_WORLD)
     assert not set(REAL_WORLD) & {ProjectName(name) for name in ShowcaseName}, "a real-world showcase runs on demand"
+    for name, case in cases.items():
+        assert case.machine == REAL_WORLD[ProjectName(case.showcase)]
+        assert case.apart == ("reviewer",)
+        assert (
+            real_world_machine_of(f"testbed/suites/real_world/test_real_world.py::test_showcase[{name}]")
+            == case.machine
+        )
 
 
-def test_a_real_world_showcase_runs_on_the_machine_it_names() -> None:
-    for name, environment in REAL_WORLD.items():
-        [test] = real_world_suite(name).glob("test_*.py")
-        assert test == real_world_test(name)
-        node = f"{test.relative_to(ROOT)}::test"
-        assert real_world_machine_of(node) == environment
-    with pytest.raises(ValueError, match="no test of a real-world showcase"):
-        real_world_machine_of("testbed/suites/showcase/conda/test_conda_authoring.py::test")
+def test_a_real_world_case_writes_every_file_its_recipe_keeps_beside_its_scripts() -> None:
+    for case in real_world_cases().values():
+        project = next(project for project in ALL_PROJECTS if project.name == case.showcase)
+        kept = project.directory / "recipe" / "files"
+        written = {step.path for step in case.exercise.steps if isinstance(step, EditFile)}
+        assert {f".ree/{path.name}" for path in kept.glob("*")} <= written, project.name
 
 
 def test_every_project_checks_what_its_scripts_need() -> None:

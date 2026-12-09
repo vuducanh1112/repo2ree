@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from repo2ree_core.digests import digest_file
 from repo2ree_core.domain.ree.audit import audit
@@ -40,6 +41,7 @@ from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import Ree, SourceDefinition
 from repo2ree_ree.primitives import GitRevision, SourceHistory, Swhid
 from repo2ree_ree.receipt import AcquireSourceReceipt, LfsFile
+from repo2ree_ree.reserved_paths import RESERVED_SCRIPT_DIR
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,13 @@ def handle_acquire_source(
     except LfsPayloadError as exc:
         log("system", "error", f"the source's Git LFS files did not arrive whole: {exc}")
         return ActionResult.failed("validation", f"the source's Git LFS files did not arrive whole: {exc}")
+    if (layout.upstream / RESERVED_SCRIPT_DIR).exists():
+        message = (
+            f"the source holds {RESERVED_SCRIPT_DIR}/ at its root, where the REE keeps its own files, so an REE "
+            "cannot be made of it without hiding part of it"
+        )
+        log("system", "error", message)
+        return ActionResult.failed("validation", message)
     try:
         _validate_observation(acquisition.definition, observed, log=log)
     except ValueError as exc:
@@ -147,30 +156,54 @@ def _acquisition_from(args: AcquireSourceArgs) -> _Acquisition:
     if args.mode == "download":
         if not args.origin_url.strip():
             raise ValueError("a download acquisition needs an origin URL")
-        if args.source_type is None:
-            raise ValueError("a download acquisition needs a source type")
-        if args.source_type != "git" and args.history is not None:
+        source_type = args.source_type or _source_type_of(args.origin_url.strip())
+        if source_type is None:
+            raise ValueError("the URL does not show what the origin serves: name its source type, git, tarball or zip")
+        if source_type != "git" and args.history is not None:
             raise ValueError("only a git source has a history to carry")
         return _Acquisition(
             mode="download",
             definition=SourceDefinition(
                 origin_url=args.origin_url.strip(),
-                source_type=args.source_type,
+                source_type=source_type,
                 requested_ref=requested_ref,
-                history=(args.history or "full") if args.source_type == "git" else None,
+                history=(args.history or "full") if source_type == "git" else None,
             ),
         )
     if args.history is not None:
         raise ValueError("an uploaded archive has no history to carry")
     if not args.upload_token or not args.archive_name:
         raise ValueError("an upload acquisition needs an upload token and archive name")
-    source_type: Literal["zip", "tarball"] = "zip" if args.archive_name.lower().endswith(".zip") else "tarball"
+    archived: Literal["zip", "tarball"] = "zip" if args.archive_name.lower().endswith(".zip") else "tarball"
     return _Acquisition(
         mode="upload",
-        definition=SourceDefinition(source_type=source_type),
+        definition=SourceDefinition(source_type=archived),
         upload_token=args.upload_token,
         archive_name=args.archive_name,
     )
+
+
+_GIT_HOSTS = frozenset({"github.com", "gitlab.com", "codeberg.org", "bitbucket.org"})
+_SUFFIXES: tuple[tuple[str, Literal["git", "tarball", "zip"]], ...] = (
+    (".git", "git"),
+    (".zip", "zip"),
+    (".tar", "tarball"),
+    (".tar.gz", "tarball"),
+    (".tgz", "tarball"),
+    (".tar.bz2", "tarball"),
+    (".tar.xz", "tarball"),
+    (".tar.zst", "tarball"),
+)
+
+
+def _source_type_of(url: str) -> Literal["git", "tarball", "zip"] | None:
+    parts = urlsplit(url)
+    path = parts.path.rstrip("/").lower()
+    if url.startswith(("git@", "ssh://", "git://")):
+        return "git"
+    if parts.hostname in _GIT_HOSTS and path.count("/") == 2:
+        return "git"
+    return next((kind for suffix, kind in _SUFFIXES if path.endswith(suffix)), None)
 
 
 def _current_receipt(layout: ReeLayout, ree: Ree, acquisition: _Acquisition) -> AcquireSourceReceipt | None:

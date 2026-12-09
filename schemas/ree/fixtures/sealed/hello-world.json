@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:243788743bf4d12ed6758eb7aed0e3bc1fff60693d421787e9d048210623d397",
+    "ree_digest": "sha256:6b117ced5b5e08fd3cdbcac943f96fc3857520461497e8cd3847398419b6061a",
     "sealed_at": "2026-11-18T12:13:29.017411Z"
   },
   "subject": {
@@ -55,32 +55,32 @@
         },
         {
           "digest": "sha256:fdfbd3d23ff84b07fa2efd4021747201bc4f577023fcbb79f7f858ff955d962a",
-          "path": "overlay/ree-scripts/activate_experiment_environment.sh",
+          "path": "overlay/.ree/activate_experiment_environment.sh",
           "size": 393
         },
         {
           "digest": "sha256:c232b057c40dfdf6c5606386de071ac7833810f75fb106dfd53ba5ac8f2f93a8",
-          "path": "overlay/ree-scripts/build_experiment_environment.sh",
+          "path": "overlay/.ree/build_experiment_environment.sh",
           "size": 786
         },
         {
           "digest": "sha256:3ef559361d83a2c525505a87edfa69ec1909334ae3d381b085755d373fc8c3fb",
-          "path": "overlay/ree-scripts/check_working_environment.sh",
+          "path": "overlay/.ree/check_working_environment.sh",
           "size": 202
         },
         {
           "digest": "sha256:fdf3dc4a13f4d5ad6ce47890ffbefbca330f806bbf5724aabf4169ef2e291c6f",
-          "path": "overlay/ree-scripts/experiments/python-hello.sh",
+          "path": "overlay/.ree/experiments/python-hello.sh",
           "size": 77
         },
         {
           "digest": "sha256:fe95e38cfebb82d420df440287581b32959c5168b4191e298cfabf99da98efbe",
-          "path": "overlay/ree-scripts/experiments/python-hello.verify.sh",
+          "path": "overlay/.ree/experiments/python-hello.verify.sh",
           "size": 68
         },
         {
           "digest": "sha256:075a3ccf75277e5270a9e861fcab80cadf911e02f07b872268b2a51fd6d047fa",
-          "path": "overlay/ree-scripts/launch.sh",
+          "path": "overlay/.ree/launch.sh",
           "size": 320
         },
         {
@@ -103,7 +103,7 @@
     "definition": {
       "activate_experiment_environment": {
         "activate_experiment_environment_script_digest": "sha256:fdfbd3d23ff84b07fa2efd4021747201bc4f577023fcbb79f7f858ff955d962a",
-        "activate_experiment_environment_script_path": "ree-scripts/activate_experiment_environment.sh",
+        "activate_experiment_environment_script_path": ".ree/activate_experiment_environment.sh",
         "activate_experiment_environment_script_size": 393
       },
       "catalog": {
@@ -116,13 +116,13 @@
       },
       "check_working_environment": {
         "check_working_environment_script_digest": "sha256:3ef559361d83a2c525505a87edfa69ec1909334ae3d381b085755d373fc8c3fb",
-        "check_working_environment_script_path": "ree-scripts/check_working_environment.sh",
+        "check_working_environment_script_path": ".ree/check_working_environment.sh",
         "check_working_environment_script_size": 202
       },
       "experiment_environment": {
         "artifact_path": "source/runtime.tar",
         "build_experiment_environment_script_digest": "sha256:c232b057c40dfdf6c5606386de071ac7833810f75fb106dfd53ba5ac8f2f93a8",
-        "build_experiment_environment_script_path": "ree-scripts/build_experiment_environment.sh",
+        "build_experiment_environment_script_path": ".ree/build_experiment_environment.sh",
         "build_experiment_environment_script_size": 786
       },
       "experiments": [
@@ -132,10 +132,10 @@
             "result.txt"
           ],
           "run_script_digest": "sha256:fdf3dc4a13f4d5ad6ce47890ffbefbca330f806bbf5724aabf4169ef2e291c6f",
-          "run_script_path": "ree-scripts/experiments/python-hello.sh",
+          "run_script_path": ".ree/experiments/python-hello.sh",
           "run_script_size": 77,
           "verify_script_digest": "sha256:fe95e38cfebb82d420df440287581b32959c5168b4191e298cfabf99da98efbe",
-          "verify_script_path": "ree-scripts/experiments/python-hello.verify.sh",
+          "verify_script_path": ".ree/experiments/python-hello.verify.sh",
           "verify_script_size": 68
         }
       ],
@@ -158,13 +158,14 @@
       },
       "launch": {
         "launch_script_digest": "sha256:075a3ccf75277e5270a9e861fcab80cadf911e02f07b872268b2a51fd6d047fa",
-        "launch_script_path": "ree-scripts/launch.sh",
+        "launch_script_path": ".ree/launch.sh",
         "launch_script_size": 320
       },
       "name": "ree-hello-world",
       "source": {
         "source_type": "tarball"
-      }
+      },
+      "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "receipts": {
       "acquire_source": {
@@ -204,12 +205,13 @@
             "kernel": "6.12.113+deb13-amd64",
             "os": "Debian GNU/Linux 13 (trixie)"
           }
-        }
+        },
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "build_experiment_environment": {
         "artifact_path": "source/runtime.tar",
         "build_experiment_environment_script_digest": "sha256:c232b057c40dfdf6c5606386de071ac7833810f75fb106dfd53ba5ac8f2f93a8",
-        "build_experiment_environment_script_path": "ree-scripts/build_experiment_environment.sh",
+        "build_experiment_environment_script_path": ".ree/build_experiment_environment.sh",
         "duration_ms": 22852,
         "finished_at": "2026-11-18T12:12:52.187350Z",
         "launch_script_digest": "sha256:075a3ccf75277e5270a9e861fcab80cadf911e02f07b872268b2a51fd6d047fa",
@@ -230,7 +232,8 @@
             "kernel": "6.12.113+deb13-amd64",
             "os": "Debian GNU/Linux 13 (trixie)"
           }
-        }
+        },
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "check_working_environment": {
         "check_working_environment_script_digest": "sha256:3ef559361d83a2c525505a87edfa69ec1909334ae3d381b085755d373fc8c3fb",
@@ -318,7 +321,11 @@
               "kernel": "6.12.113+deb13-amd64",
               "os": "Debian GNU/Linux 13 (trixie)"
             }
-          }
+          },
+          "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_paths": [
+            "result.txt"
+          ]
         }
       },
       "generate_sbom": {
@@ -362,7 +369,8 @@
           },
           "launched": {
             "node": "docker"
-          }
+          },
+          "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
       }
     },

@@ -38,7 +38,7 @@ def scan_manifest_files(repo_path: Path) -> DependencyInventory:
                 raise AssertionError(f"{parser.format_id}: lock rows are closure facts and must be direct=False")
         (declared if parser.side == "declared" else locked).extend(rows)
 
-    merged = merge_locked(declared, locked)
+    merged = merge_locked(locked_elsewhere(declared), locked)
     for dep in merged:
         if dep.name != normalize_package_name(dep.ecosystem, dep.name):
             raise AssertionError(f"dependency name not normalized: {dep.name!r}")
@@ -48,6 +48,26 @@ def scan_manifest_files(repo_path: Path) -> DependencyInventory:
             raise AssertionError("every dependency must cite a source file")
 
     return DependencyInventory(dependencies=merged)
+
+
+def locked_elsewhere(declared: list[Dependency]) -> list[Dependency]:
+    locks: dict[tuple[str, str], Dependency] = {}
+    for dep in declared:
+        if dep.locked_version is not None and dep.locked_hashes:
+            locks.setdefault((dep.ecosystem, dep.name), dep)
+    covered = []
+    for dep in declared:
+        lock = locks.get((dep.ecosystem, dep.name))
+        if lock is not None and dep.locked_version is None:
+            dep = dep.model_copy(
+                update={
+                    "locked_version": lock.locked_version,
+                    "locked_hashes": lock.locked_hashes,
+                    "locked_in": lock.locked_in,
+                }
+            )
+        covered.append(dep)
+    return covered
 
 
 def merge_locked(declared: list[Dependency], locked: list[Dependency]) -> list[Dependency]:

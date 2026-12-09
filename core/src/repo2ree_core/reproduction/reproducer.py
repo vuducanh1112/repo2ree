@@ -56,7 +56,7 @@ def _dispatch_arms() -> str:
 
 
 def _list_lines() -> str:
-    return "\n".join(f'  say "  {command.name:<24}{command.summary}"' for command in REPRODUCTION_COMMANDS)
+    return "\n".join(f'  say "  {command.name:<33} {command.summary}"' for command in REPRODUCTION_COMMANDS)
 
 
 def _replace_layout_tokens(text: str) -> str:
@@ -424,7 +424,7 @@ _RUN_SH_TEMPLATE = shell_text("""
 _REPRODUCING_MD = shell_text("""
     # Reproducing this REE
 
-    This is a sealed **repo2ree** Reproducible Execution Environment (REE). It is
+    This is a **repo2ree** Reproducible Execution Environment (REE). Sealed, it is
     self-contained: you can reproduce it on your own machine without installing
     repo2ree. Everything needed is in this archive.
 
@@ -432,9 +432,9 @@ _REPRODUCING_MD = shell_text("""
 
     - A POSIX shell and `tar` (present on macOS/Linux; on Windows use WSL or Git
       Bash).
-    - Whatever experiment environment the author's scripts call into — commonly **Docker**. The
-      activation test and every experiment run inside
-      `ree-scripts/activate_experiment_environment.sh` (for example its `docker run …`), so
+    - Whatever the author's scripts call into: a container engine such as Docker, a Python, or other
+      tools on the machine; the check script says which. The activation test and every experiment run inside
+      `.ree/activate_experiment_environment.sh` (for example its `docker run …`), so
       read `ree/@@OVERLAY_DIRNAME@@/` if you want to see exactly what will run.
     - Only if the source was **not** bundled: the fetch tool for its type (`git`,
       `curl`, `unzip`) and, optionally, the `swh` CLI to verify source identity

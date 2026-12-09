@@ -31,7 +31,7 @@ describe("fileType", () => {
   });
 
   it("classifies the languages the pipeline actually writes", () => {
-    expect(fileType("ree-scripts/build.sh")).toBe("shell");
+    expect(fileType(".ree/build.sh")).toBe("shell");
     expect(fileType("main.py")).toBe("python");
     expect(fileType("artifacts/sbom.json")).toBe("json");
     expect(fileType("flake.nix")).toBe("nix");

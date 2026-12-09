@@ -77,7 +77,7 @@ def test_build_success_returns_report(tmp_path: Path, monkeypatch: pytest.Monkey
     assert report["schema_version"] == 1
     (target_result,) = report["results"]
     assert target_result["status"] == "complete"
-    assert target_result["candidates"][0]["target"]["path"] == "ree-scripts/build_experiment_environment.sh"
+    assert target_result["candidates"][0]["target"]["path"] == ".ree/build_experiment_environment.sh"
 
 
 def test_inference_ignores_overlay_generated_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

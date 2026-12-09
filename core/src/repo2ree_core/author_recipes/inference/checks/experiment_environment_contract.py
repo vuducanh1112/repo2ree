@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pathlib import PurePosixPath
 from typing import ClassVar
 
 from repo2ree_core.author_recipes.inference.artifact_inspection import (
@@ -276,11 +275,5 @@ def _within_project_root(declared: str, project_root: str) -> bool:
     try:
         validate_relative_path(declared)
     except (ValueError, TypeError):
-        return False
-    if project_root == ".":
-        return True
-    try:
-        PurePosixPath(declared).relative_to(PurePosixPath(project_root))
-    except ValueError:
         return False
     return True

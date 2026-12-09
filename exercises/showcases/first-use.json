@@ -1,0 +1,264 @@
+{
+  "summary": "A first use of ree, as someone new to it finds their way: asking for help and the status between the steps, a REE for a small pandas project is authored, sealed and reviewed on the author's own machine.",
+  "showcase": "python_venv",
+  "machine": "bare",
+  "apart": [],
+  "terminal": true,
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "help"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "initialize-ree"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "pandas-hello"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "acquire-source"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "python_venv"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "patch-ree-definition"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "name": "pandas-hello",
+        "version": "1.0.0",
+        "description": "Prints a small pandas table."
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "machine"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "suggest-scripts"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": []
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-venv.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "build_experiment_environment"
+          }
+        ],
+        "write": "root-pip-requirements-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "build-experiment-environment"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "venv-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "python-pip-hello",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "templates"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "templates",
+        "template": "experiment_verify:stdout-contains"
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/python-pip-hello.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "python_venv",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/python-pip-hello.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "python_venv",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "python_venv",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "update"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "log"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "show"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "seal-ree"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "review"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "help",
+        "command": [
+          "review",
+          "all"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "author",
+      "review": "first",
+      "experiments": {
+        "python-pip-hello": "identical"
+      }
+    }
+  ]
+}

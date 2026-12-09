@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from repo2ree_testbed.exercise_cli import Ran, Replayed
+from repo2ree_testbed.exercise_cli import Ran, Replayed, asks_help
 
 type BehaviourKind = Literal["verdict", "claim", "outcome"]
 type ActionStatus = Literal["succeeded", "failed", "canceled"]
@@ -98,4 +98,5 @@ def outcomes(
         _outcome(ran, command_of(ran.words)["words"])
         for step in replayed
         for ran in (*step.prepared, *((step.ran,) if step.ran else ()))
+        if not asks_help(ran.words)
     )

@@ -8,7 +8,7 @@ from repo2ree_ree.dependency import Dependency
 from ._common import dependency_from_pep508, load_toml, make_dependency, make_locked_dependency
 from .base import SourceParser
 
-_REQUIREMENTS_RE = re.compile(r"^requirements([-_].+)?\.txt$")
+_REQUIREMENTS_RE = re.compile(r"^requirements([-_.][^/]+)?\.(txt|lock)$")
 
 _HASH_OPTION_RE = re.compile(r"--hash[= ](\S+)")
 

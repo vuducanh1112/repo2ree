@@ -33,18 +33,18 @@ def test_a_probe_reports_what_it_printed_and_none_when_it_ran_out_of_time(tmp_pa
 
 
 def test_the_launch_wraps_the_script_and_the_recorder_runs_first(tmp_path: Path) -> None:
-    (tmp_path / "ree-scripts").mkdir()
+    (tmp_path / ".ree").mkdir()
     (tmp_path / RESERVED_LAUNCH_SCRIPT).write_text('printf "%s\\n" "$@" > launched.txt\n')
-    (tmp_path / "ree-scripts" / "step.sh").write_text("true\n")
+    (tmp_path / ".ree" / "step.sh").write_text("true\n")
     run_script(
         ScriptRun(
             tmp_path,
             "working",
-            script="ree-scripts/step.sh",
+            script=".ree/step.sh",
             launch=Launch(script=RESERVED_LAUNCH_SCRIPT),
         ),
         log=lambda *_: None,
     )
     launched = (tmp_path / "launched.txt").read_text().splitlines()
     assert launched[:2] == ["sh", "-c"]
-    assert launched[-2:] == ["sh", "ree-scripts/step.sh"]
+    assert launched[-2:] == ["sh", ".ree/step.sh"]

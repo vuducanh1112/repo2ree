@@ -56,7 +56,7 @@ def test_the_steps_follow_their_requirements_in_order() -> None:
 
 
 def test_every_command_a_step_names_is_a_ree_command() -> None:
-    commands = {" ".join(words) for words in VERBS.values()}
+    commands = {" ".join(words) for words in VERBS.values()} | {"update"}
     for step in REE_STEPS:
         assert step.commands, f"{step.key} names no command"
         assert set(step.commands) <= commands

@@ -21,7 +21,7 @@ from repo2ree_ree.tracing import (
     ProgramsDifference,
 )
 
-STEP = "ree-scripts/step.sh"
+STEP = ".ree/step.sh"
 FILES = CapturePolicy(turned_on=frozenset({"file_access"}))
 CONNECT = (
     f'{sys.executable} -c "import socket; s = socket.socket(); s.settimeout(0.2); '
@@ -30,7 +30,7 @@ CONNECT = (
 
 
 def _workspace(root: Path, script: str, activation: str = 'exec "$@"\n') -> Path:
-    (root / "ree-scripts").mkdir(parents=True)
+    (root / ".ree").mkdir(parents=True)
     (root / STEP).write_text(script)
     (root / RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT).write_text(activation)
     return root

@@ -1,0 +1,206 @@
+{
+  "summary": "A figure and its table are drawn and checked by a script of the REE's own; the author tightens the check, ree update brings the REE up to date again, and a reviewer redraws them identically after it is published.",
+  "showcase": "plotting",
+  "machine": "bare",
+  "apart": [],
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "plotting"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "plotting"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-venv.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "plotting-linear-fit",
+        "outputs": [
+          "result.txt",
+          "fit.csv",
+          "figure.png"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/plotting-linear-fit.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "plotting",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/plotting-linear-fit.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "plotting",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_figure.py",
+        "content": {
+          "kind": "recipe",
+          "project": "plotting",
+          "file": "files/check_figure.py"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "plotting",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "build_experiment_environment"
+          }
+        ],
+        "write": "root-pip-requirements-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "venv-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_figure.py",
+        "content": {
+          "kind": "text",
+          "text": "import struct\n\nwith open(\"figure.png\", \"rb\") as figure:\n    head = figure.read(25)\nassert head[:8] == b\"\\x89PNG\\r\\n\\x1a\\n\", \"figure.png is not a PNG\"\nsize = struct.unpack(\">II\", head[16:24])\nassert size == (800, 600), f\"figure.png is {size[0]}x{size[1]}, not 800x600\"\nassert head[24] == 8, f\"figure.png has {head[24]}-bit samples, not 8\"\n"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "look",
+        "command": "status"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "description": "repo2ree's plotting showcase: plotting-linear-fit",
+        "license": "CC-BY-4.0",
+        "contributors": [
+          "repo2ree testbed"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "reserve_doi",
+        "archive": "zenodo"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "deposit",
+        "archive": "zenodo",
+        "publish": true
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "plotting-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author",
+        "via": "zenodo"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "plotting-linear-fit": "identical"
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from repo2ree_core.persistence.history import HISTORY_REF, GitHistory, HistoryCaptureError
@@ -7,7 +8,7 @@ from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.result import DriftedFile, ReePart
 from repo2ree_protocol.tools import find_tool
 from repo2ree_ree.layout import OVERLAY
-from repo2ree_ree.reserved_paths import is_overlay_path
+from repo2ree_ree.reserved_paths import RESERVED_OVERLAY_SCRIPTS, RESERVED_SCRIPT_DIR, is_overlay_path, is_script_slot
 
 HISTORY = ".git"
 
@@ -61,7 +62,7 @@ def find_drift(layout: ReeLayout) -> list[DriftedFile]:
     drifted = _drift_in(layout, layout.root)
     for review in reviews_of(layout):
         drifted += _drift_in(review, layout.root)
-    return drifted
+    return [item.model_copy(update={"refused": _unrecordable(layout, item)}) for item in drifted]
 
 
 def _left(scope: ReeLayout) -> str | None:
@@ -90,29 +91,48 @@ def history_hints(layout: ReeLayout, drift: list[DriftedFile]) -> list[str]:
     return hints
 
 
+@dataclass(frozen=True)
+class AuthoredChange:
+    path: str
+    removed: bool
+
+
+def _unrecordable(layout: ReeLayout, item: DriftedFile) -> str | None:
+    relative = PurePosixPath(item.path)
+    if item.part != "overlay" or relative.parts[0] != OVERLAY:
+        return "ree records it"
+    inner = PurePosixPath(*relative.parts[1:]).as_posix()
+    if not is_overlay_path(inner):
+        return f"the REE keeps its files under {OVERLAY}/{RESERVED_SCRIPT_DIR}/"
+    if (layout.root / relative).is_file():
+        return None
+    if (layout.root / relative).exists():
+        return "it is not a file"
+    if inner in RESERVED_OVERLAY_SCRIPTS:
+        return "every REE has this script: `git restore` it"
+    if is_script_slot(inner):
+        return "its experiment needs it: `git restore` it, or remove the experiment with `--remove-experiment`"
+    return None
+
+
 def drift_refusal(layout: ReeLayout, drift: list[DriftedFile]) -> str:
-    named = ", ".join(item.path for item in drift[:10]) + (f" and {len(drift) - 10} more" if len(drift) > 10 else "")
+    reasons = [(item.path, _unrecordable(layout, item)) for item in drift]
+    refused = [f"{path} ({reason})" for path, reason in reasons if reason is not None]
+    named = ", ".join(refused[:10]) + (f" and {len(refused) - 10} more" if len(refused) > 10 else "")
     ways = [
-        "write a script with `ree write-script`, or edit it in overlay/ alone so the next command records it",
-        "`git restore <file>` puts a record back, and the ree command that changes it makes the change",
+        f"changes to files under {OVERLAY}/{RESERVED_SCRIPT_DIR}/ are recorded by the next command",
+        "`git restore <file>` puts anything else back",
         *(f"`{hint}` puts the history back where ree left it" for hint in history_hints(layout, drift)),
     ]
-    return f"the REE changed outside ree: {named}. " + "; ".join(ways)
+    return f"the REE changed outside ree, and not in a way ree can record: {named}. " + "; ".join(ways)
 
 
-def recordable_edits(layout: ReeLayout, drift: list[DriftedFile]) -> list[str]:
-    history = _history(layout)
-    edits = []
+def recordable_edits(layout: ReeLayout, drift: list[DriftedFile]) -> list[AuthoredChange]:
+    if any(_unrecordable(layout, item) is not None for item in drift):
+        return []
+    changes = []
     for item in drift:
         relative = PurePosixPath(item.path)
-        script = PurePosixPath(*relative.parts[1:]).as_posix()
-        recordable = (
-            item.part == "overlay"
-            and is_overlay_path(script)
-            and (layout.root / relative).is_file()
-            and history.holds(item.path)
-        )
-        if not recordable:
-            return []
-        edits.append(script)
-    return edits
+        inner = PurePosixPath(*relative.parts[1:]).as_posix()
+        changes.append(AuthoredChange(path=inner, removed=not (layout.root / relative).is_file()))
+    return changes

@@ -101,9 +101,11 @@ def machine_exec(
     command_on_machine: Sequence[str],
     variables: Mapping[str, str] | None = None,
     workdir: Path | None = None,
+    *,
+    terminal: bool = False,
 ) -> list[str]:
     uid, gid = os.getuid(), os.getgid()
-    command = ["docker", "exec", "--interactive", "--user", f"{uid}:{gid}"]
+    command = ["docker", "exec", "--interactive", *(("--tty",) if terminal else ()), "--user", f"{uid}:{gid}"]
     if environment.privileged:
         command += ["--env", "HOME=/home/researcher", "--env", f"XDG_RUNTIME_DIR=/run/user/{uid}"]
     for name, value in (variables or {}).items():

@@ -40,10 +40,11 @@ def _run(layout: ReeLayout, args: LintScriptsArgs) -> ActionResult:
     return handler.handle_lint_scripts(args, log=_silent_log, is_canceled=_never_canceled, layout=layout)
 
 
-def test_no_targets_is_a_validation_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_targets_lints_every_script_the_ree_holds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _store_at(tmp_path, monkeypatch)
     result = _run(ReeLayout(root=tmp_path), LintScriptsArgs(targets=[]))
-    assert result.status == "failed"
+    assert result.status == "succeeded"
+    assert result.outputs["missing_scripts"] == []
 
 
 def test_a_written_script_is_read_from_the_overlay_and_reported_on(

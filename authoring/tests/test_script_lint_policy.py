@@ -22,7 +22,7 @@ def test_an_uncatalogued_code_cannot_be_emitted() -> None:
 def test_a_report_full_of_advice_is_still_ok() -> None:
     source = 'set --\ndocker run img main.py | tee "out"\n'
     report = lint_script(
-        ScriptTarget(kind="experiment_run", path="ree-scripts/experiments/e.sh"),
+        ScriptTarget(kind="experiment_run", path=".ree/experiments/e.sh"),
         source,
         tiers=CONTRACT_ONLY,
         run=no_tools,

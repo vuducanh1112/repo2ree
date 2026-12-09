@@ -34,6 +34,7 @@ export const REE_RUN_OPERATIONS = [
   "load_ree_bundle",
   "patch_ree_definition",
   "write_script",
+  "remove_file",
   "suggest_scripts",
   "lint_scripts",
   "evaluate_reproducibility",

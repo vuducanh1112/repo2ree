@@ -235,6 +235,7 @@ OUTPUTS: dict[str, Any] = {
     "acquire_source": AcquireSourceOutputs,
     "load_ree_bundle": LoadReeBundleOutputs,
     "write_script": NoOutputs | VersionConflictOutputs,
+    "remove_file": NoOutputs,
     "patch_ree_definition": PatchReeDefinitionOutputs | VersionConflictOutputs,
     "remove_source": NoOutputs,
     "build_experiment_environment": BuildExperimentEnvironmentOutputs | BuildExperimentEnvironmentFailureOutputs,

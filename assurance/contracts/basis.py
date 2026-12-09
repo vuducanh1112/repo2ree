@@ -9,6 +9,7 @@ from repo2ree_ree.receipt import (
     BuildExperimentEnvironmentReceipt,
     CheckWorkingEnvironmentReceipt,
     CrossCheckSbomReceipt,
+    ExtraFilesDigest,
     EvaluateReproducibilityReceipt,
     GenerateSbomReceipt,
     RunExperimentReceipt,
@@ -35,6 +36,7 @@ class BuildBasis(_Basis):
     script: Digest
     artifact_path: ExperimentEnvironmentPath
     launch: Digest
+    extra_files: ExtraFilesDigest
 
 
 class EnvironmentBasis(_Basis):
@@ -56,6 +58,7 @@ class ActivationBasis(_Basis):
     script: Digest
     launch: Digest
     environment: EnvironmentBasis
+    extra_files: ExtraFilesDigest
 
 
 class RunBasis(_Basis):
@@ -64,6 +67,7 @@ class RunBasis(_Basis):
     activation_script: Digest
     environment: Digest | None
     launch: Digest
+    extra_files: ExtraFilesDigest
 
 
 class VerificationBasis(_Basis):
@@ -71,6 +75,7 @@ class VerificationBasis(_Basis):
     verify_script: Digest
     outputs: Digest | None
     launch: Digest
+    extra_files: ExtraFilesDigest
 
 
 def acquired(ree: Ree) -> Digest | None:
@@ -126,6 +131,7 @@ def build_basis_now(ree: Ree) -> BuildBasis | None:
         script=environment.build_experiment_environment_script_digest,
         artifact_path=environment.artifact_path,
         launch=declared.launch.launch_script_digest,
+        extra_files=declared.extra_files_digest,
     )
 
 
@@ -136,6 +142,7 @@ def build_basis_of(receipt: BuildExperimentEnvironmentReceipt) -> BuildBasis:
         script=receipt.build_experiment_environment_script_digest,
         artifact_path=receipt.artifact_path,
         launch=receipt.launch_script_digest,
+        extra_files=receipt.extra_files_digest,
     )
 
 
@@ -175,6 +182,7 @@ def activation_basis_now(ree: Ree) -> ActivationBasis | None:
         script=declared.activate_experiment_environment.activate_experiment_environment_script_digest,
         launch=declared.launch.launch_script_digest,
         environment=environment_now(ree),
+        extra_files=declared.extra_files_digest,
     )
 
 
@@ -186,6 +194,7 @@ def activation_basis_of(receipt: ActivateExperimentEnvironmentReceipt) -> Activa
         environment=EnvironmentBasis(
             path=receipt.experiment_environment_path, digest=receipt.experiment_environment_digest
         ),
+        extra_files=receipt.extra_files_digest,
     )
 
 
@@ -206,6 +215,7 @@ def run_basis_now(ree: Ree, name: str) -> RunBasis | None:
         activation_script=now.script,
         environment=now.environment.digest,
         launch=now.launch,
+        extra_files=now.extra_files,
     )
 
 
@@ -216,6 +226,7 @@ def run_basis_of(receipt: RunExperimentReceipt) -> RunBasis:
         activation_script=receipt.activate_experiment_environment_script_digest,
         environment=receipt.experiment_environment_digest,
         launch=receipt.launch_script_digest,
+        extra_files=receipt.extra_files_digest,
     )
 
 
@@ -228,6 +239,7 @@ def verification_basis_now(ree: Ree, name: str) -> VerificationBasis | None:
         verify_script=experiment.verify_script_digest,
         outputs=run.produced_output_digest,
         launch=ree.subject.definition.launch.launch_script_digest,
+        extra_files=ree.subject.definition.extra_files_digest,
     )
 
 
@@ -237,4 +249,5 @@ def verification_basis_of(receipt: VerifyExperimentReceipt) -> VerificationBasis
         verify_script=receipt.verify_script_digest,
         outputs=receipt.verified_output_digest,
         launch=receipt.launch_script_digest,
+        extra_files=receipt.extra_files_digest,
     )

@@ -26,6 +26,8 @@ class ReeCommand(click.Command):
         stdout: Stdout = "result",
         **kwargs: Any,
     ) -> None:
+        if kwargs.get("short_help") is None and (described := kwargs.get("help")):
+            kwargs["short_help"] = described.split("\n\n")[0].split(". ")[0].split(": ")[0].rstrip(".")
         super().__init__(*args, **kwargs)
         self.words = tuple(words)
         self.outputs = outputs

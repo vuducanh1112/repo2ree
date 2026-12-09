@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import html
 import json
 import os
@@ -12,7 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from repo2ree_testbed.cli_session import SESSION, CliCommand, read_session
+from repo2ree_testbed.cli_session import SESSION, CliCommand, FileEdited, SessionEntry, UpstreamPublished, read_session
 
 DOCUMENTS = ("ree.json", "review.json")
 HISTORY = "refs/heads/ree-history"
@@ -53,8 +54,12 @@ class Change:
 
 @dataclass
 class Step:
-    command: CliCommand
+    entry: SessionEntry
     changes: list[Change] = field(default_factory=list)
+
+    @property
+    def command(self) -> CliCommand | None:
+        return self.entry if isinstance(self.entry, CliCommand) else None
 
 
 def _git(repository: Path, *args: str) -> str:
@@ -192,10 +197,13 @@ def _commit_of(command: CliCommand) -> str | None:
     return commit if isinstance(commit, str) else None
 
 
-def steps(session: tuple[CliCommand, ...], held_in: Iterable[tuple[str, str, Path]]) -> tuple[list[Step], list[Change]]:
-    found = [Step(command) for command in session]
-    by_run = {step.command.run_id: step for step in found if step.command.run_id}
-    by_commit = {commit: step for step in found if (commit := _commit_of(step.command))}
+def steps(
+    session: tuple[SessionEntry, ...], held_in: Iterable[tuple[str, str, Path]]
+) -> tuple[list[Step], list[Change]]:
+    found = [Step(entry) for entry in session]
+    ran = [(step, command) for step in found if (command := step.command) is not None]
+    by_run = {command.run_id: step for step, command in ran if command.run_id}
+    by_commit = {commit: step for step, command in ran if (commit := _commit_of(command))}
     unmatched: list[Change] = []
     for ree, scope, repository in held_in:
         held = changes(commits(ree, scope, repository))
@@ -206,7 +214,7 @@ def steps(session: tuple[CliCommand, ...], held_in: Iterable[tuple[str, str, Pat
             step = step or by_commit.get(change.commit.commit)
             if step is None and change.commit.operation == "initialize_ree":
                 step = next(
-                    (s for s in found if s.command.ree == ree and s.command.words[:1] == ("initialize-ree",)), None
+                    (s for s, command in ran if command.ree == ree and command.words[:1] == ("initialize-ree",)), None
                 )
             if step is None:
                 pending.append(change)
@@ -240,6 +248,8 @@ td{border-top:1px solid #e2e8f0;padding:2px 8px;vertical-align:top}
 td.path{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
 .add{color:#166534}.del{color:#991b1b}.mod{color:#92400e}
 .attempt{border-left:3px solid #94a3b8;padding-left:10px;margin:8px 0}
+.aside{color:#64748b;font-size:12px;margin:8px 0 -4px 0}
+.edit{border-left:3px solid #6366f1}
 """
 
 
@@ -304,8 +314,60 @@ def _took(command: CliCommand, before: str = "") -> str:
     return "" if command.duration is None else f"{before}{command.duration:.1f} s"
 
 
-def _step(number: int, step: Step) -> str:
-    command = step.command
+def _diff(edited: FileEdited) -> str:
+    before = (edited.before or "").splitlines(keepends=True)
+    after = (edited.after or "").splitlines(keepends=True)
+    shown = difflib.unified_diff(before, after, f"a/{edited.path}", f"b/{edited.path}")
+    lines = []
+    for line in shown:
+        tone = "add" if line.startswith("+") else "del" if line.startswith("-") else ""
+        lines.append(
+            f'<span class="{tone}">{_esc(line.rstrip(chr(10)))}</span>' if tone else _esc(line.rstrip(chr(10)))
+        )
+    return "\n".join(lines)
+
+
+def _edited(number: int, edited: FileEdited) -> str:
+    did = "wrote" if edited.before is None else "deleted" if edited.after is None else "changed"
+    return (
+        f'<div class="step edit"><div><span class="muted">{number}</span> <span class="ree">{_esc(edited.ree)}</span> '
+        f"{did} <code>{_esc(edited.path)}</code> by hand, outside <code>ree</code></div>"
+        f"<details><summary>the change</summary><pre>{_diff(edited)}</pre></details></div>"
+    )
+
+
+def _published(number: int, published: UpstreamPublished) -> str:
+    releases = ", ".join(published.releases)
+    return (
+        f'<div class="step read"><span class="muted">{number}</span> upstream of {_esc(published.project)} '
+        f"now publishes {_esc(releases)}, outside the REE</div>"
+    )
+
+
+def _aside(command: CliCommand) -> str:
+    return (
+        f'<div class="aside">for the step, the replay also ran <span class="cmd">ree {_esc(" ".join(command.words))}'
+        f"</span> in {_esc(command.ree)}, exit {command.exit}</div>"
+    )
+
+
+def _entry(number: int, step: Step) -> str:
+    entry = step.entry
+    if isinstance(entry, FileEdited):
+        return _edited(number, entry)
+    if isinstance(entry, UpstreamPublished):
+        return _published(number, entry)
+    if entry.aside:
+        return _aside(entry) + "".join(_change(change) for change in step.changes)
+    return _step(number, step, entry)
+
+
+def _numbered(found: list[Step]) -> Iterator[tuple[int, Step]]:
+    for index, step in enumerate(found, start=1):
+        yield (step.entry.step + 1 if step.entry.step is not None else index), step
+
+
+def _step(number: int, step: Step, command: CliCommand) -> str:
     typed = "ree " + " ".join(command.words)
     status = command.status
     if not step.changes and status == "succeeded":
@@ -363,17 +425,21 @@ def render(
     video: str | None = None,
 ) -> str:
     changed = sum(1 for step in found if any(not change.unchanged for change in step.changes))
+    commands = sum(1 for step in found if step.command is not None and not step.command.aside)
+    edits = sum(1 for step in found if isinstance(step.entry, FileEdited))
+    by_hand = f" and {edits} files edited by hand" if edits else ""
     lede = (
-        f"{len(found)} <code>ree</code> commands, {changed} of which changed an REE. Each command as the test ran it, "
-        "what it read and answered, and the REE as it left it: the attempts its run recorded, the files they added "
-        "(+), removed (&minus;) and changed (~), the document's changed values, and the document and file tree "
-        "after it."
+        f"{commands} <code>ree</code> commands{by_hand}, in the order they happened; {changed} commands changed an "
+        "REE. Each command as the test ran it, what it read and answered, and the REE as it left it: the attempts its "
+        "run recorded, the files they added (+), removed (&minus;) and changed (~), the document's changed values, "
+        "and the document and file tree after it. An edit by hand shows the file's change; the next command records "
+        "it in the REE."
     )
     body = [f"<h1>CLI session</h1><p class='muted'>{_esc(name)}</p>{_about(about)}"]
     if video is not None:
         body.append(f"<video class='session' controls preload='metadata' src='{_esc(video)}'></video>")
     body.append(f"<p>{lede}</p>")
-    body += [_step(number, step) for number, step in enumerate(found, start=1)]
+    body += [_entry(number, step) for number, step in _numbered(found)]
     if unmatched:
         body.append("<h2>Commits no command of the session made</h2>")
         body += [_change(change) for change in unmatched]

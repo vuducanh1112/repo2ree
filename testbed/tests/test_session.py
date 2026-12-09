@@ -52,12 +52,13 @@ def test_each_command_is_shown_with_the_commits_its_run_made(test_dir: Path) -> 
         read_session(test_dir / "artifacts" / SESSION), session.histories(test_dir / "dossier")
     )
 
-    assert [step.command.words[0] for step in found] == [
+    assert [step.command.words[0] for step in found if step.command is not None] == [
         "initialize-ree",
         "write-script",
         "patch-ree-definition",
         "status",
     ]
+    assert all(step.command is not None for step in found)
     assert [[change.commit.operation for change in step.changes] for step in found] == [
         ["initialize_ree"],
         ["write_script"],
@@ -72,7 +73,7 @@ def test_a_change_names_the_files_and_the_document_values_it_changed(test_dir: P
     [written] = found[1].changes
     [defined] = found[2].changes
 
-    assert "overlay/ree-scripts/build_experiment_environment.sh" in written.changed
+    assert "overlay/.ree/build_experiment_environment.sh" in written.changed
     assert any(path == "subject.definition.catalog.version" for path, _, _ in defined.fields)
     assert ("subject.definition.catalog.version", '""', '"1.0"') in defined.fields
     assert defined.commit.document_path == "ree.json"

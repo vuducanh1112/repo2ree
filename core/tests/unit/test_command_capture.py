@@ -379,7 +379,7 @@ def test_declaring_writing_and_removing_capture_scripts_and_command_bytes(ree):
         WriteScriptCommand,
     )
 
-    script = "ree-scripts/experiments/demo.verify.sh"
+    script = ".ree/experiments/demo.verify.sh"
     content = "#!/bin/sh\ntest -s result.txt\n"
     declared = dispatch.run_command(
         PatchReeDefinitionCommand(args=PatchReeDefinitionArgs(patch={"experiments": [{"name": "demo"}]})),
@@ -402,8 +402,10 @@ def test_declaring_writing_and_removing_capture_scripts_and_command_bytes(ree):
     assert script not in git(ree, "ls-tree", "-r", "--name-only", "HEAD")
 
 
-@pytest.mark.parametrize("path", ["data.tmp", "project/requirements-extra.txt", "ree-scripts/helper.sh"])
-def test_the_overlay_takes_only_the_rees_scripts(ree, path):
+@pytest.mark.parametrize(
+    "path", ["data.tmp", "project/requirements-extra.txt", ".ree/experiments/undeclared.sh", ".ree/../escape.sh"]
+)
+def test_the_overlay_takes_only_files_under_ree_and_scripts_of_declared_experiments(ree, path):
     from repo2ree_protocol.command import WriteScriptArgs, WriteScriptCommand
 
     result = dispatch.run_command(
@@ -413,8 +415,39 @@ def test_the_overlay_takes_only_the_rees_scripts(ree, path):
     )
     assert result.status == "failed"
     assert result.failure is not None
-    assert result.failure.category == "validation"
+    assert result.failure.category in ("validation", "precondition")
     assert path not in git(ree, "ls-tree", "-r", "--name-only", "HEAD")
+
+
+def test_a_file_of_the_rees_own_is_written_declared_by_digest_and_removed(ree):
+    from repo2ree_protocol.command import RemoveFileArgs, RemoveFileCommand, WriteScriptArgs, WriteScriptCommand
+
+    before = ReeDirectory(ree).read_ree().subject.definition.extra_files_digest
+    written = dispatch.run_command(
+        WriteScriptCommand(args=WriteScriptArgs(path=".ree/Dockerfile", content="FROM scratch\n")),
+        log=lambda *args: None,
+        layout=ree,
+    )
+    assert written.status == "succeeded"
+    assert "overlay/.ree/Dockerfile" in git(ree, "ls-tree", "-r", "--name-only", "HEAD")
+    assert ReeDirectory(ree).read_ree().subject.definition.extra_files_digest != before
+
+    removed = dispatch.run_command(
+        RemoveFileCommand(args=RemoveFileArgs(path=".ree/Dockerfile")), log=lambda *args: None, layout=ree
+    )
+    assert removed.status == "succeeded"
+    assert "overlay/.ree/Dockerfile" not in git(ree, "ls-tree", "-r", "--name-only", "HEAD")
+    assert ReeDirectory(ree).read_ree().subject.definition.extra_files_digest == before
+
+
+@pytest.mark.parametrize("path", [".ree/build_experiment_environment.sh", ".ree/launch.sh", "data.tmp"])
+def test_no_script_every_ree_has_and_nothing_outside_ree_is_removed(ree, path):
+    from repo2ree_protocol.command import RemoveFileArgs, RemoveFileCommand
+
+    before = git(ree, "ls-tree", "-r", "--name-only", "HEAD")
+    result = dispatch.run_command(RemoveFileCommand(args=RemoveFileArgs(path=path)), log=lambda *args: None, layout=ree)
+    assert result.status == "failed"
+    assert git(ree, "ls-tree", "-r", "--name-only", "HEAD") == before
 
 
 def test_process_death_leaves_pending_attempt(ree, monkeypatch):

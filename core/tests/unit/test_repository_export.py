@@ -246,7 +246,9 @@ def test_a_record_kept_beside_the_history_travels_as_the_exporting_ree_s(tmp_pat
     assert refused.history.capture_status == "failed"
     with open_history(author) as history:
         history.git("update-ref", "refs/heads/ree-history", left)
-    sealed = run_command(SealReeCommand(args=SealReeArgs()), log=lambda *args: None, layout=author)
+    sealed = run_command(
+        SealReeCommand(args=SealReeArgs(experiment_environment_included=False)), log=lambda *args: None, layout=author
+    )
     assert sealed.status == "succeeded", sealed
     with materialized_ree_download(author) as archive:
         data = archive.read_bytes()

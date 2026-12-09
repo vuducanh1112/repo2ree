@@ -104,11 +104,11 @@ class Experiment:
 
     @property
     def run_script(self) -> str:
-        return f"ree-scripts/experiments/{self.name}.sh"
+        return f".ree/experiments/{self.name}.sh"
 
     @property
     def verify_script(self) -> str:
-        return f"ree-scripts/experiments/{self.name}.verify.sh"
+        return f".ree/experiments/{self.name}.verify.sh"
 
 
 @dataclass(frozen=True)
@@ -157,17 +157,17 @@ class Project:
 
     @property
     def check_script(self) -> str:
-        return f"ree-scripts/{CHECK}"
+        return f".ree/{CHECK}"
 
     @property
     def experiment_script(self) -> str:
-        return f"ree-scripts/experiments/{self.experiment}.sh"
+        return f".ree/experiments/{self.experiment}.sh"
 
     @property
     def experiment_verify(self) -> str:
-        return f"ree-scripts/experiments/{self.experiment}.verify.sh"
+        return f".ree/experiments/{self.experiment}.verify.sh"
 
-    def recipe(self, script: RecipeScript) -> str:
+    def recipe(self, script: str) -> str:
         return (self.directory / "recipe" / script).read_text()
 
     def archive(self) -> bytes:
@@ -362,7 +362,7 @@ NF_CORE_DEMO = Project(
         url="https://github.com/nf-core/demo.git",
         revision="32893afef8076a03a2767a020b3f0cab2e0b40b2",
     ),
-    more_experiments=(Experiment.kept("slurm", "reproduced", ("results",)),),
+    more_experiments=(Experiment.kept("slurm", "reproduced", ("results", "slurm-trace.tsv")),),
 )
 ALL_PROJECTS: tuple[Project, ...] = (
     APPTAINER,
@@ -462,22 +462,6 @@ REAL_WORLD: dict[ProjectName, EnvironmentName] = {
     ProjectName.REPO2REE_DEV: EnvironmentName.DOCKER,
     ProjectName.TRR341_DROUGHT_CAMELINA: EnvironmentName.DOCKER,
 }
-
-
-def real_world_suite(name: ProjectName) -> Path:
-    return REAL_WORLD_SUITE / name
-
-
-def real_world_test(name: ProjectName) -> Path:
-    return real_world_suite(name) / f"test_{name}.py"
-
-
-def real_world_machine_of(node: str) -> EnvironmentName:
-    parts = Path(node.split("::", 1)[0]).parts
-    suite = REAL_WORLD_SUITE.relative_to(ROOT).parts
-    if parts[: len(suite)] != suite or len(parts) <= len(suite) + 1:
-        raise ValueError(f"{node} is no test of a real-world showcase")
-    return REAL_WORLD[ProjectName(parts[len(suite)])]
 
 
 def api_suite(name: ShowcaseName) -> Path:

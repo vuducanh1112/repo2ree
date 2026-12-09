@@ -1,0 +1,199 @@
+{
+  "summary": "Every stage of a Code Ocean capsule regenerates its results from the observed data, in an environment its own Dockerfile describes, and a reviewer on a machine of their own reproduces them.",
+  "showcase": "heat_suicide_projection",
+  "machine": "docker",
+  "apart": [
+    "reviewer"
+  ],
+  "terminal": false,
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "heat-suicide-projection"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "cloned",
+          "project": "heat_suicide_projection"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "name": "heat-suicide-projection",
+        "version": "db9ea657",
+        "description": "Code Ocean capsule of Projections of temperature-related suicide mortality under climate change: A multi-country time-series study."
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": ".repo2ree/artifacts/experiment-environment.tar"
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/Dockerfile",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "files/Dockerfile"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/compare_stages.R",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "files/compare_stages.R"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/results.sha256",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "files/results.sha256"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "pipeline",
+        "outputs": [
+          "results",
+          "data/output/1st_coef_vcov.RData",
+          "data/output/mvoverall.RData",
+          "data/output/mypred.RData",
+          "data/output/metavariable.RData",
+          "data/output/blupres.RData",
+          "data/output/New_blups.RData",
+          "data/modeled/modeled_suicide.RData",
+          "data/output/ANAF.RData",
+          "data/output/ANAF_city.RData"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/pipeline.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/pipeline.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/activate_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "heat_suicide_projection",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "generate_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "cross_check_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": false,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "heat-suicide-projection-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "independent"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "pipeline": "reproduced"
+      },
+      "source": "identical"
+    }
+  ]
+}

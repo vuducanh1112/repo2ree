@@ -62,9 +62,13 @@ def test_an_edit_beside_a_running_attempt_is_neither_seen_nor_committed_and_is_f
     assert git(ree, "show", f"{after}:overlay/written.txt") == "by the attempt"
     assert ree.overlay_file("kept.txt").read_text() == "edited beside the attempt"
     assert ree.overlay_file("written.txt").read_text() == "by the attempt"
-    assert result.history.drift_after == [DriftedFile(path="overlay/kept.txt", part="overlay")]
+    assert result.history.drift_after == [
+        DriftedFile(path="overlay/kept.txt", part="overlay", refused="the REE keeps its files under overlay/.ree/")
+    ]
     [record] = [item for item in read_operation_history(ree).operations if item.run_id == "patch-run"]
-    assert record.drift_after == [DriftedFile(path="overlay/kept.txt", part="overlay")]
+    assert record.drift_after == [
+        DriftedFile(path="overlay/kept.txt", part="overlay", refused="the REE keeps its files under overlay/.ree/")
+    ]
     assert not (ree.root / ".stage").exists()
 
     monkeypatch.undo()
@@ -84,7 +88,9 @@ def test_a_file_the_attempt_changed_and_was_edited_beside_it_keeps_the_edit(ree,
 
     assert git(ree, "show", f"{result.history.after_snapshot_id}:overlay/kept.txt") == "by the attempt"
     assert ree.overlay_file("kept.txt").read_text() == "edited beside the attempt"
-    assert result.history.drift_after == [DriftedFile(path="overlay/kept.txt", part="overlay")]
+    assert result.history.drift_after == [
+        DriftedFile(path="overlay/kept.txt", part="overlay", refused="the REE keeps its files under overlay/.ree/")
+    ]
 
 
 def test_an_edit_beside_an_attempt_whose_executor_was_lost_is_named_when_it_is_settled(ree, monkeypatch):
@@ -113,7 +119,9 @@ def test_an_edit_beside_an_attempt_whose_executor_was_lost_is_named_when_it_is_s
 
     settled = next(item for item in read_operation_history(ree).operations if item.attempt_id == lost.attempt_id)
     assert settled.operation_status == "interrupted"
-    assert settled.drift_after == [DriftedFile(path="overlay/kept.txt", part="overlay")]
+    assert settled.drift_after == [
+        DriftedFile(path="overlay/kept.txt", part="overlay", refused="the REE keeps its files under overlay/.ree/")
+    ]
 
 
 def test_an_attempt_left_clean_finds_nothing_after_it(ree):

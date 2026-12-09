@@ -22,7 +22,7 @@
         {
           "op": "replace",
           "path": "/subject/definition/experiment_environment/build_experiment_environment_script_path",
-          "value": "ree-scripts/other.sh"
+          "value": ".ree/other.sh"
         }
       ],
       "error": "build experiment environment script path must be"
@@ -37,7 +37,7 @@
         {
           "op": "replace",
           "path": "/subject/definition/launch/launch_script_path",
-          "value": "ree-scripts/other.sh"
+          "value": ".ree/other.sh"
         }
       ],
       "error": "launch script path must be"
@@ -54,10 +54,10 @@
           "path": "/subject/definition/experiments/-",
           "value": {
             "name": "train  model",
-            "run_script_path": "ree-scripts/experiments/train-model.sh",
+            "run_script_path": ".ree/experiments/train-model.sh",
             "run_script_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
             "run_script_size": 1,
-            "verify_script_path": "ree-scripts/experiments/train-model.verify.sh",
+            "verify_script_path": ".ree/experiments/train-model.verify.sh",
             "verify_script_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
             "verify_script_size": 1
           }
@@ -81,7 +81,7 @@
       "error": "bundle entries must be sorted by path"
     },
     {
-      "name": "an overlay file that is not one of the REE's scripts",
+      "name": "an overlay file outside .ree/",
       "patch": [
         {
           "op": "remove",
@@ -97,7 +97,7 @@
           }
         }
       ],
-      "error": "an REE's overlay holds only its scripts"
+      "error": "an REE's overlay holds only files under .ree/"
     },
     {
       "name": "an LFS path inside .git",

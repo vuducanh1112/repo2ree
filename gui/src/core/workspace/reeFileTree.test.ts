@@ -9,7 +9,7 @@ function reeFile(name: string, overrides: Partial<ReeFile> = {}): ReeFile {
 
 describe("isLikelyTextFile", () => {
   it("accepts the file types the pipeline authors", () => {
-    expect(isLikelyTextFile("ree-scripts/build.sh")).toBe(true);
+    expect(isLikelyTextFile(".ree/build.sh")).toBe(true);
     expect(isLikelyTextFile("main.py")).toBe(true);
     expect(isLikelyTextFile("artifacts/sbom.json")).toBe(true);
   });
@@ -71,12 +71,12 @@ describe("flattenTreeWithPaths", () => {
 describe("buildReeFileTree", () => {
   it("nests a flat list of slash-separated names into folders", () => {
     const tree = buildReeFileTree([
-      reeFile("ree-scripts/experiments/hello.sh"),
-      reeFile("ree-scripts/experiments/hello.verify.sh"),
+      reeFile(".ree/experiments/hello.sh"),
+      reeFile(".ree/experiments/hello.verify.sh"),
       reeFile("artifacts/sbom.json"),
     ]);
 
-    expect(tree.map((n) => n.name)).toEqual(["ree-scripts", "artifacts"]);
+    expect(tree.map((n) => n.name)).toEqual([".ree", "artifacts"]);
     const scripts = tree[0].children?.[0];
     expect(scripts?.name).toBe("experiments");
     expect(scripts?.children?.map((n) => n.name)).toEqual(["hello.sh", "hello.verify.sh"]);
@@ -96,8 +96,8 @@ describe("buildReeFileTree", () => {
 
   it("replaces a file of the same name instead of listing it twice", () => {
     const tree = buildReeFileTree([
-      reeFile("ree-scripts/build.sh", { content: "old" }),
-      reeFile("ree-scripts/build.sh", { content: "new" }),
+      reeFile(".ree/build.sh", { content: "old" }),
+      reeFile(".ree/build.sh", { content: "new" }),
     ]);
     expect(tree[0].children).toHaveLength(1);
     expect(tree[0].children?.[0].content).toBe("new");

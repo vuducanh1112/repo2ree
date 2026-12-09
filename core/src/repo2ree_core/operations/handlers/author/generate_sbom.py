@@ -82,6 +82,14 @@ def handle_generate_sbom(
 
     try:
         scan = scan_experiment_environment_archive(experiment_environment_abs, staged, log=log, is_canceled=is_canceled)
+    except FileNotFoundError as exc:
+        staged.unlink(missing_ok=True)
+        message = (
+            f"the SBOM scanner {exc.filename} is not on this machine: install syft "
+            "(https://github.com/anchore/syft); without an SBOM a review can't compare the experiment environments"
+        )
+        log("system", "error", message)
+        return ActionResult.failed("unavailable", message)
     except Exception as exc:
         staged.unlink(missing_ok=True)
         log("system", "error", f"SBOM scanner failed: {exc}")

@@ -22,7 +22,7 @@ def made_by(layout: ReeLayout) -> dict[str, Path]:
         "run_cancel_marker": layout.run_cancel_marker("run-1"),
         "results_dir": layout.results_dir("train"),
         "upload_staging_file": layout.upload_staging_file("token"),
-        "overlay_file": layout.overlay_file("ree-scripts/experiments/train.sh"),
+        "overlay_file": layout.overlay_file(".ree/experiments/train.sh"),
     }
     if isinstance(layout, ReviewLayout):
         paths |= {

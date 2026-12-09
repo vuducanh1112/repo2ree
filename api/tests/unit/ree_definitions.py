@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from repo2ree_ree.digest import Digest
@@ -17,7 +18,8 @@ PLACEHOLDER = Digest("sha256:" + "0" * 64)
 
 
 def ree_definition(**fields: Any) -> ReeDefinition:
-    fixed = {
+    fixed: dict[str, Any] = {
+        "extra_files_digest": Digest("sha256:" + hashlib.sha256(b"").hexdigest()),
         "experiment_environment": ExperimentEnvironmentDefinition(
             build_experiment_environment_script_digest=PLACEHOLDER, build_experiment_environment_script_size=1
         ),

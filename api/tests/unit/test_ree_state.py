@@ -24,9 +24,7 @@ def test_ree_state_omits_inline_content_and_exposes_placement(
             "status": "draft",
             "audit": audit(ree).model_dump(mode="json"),
             "steps": ree_steps(ree, audit(ree)).model_dump(mode="json"),
-            "workspace_files": [
-                {"path": "ree-scripts/build_experiment_environment.sh", "kind": "generated", "size": 12}
-            ],
+            "workspace_files": [{"path": ".ree/build_experiment_environment.sh", "kind": "generated", "size": 12}],
             "ree_files": [{"path": "artifacts/sbom.json", "tag": "Artifact", "size": 34}],
         }
     )
@@ -41,7 +39,7 @@ def test_ree_state_omits_inline_content_and_exposes_placement(
     assert "build" in state["workbench"]
     assert "executor_build" in state["workbench"]
     assert state["workspace_files"] == [
-        {"path": "ree-scripts/build_experiment_environment.sh", "kind": "generated", "size": 12, "content": None}
+        {"path": ".ree/build_experiment_environment.sh", "kind": "generated", "size": 12, "content": None}
     ]
     assert state["ree_files"] == [
         {"path": "artifacts/sbom.json", "kind": "ree", "tag": "Artifact", "size": 34, "content": None}

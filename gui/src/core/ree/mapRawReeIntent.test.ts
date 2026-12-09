@@ -9,7 +9,7 @@ describe("mapRawReeIntentToSlices", () => {
           {
             name: "benchmark",
             description: "Measure throughput",
-            run_script: "ree-scripts/experiments/benchmark.sh",
+            run_script: ".ree/experiments/benchmark.sh",
             runtime_estimate: "15-20 min",
             resource_estimates: {
               cpu: "8 vCPU",
@@ -28,7 +28,7 @@ describe("mapRawReeIntentToSlices", () => {
       {
         name: "benchmark",
         description: "Measure throughput",
-        runScript: "ree-scripts/experiments/benchmark.sh",
+        runScript: ".ree/experiments/benchmark.sh",
         verifyScript: "",
         outputPaths: [],
         runtimeEstimate: "15-20 min",
@@ -46,7 +46,7 @@ describe("mapRawReeIntentToSlices", () => {
   it("backfills missing experiment estimates with stable defaults", () => {
     const mapped = mapRawReeIntentToSlices({
       reeIntent: {
-        experiments: [{ name: "smoke", run_script: "ree-scripts/experiments/smoke.sh" }],
+        experiments: [{ name: "smoke", run_script: ".ree/experiments/smoke.sh" }],
       },
       fallbackName: "demo",
     });
@@ -55,7 +55,7 @@ describe("mapRawReeIntentToSlices", () => {
       {
         name: "smoke",
         description: "",
-        runScript: "ree-scripts/experiments/smoke.sh",
+        runScript: ".ree/experiments/smoke.sh",
         verifyScript: "",
         outputPaths: [],
         runtimeEstimate: "",

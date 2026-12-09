@@ -208,7 +208,7 @@
       "additionalProperties": false,
       "properties": {
         "activate_experiment_environment_script_path": {
-          "default": "ree-scripts/activate_experiment_environment.sh",
+          "default": ".ree/activate_experiment_environment.sh",
           "title": "Activate Experiment Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -221,7 +221,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
             ]
           }
         },
@@ -330,7 +330,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -357,7 +367,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -392,6 +402,7 @@
         "recorded_at",
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
+        "extra_files_digest",
         "launch_script_digest"
       ],
       "title": "ActivateExperimentEnvironmentReceipt",
@@ -459,7 +470,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/build_experiment_environment.sh"
+              "overlay/.ree/build_experiment_environment.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -501,7 +522,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -537,6 +558,7 @@
         "snapshot_digest",
         "build_experiment_environment_script_path",
         "build_experiment_environment_script_digest",
+        "extra_files_digest",
         "artifact_path",
         "produced_artifact_digest",
         "launch_script_digest"
@@ -683,7 +705,7 @@
       "additionalProperties": false,
       "properties": {
         "check_working_environment_script_path": {
-          "default": "ree-scripts/check_working_environment.sh",
+          "default": ".ree/check_working_environment.sh",
           "title": "Check Working Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -696,7 +718,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/check_working_environment.sh"
+              "overlay/.ree/check_working_environment.sh"
             ]
           }
         },
@@ -758,7 +780,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/check_working_environment.sh"
+              "overlay/.ree/check_working_environment.sh"
             ]
           }
         },
@@ -777,7 +799,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -1128,7 +1150,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+              "overlay/.ree/experiments/{experiment_slug}.sh"
             ]
           }
         },
@@ -1150,7 +1172,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              "overlay/.ree/experiments/{experiment_slug}.verify.sh"
             ]
           }
         },
@@ -1187,7 +1209,7 @@
       "additionalProperties": false,
       "properties": {
         "build_experiment_environment_script_path": {
-          "default": "ree-scripts/build_experiment_environment.sh",
+          "default": ".ree/build_experiment_environment.sh",
           "title": "Build Experiment Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -1200,7 +1222,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/build_experiment_environment.sh"
+              "overlay/.ree/build_experiment_environment.sh"
             ]
           }
         },
@@ -1790,7 +1812,7 @@
       "additionalProperties": false,
       "properties": {
         "launch_script_path": {
-          "default": "ree-scripts/launch.sh",
+          "default": ".ree/launch.sh",
           "title": "Launch Script Path",
           "type": "string",
           "x-relative-to": [
@@ -1803,7 +1825,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -3136,6 +3158,16 @@
           "title": "Experiments",
           "type": "array"
         },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
         "recorded_variables": {
           "anyOf": [
             {
@@ -3196,7 +3228,8 @@
         "experiment_environment",
         "activate_experiment_environment",
         "check_working_environment",
-        "launch"
+        "launch",
+        "extra_files_digest"
       ],
       "title": "ReeDefinition",
       "type": "object"
@@ -3511,7 +3544,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
             ]
           }
         },
@@ -3521,9 +3554,31 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+              "overlay/.ree/experiments/{experiment_slug}.sh"
             ]
           }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
+        "output_paths": {
+          "default": [],
+          "description": "The outputs the experiment declared when it ran.",
+          "items": {
+            "type": "string",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "title": "Output Paths",
+          "type": "array"
         },
         "run_exit_code": {
           "const": 0,
@@ -3548,7 +3603,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -3604,6 +3659,7 @@
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
         "run_script_digest",
+        "extra_files_digest",
         "launch_script_digest"
       ],
       "title": "RunExperimentReceipt",
@@ -3800,7 +3856,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              "overlay/.ree/experiments/{experiment_slug}.verify.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -3842,7 +3908,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -3878,6 +3944,7 @@
         "experiment_name",
         "snapshot_digest",
         "verify_script_digest",
+        "extra_files_digest",
         "verified_run_id",
         "verified_output_digest",
         "launch_script_digest"

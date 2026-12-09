@@ -10,6 +10,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "acquire_source",
           "default": "acquire_source",
@@ -35,6 +40,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "activate_experiment_environment",
           "default": "activate_experiment_environment",
@@ -55,6 +65,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "build_experiment_environment",
@@ -96,6 +111,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "check_working_environment",
           "default": "check_working_environment",
@@ -107,6 +127,25 @@
         "ree"
       ],
       "title": "CheckWorkingEnvironment",
+      "type": "object"
+    },
+    "Cloned": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "cloned",
+          "default": "cloned",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project": {
+          "$ref": "#/$defs/ProjectName"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "title": "Cloned",
       "type": "object"
     },
     "Cpu": {
@@ -135,6 +174,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "cross_check_sbom",
           "default": "cross_check_sbom",
@@ -146,6 +190,134 @@
         "ree"
       ],
       "title": "CrossCheckSbom",
+      "type": "object"
+    },
+    "Declare": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "declare",
+          "default": "declare",
+          "title": "Operation",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "contributors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Contributors",
+          "type": "array"
+        },
+        "artifact_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artifact Path"
+        },
+        "launch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Launch"
+        },
+        "experiment": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment"
+        },
+        "outputs": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Outputs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ree"
+      ],
+      "title": "Declare",
       "type": "object"
     },
     "DefinitionPatch": {
@@ -215,6 +387,46 @@
       "title": "DefinitionPatch",
       "type": "object"
     },
+    "Deposit": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "deposit",
+          "default": "deposit",
+          "title": "Operation",
+          "type": "string"
+        },
+        "archive": {
+          "enum": [
+            "zenodo",
+            "dataverse"
+          ],
+          "title": "Archive",
+          "type": "string"
+        },
+        "publish": {
+          "default": true,
+          "title": "Publish",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ree",
+        "archive"
+      ],
+      "title": "Deposit",
+      "type": "object"
+    },
     "Drift": {
       "discriminator": {
         "mapping": {
@@ -240,6 +452,49 @@
         }
       ]
     },
+    "EditFile": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "edit_file",
+          "default": "edit_file",
+          "title": "Operation",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^\\.ree/[^/].*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScriptContent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ree",
+        "path",
+        "content"
+      ],
+      "title": "EditFile",
+      "type": "object"
+    },
     "EvaluateReproducibility": {
       "additionalProperties": false,
       "properties": {
@@ -247,6 +502,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "evaluate_reproducibility",
@@ -469,16 +729,28 @@
           "$ref": "#/$defs/ProjectName"
         },
         "file": {
-          "enum": [
-            "check_working_environment.sh",
-            "build_experiment_environment.sh",
-            "activate_experiment_environment.sh",
-            "launch.sh",
-            "experiment.sh",
-            "experiment.verify.sh"
+          "anyOf": [
+            {
+              "enum": [
+                "check_working_environment.sh",
+                "build_experiment_environment.sh",
+                "activate_experiment_environment.sh",
+                "launch.sh",
+                "experiment.sh",
+                "experiment.verify.sh"
+              ],
+              "type": "string"
+            },
+            {
+              "pattern": "^experiments/[A-Za-z0-9_.-]+\\.(verify\\.)?sh$",
+              "type": "string"
+            },
+            {
+              "pattern": "^files/[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+              "type": "string"
+            }
           ],
-          "title": "File",
-          "type": "string"
+          "title": "File"
         }
       },
       "required": [
@@ -495,6 +767,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "generate_sbom",
@@ -524,6 +801,41 @@
         "cpus"
       ],
       "title": "HardwarePatch",
+      "type": "object"
+    },
+    "Help": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "help",
+          "default": "help",
+          "title": "Operation",
+          "type": "string"
+        },
+        "command": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z][a-z-]*$",
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ree"
+      ],
+      "title": "Help",
       "type": "object"
     },
     "HistoryDrift": {
@@ -582,6 +894,19 @@
       "title": "HistoryDrift",
       "type": "object"
     },
+    "InferenceRule": {
+      "enum": [
+        "single-project-root-dockerfile-v1",
+        "root-pip-requirements-v1",
+        "docker-activate-experiment-environment-v1",
+        "venv-activate-experiment-environment-v1",
+        "single-project-root-containerfile-podman",
+        "podman-activate-experiment-environment",
+        "slurm-job-step-launch"
+      ],
+      "title": "InferenceRule",
+      "type": "string"
+    },
     "InitializeRee": {
       "additionalProperties": false,
       "properties": {
@@ -589,6 +914,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "initialize_ree",
@@ -624,6 +954,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "lint_scripts",
           "default": "lint_scripts",
@@ -653,6 +988,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "load_ree_bundle",
           "default": "load_ree_bundle",
@@ -660,9 +1000,46 @@
           "type": "string"
         },
         "exported_by": {
-          "pattern": "^[a-z][a-z0-9-]{0,31}$",
-          "title": "Exported By",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9-]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exported By"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "enum": [
+                "zenodo",
+                "dataverse"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Via"
+        },
+        "example": {
+          "anyOf": [
+            {
+              "const": "ree-hello-world",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Example"
         },
         "corruption": {
           "default": "intact",
@@ -679,10 +1056,60 @@
         }
       },
       "required": [
-        "ree",
-        "exported_by"
+        "ree"
       ],
       "title": "LoadReeBundle",
+      "type": "object"
+    },
+    "Look": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "look",
+          "default": "look",
+          "title": "Operation",
+          "type": "string"
+        },
+        "command": {
+          "enum": [
+            "status",
+            "show",
+            "log",
+            "machine",
+            "templates"
+          ],
+          "title": "Command",
+          "type": "string"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z_]+:[a-z0-9-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Template"
+        }
+      },
+      "required": [
+        "ree",
+        "command"
+      ],
+      "title": "Look",
       "type": "object"
     },
     "PatchReeDefinition": {
@@ -692,6 +1119,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "patch_ree_definition",
@@ -740,6 +1172,58 @@
       "title": "ProjectName",
       "type": "string"
     },
+    "PublishUpstream": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "publish_upstream",
+          "default": "publish_upstream",
+          "title": "Operation",
+          "type": "string"
+        },
+        "project": {
+          "$ref": "#/$defs/ProjectName"
+        },
+        "releases": {
+          "items": {
+            "enum": [
+              "1.0",
+              "2.0"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Releases",
+          "type": "array"
+        },
+        "layout": {
+          "enum": [
+            "latest",
+            "index"
+          ],
+          "title": "Layout",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree",
+        "project",
+        "releases",
+        "layout"
+      ],
+      "title": "PublishUpstream",
+      "type": "object"
+    },
     "ReflogDrift": {
       "additionalProperties": false,
       "properties": {
@@ -780,6 +1264,41 @@
       "title": "ReflogDrift",
       "type": "object"
     },
+    "RemoveFile": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "remove_file",
+          "default": "remove_file",
+          "title": "Operation",
+          "type": "string"
+        },
+        "path": {
+          "enum": [
+            ".ree/notes.txt",
+            ".ree/launch.sh"
+          ],
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree",
+        "path"
+      ],
+      "title": "RemoveFile",
+      "type": "object"
+    },
     "RemoveSource": {
       "additionalProperties": false,
       "properties": {
@@ -787,6 +1306,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "remove_source",
@@ -799,6 +1323,41 @@
         "ree"
       ],
       "title": "RemoveSource",
+      "type": "object"
+    },
+    "ReserveDoi": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "reserve_doi",
+          "default": "reserve_doi",
+          "title": "Operation",
+          "type": "string"
+        },
+        "archive": {
+          "enum": [
+            "zenodo",
+            "dataverse"
+          ],
+          "title": "Archive",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree",
+        "archive"
+      ],
+      "title": "ReserveDoi",
       "type": "object"
     },
     "RevertedDrift": {
@@ -876,6 +1435,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "review_acquire_source",
           "default": "review_acquire_source",
@@ -913,6 +1477,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "review_activate_experiment_environment",
           "default": "review_activate_experiment_environment",
@@ -932,6 +1501,48 @@
       "title": "ReviewActivateExperimentEnvironment",
       "type": "object"
     },
+    "ReviewAll": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "review_all",
+          "default": "review_all",
+          "title": "Operation",
+          "type": "string"
+        },
+        "review": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Review",
+          "type": "string"
+        },
+        "basis": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "independent",
+            "bundled"
+          ],
+          "title": "Basis",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree",
+        "review"
+      ],
+      "title": "ReviewAll",
+      "type": "object"
+    },
     "ReviewBuildExperimentEnvironment": {
       "additionalProperties": false,
       "properties": {
@@ -939,6 +1550,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "review_build_experiment_environment",
@@ -977,6 +1593,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "review_run_experiment",
           "default": "review_run_experiment",
@@ -1009,6 +1630,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "review_verify_experiment",
@@ -1051,6 +1677,11 @@
           "pattern": "^[a-z][a-z0-9-]{0,31}$",
           "title": "Ree",
           "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
         },
         "operation": {
           "const": "run_experiment",
@@ -1130,6 +1761,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "seal_ree",
           "default": "seal_ree",
@@ -1166,6 +1802,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "sign_ree",
           "default": "sign_ree",
@@ -1179,16 +1820,24 @@
           "type": "string"
         },
         "signature": {
-          "default": "valid",
-          "enum": [
-            "valid",
-            "foreign_key",
-            "other_seal",
-            "other_claim",
-            "tampered"
+          "anyOf": [
+            {
+              "enum": [
+                "valid",
+                "foreign_key",
+                "other_seal",
+                "other_claim",
+                "tampered"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "keyless",
+              "type": "string"
+            }
           ],
-          "title": "Signature",
-          "type": "string"
+          "default": "valid",
+          "title": "Signature"
         }
       },
       "required": [
@@ -1205,6 +1854,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "sign_review",
           "default": "sign_review",
@@ -1217,16 +1871,24 @@
           "type": "string"
         },
         "signature": {
-          "default": "valid",
-          "enum": [
-            "valid",
-            "foreign_key",
-            "other_seal",
-            "other_record",
-            "tampered"
+          "anyOf": [
+            {
+              "enum": [
+                "valid",
+                "foreign_key",
+                "other_seal",
+                "other_record",
+                "tampered"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "keyless",
+              "type": "string"
+            }
           ],
-          "title": "Signature",
-          "type": "string"
+          "default": "valid",
+          "title": "Signature"
         }
       },
       "required": [
@@ -1239,6 +1901,7 @@
     "Source": {
       "discriminator": {
         "mapping": {
+          "cloned": "#/$defs/Cloned",
           "fetched": "#/$defs/Fetched",
           "uploaded": "#/$defs/Uploaded"
         },
@@ -1250,6 +1913,9 @@
         },
         {
           "$ref": "#/$defs/Fetched"
+        },
+        {
+          "$ref": "#/$defs/Cloned"
         }
       ]
     },
@@ -1261,15 +1927,24 @@
           "build_experiment_environment": "#/$defs/BuildExperimentEnvironment",
           "check_working_environment": "#/$defs/CheckWorkingEnvironment",
           "cross_check_sbom": "#/$defs/CrossCheckSbom",
+          "declare": "#/$defs/Declare",
+          "deposit": "#/$defs/Deposit",
+          "edit_file": "#/$defs/EditFile",
           "evaluate_reproducibility": "#/$defs/EvaluateReproducibility",
           "generate_sbom": "#/$defs/GenerateSbom",
+          "help": "#/$defs/Help",
           "initialize_ree": "#/$defs/InitializeRee",
           "lint_scripts": "#/$defs/LintScripts",
           "load_ree_bundle": "#/$defs/LoadReeBundle",
+          "look": "#/$defs/Look",
           "patch_ree_definition": "#/$defs/PatchReeDefinition",
+          "publish_upstream": "#/$defs/PublishUpstream",
+          "remove_file": "#/$defs/RemoveFile",
           "remove_source": "#/$defs/RemoveSource",
+          "reserve_doi": "#/$defs/ReserveDoi",
           "review_acquire_source": "#/$defs/ReviewAcquireSource",
           "review_activate_experiment_environment": "#/$defs/ReviewActivateExperimentEnvironment",
+          "review_all": "#/$defs/ReviewAll",
           "review_build_experiment_environment": "#/$defs/ReviewBuildExperimentEnvironment",
           "review_run_experiment": "#/$defs/ReviewRunExperiment",
           "review_verify_experiment": "#/$defs/ReviewVerifyExperiment",
@@ -1278,6 +1953,7 @@
           "sign_ree": "#/$defs/SignRee",
           "sign_review": "#/$defs/SignReview",
           "suggest_scripts": "#/$defs/SuggestScripts",
+          "update": "#/$defs/Update",
           "verify_experiment": "#/$defs/VerifyExperiment",
           "write_script": "#/$defs/WriteScript"
         },
@@ -1301,6 +1977,36 @@
         },
         {
           "$ref": "#/$defs/WriteScript"
+        },
+        {
+          "$ref": "#/$defs/RemoveFile"
+        },
+        {
+          "$ref": "#/$defs/Declare"
+        },
+        {
+          "$ref": "#/$defs/EditFile"
+        },
+        {
+          "$ref": "#/$defs/Update"
+        },
+        {
+          "$ref": "#/$defs/Look"
+        },
+        {
+          "$ref": "#/$defs/Help"
+        },
+        {
+          "$ref": "#/$defs/ReviewAll"
+        },
+        {
+          "$ref": "#/$defs/ReserveDoi"
+        },
+        {
+          "$ref": "#/$defs/Deposit"
+        },
+        {
+          "$ref": "#/$defs/PublishUpstream"
         },
         {
           "$ref": "#/$defs/SuggestScripts"
@@ -1366,6 +2072,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "suggest_scripts",
           "default": "suggest_scripts",
@@ -1379,6 +2090,17 @@
           },
           "title": "Targets",
           "type": "array"
+        },
+        "write": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InferenceRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1405,6 +2127,32 @@
         "text"
       ],
       "title": "Text",
+      "type": "object"
+    },
+    "Update": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "update",
+          "default": "update",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree"
+      ],
+      "title": "Update",
       "type": "object"
     },
     "Uploaded": {
@@ -1434,6 +2182,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "verify_experiment",
           "default": "verify_experiment",
@@ -1461,6 +2214,11 @@
           "title": "Ree",
           "type": "string"
         },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
         "operation": {
           "const": "write_script",
           "default": "write_script",
@@ -1468,16 +2226,24 @@
           "type": "string"
         },
         "script": {
-          "enum": [
-            "build_experiment_environment",
-            "activate_experiment_environment",
-            "experiment_run",
-            "experiment_verify",
-            "launch",
-            "check_working_environment"
+          "anyOf": [
+            {
+              "enum": [
+                "build_experiment_environment",
+                "activate_experiment_environment",
+                "experiment_run",
+                "experiment_verify",
+                "launch",
+                "check_working_environment"
+              ],
+              "type": "string"
+            },
+            {
+              "const": ".ree/notes.txt",
+              "type": "string"
+            }
           ],
-          "title": "Script",
-          "type": "string"
+          "title": "Script"
         },
         "experiment": {
           "anyOf": [

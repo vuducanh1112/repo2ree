@@ -136,7 +136,8 @@ _SCRIPTS = _directory(
     RESERVED_SCRIPT_DIR,
     "authored",
     "git",
-    "The REE's scripts; the overlay holds these and nothing else.",
+    "The REE's own files: its scripts, and any other file the author keeps beside them; the overlay holds these "
+    "and nothing else.",
     _file("build_experiment_environment.sh", "authored", "git", "Builds the experiment environment."),
     _file("activate_experiment_environment.sh", "authored", "git", "Enters the experiment environment."),
     _file("launch.sh", "authored", "git", "Launches each of the scripts, as a Slurm job step for instance; optional."),

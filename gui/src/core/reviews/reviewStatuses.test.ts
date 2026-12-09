@@ -330,7 +330,7 @@ describe("experiments", () => {
     const verified = (verdict: "holds" | "fails" | "inconclusive") => ({
       outputsBasis: "independent" as const,
       verdict,
-      verifyScriptPath: "ree-scripts/experiments/one.verify.sh",
+      verifyScriptPath: ".ree/experiments/one.verify.sh",
     });
     const reproduced = {
       ...inhabitable,

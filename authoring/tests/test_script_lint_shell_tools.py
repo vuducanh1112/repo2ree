@@ -57,7 +57,7 @@ def test_asking_for_no_tool_tiers_runs_neither(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(shell_tools, "_run", _fail)
     report = lint_script(
-        ScriptTarget(kind="build_experiment_environment", path="ree-scripts/build_experiment_environment.sh"),
+        ScriptTarget(kind="build_experiment_environment", path=".ree/build_experiment_environment.sh"),
         "set -eu\n",
         tiers=frozenset({"contract"}),
         run=run_subprocess,

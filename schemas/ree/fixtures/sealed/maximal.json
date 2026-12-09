@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:45297317a9e87c18c139ddf9a80912c7b4d4114fd7cc1cce8426e4f68f3415da",
+    "ree_digest": "sha256:9c72b47637ba60335c44ea7938de5b36436f8a9492233105d6eb2387faabc5f3",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -14,7 +14,7 @@
       "entries": [
         {
           "digest": "sha256:44575cf5b28512d75644bf54a517dcef304ff809fd511747621b4d64f19aac66",
-          "path": "ree/ree-scripts/build_experiment_environment.sh",
+          "path": "ree/.ree/build_experiment_environment.sh",
           "size": 128
         },
         {
@@ -27,7 +27,7 @@
     "definition": {
       "activate_experiment_environment": {
         "activate_experiment_environment_script_digest": "sha256:183733af0324aac89b7e8fc7c7b313745e1360259f5311bddcdda0d5a9276df0",
-        "activate_experiment_environment_script_path": "ree-scripts/activate_experiment_environment.sh",
+        "activate_experiment_environment_script_path": ".ree/activate_experiment_environment.sh",
         "activate_experiment_environment_script_size": 37
       },
       "catalog": {
@@ -55,13 +55,13 @@
       },
       "check_working_environment": {
         "check_working_environment_script_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-        "check_working_environment_script_path": "ree-scripts/check_working_environment.sh",
+        "check_working_environment_script_path": ".ree/check_working_environment.sh",
         "check_working_environment_script_size": 64
       },
       "experiment_environment": {
         "artifact_path": "runtime",
         "build_experiment_environment_script_digest": "sha256:44575cf5b28512d75644bf54a517dcef304ff809fd511747621b4d64f19aac66",
-        "build_experiment_environment_script_path": "ree-scripts/build_experiment_environment.sh",
+        "build_experiment_environment_script_path": ".ree/build_experiment_environment.sh",
         "build_experiment_environment_script_size": 128
       },
       "experiments": [
@@ -72,10 +72,10 @@
             "outputs/model"
           ],
           "run_script_digest": "sha256:a530c507fd893f520b973f7410ca587b02d26954cba99c2857cb9446a9c900d3",
-          "run_script_path": "ree-scripts/experiments/train-model.sh",
+          "run_script_path": ".ree/experiments/train-model.sh",
           "run_script_size": 256,
           "verify_script_digest": "sha256:9d857334e6e25dcf53029f53c78c2ace419ade06f7eea07957e2002931ea6b38",
-          "verify_script_path": "ree-scripts/experiments/train-model.verify.sh",
+          "verify_script_path": ".ree/experiments/train-model.verify.sh",
           "verify_script_size": 16
         }
       ],
@@ -150,7 +150,7 @@
         }
       },
       "launch": {
-        "launch_script_path": "ree-scripts/launch.sh",
+        "launch_script_path": ".ree/launch.sh",
         "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
         "launch_script_size": 86
       },
@@ -193,7 +193,8 @@
       ],
       "turned_on_captures": [
         "file_access"
-      ]
+      ],
+      "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "receipts": {
       "activate_experiment_environment": {
@@ -457,7 +458,8 @@
               "results/locked"
             ]
           }
-        }
+        },
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "evaluate_reproducibility": {
         "analyzer_version": "1.4.0",
@@ -482,7 +484,7 @@
       "build_experiment_environment": {
         "artifact_path": "runtime",
         "build_experiment_environment_script_digest": "sha256:44575cf5b28512d75644bf54a517dcef304ff809fd511747621b4d64f19aac66",
-        "build_experiment_environment_script_path": "ree-scripts/build_experiment_environment.sh",
+        "build_experiment_environment_script_path": ".ree/build_experiment_environment.sh",
         "duration_ms": 600000,
         "finished_at": "2026-10-01T08:13:00.000000Z",
         "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
@@ -563,7 +565,8 @@
               "results/locked"
             ]
           }
-        }
+        },
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "experiments": {
         "train model": {
@@ -787,7 +790,12 @@
                 "results/locked"
               ]
             }
-          }
+          },
+          "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "output_paths": [
+            "outputs/metrics.json",
+            "outputs/model"
+          ]
         }
       },
       "generate_sbom": {
@@ -1244,7 +1252,8 @@
                 "results/locked"
               ]
             }
-          }
+          },
+          "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
       }
     },

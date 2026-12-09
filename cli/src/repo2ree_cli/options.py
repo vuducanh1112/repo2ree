@@ -25,7 +25,7 @@ from repo2ree_protocol.argv import (
 )
 from repo2ree_protocol.command import ScriptTargetSelectorArg, TargetKind
 
-KINDS: tuple[str, ...] = get_args(TargetKind)
+KINDS: tuple[TargetKind, ...] = get_args(TargetKind)
 EXPERIMENT_KINDS = ("experiment_run", "experiment_verify")
 _NESTED = "__"
 

@@ -9,7 +9,7 @@ function finding(overrides: Partial<LintFinding> = {}): LintFinding {
     severity: "warning",
     blocking: false,
     message: "A placeholder is still in place.",
-    path: "ree-scripts/build_experiment_environment.sh",
+    path: ".ree/build_experiment_environment.sh",
     ...overrides,
   } as LintFinding;
 }
@@ -20,7 +20,7 @@ function report(overrides: Partial<LintReport> = {}): LintReport {
     engine_version: "1",
     target: {
       kind: "build_experiment_environment",
-      path: "ree-scripts/build_experiment_environment.sh",
+      path: ".ree/build_experiment_environment.sh",
     },
     findings: [],
     tiers: [{ tier: "contract", status: "ran" }],

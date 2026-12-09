@@ -36,6 +36,7 @@ class ReeStep(BaseModel):
     order: int
     requires: list[ReeStepKey] = Field(default_factory=list)
     commands: list[str] = Field(default_factory=list)
+    optional: bool = Field(default=False, description="Whether an REE can be complete without this step.")
 
 
 class ReeStepState(ReeStep):

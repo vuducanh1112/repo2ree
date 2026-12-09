@@ -47,8 +47,8 @@ def test_download_contains_usable_repository_and_preserves_imported_history(tmp_
     initial = initialize_ree(layout, name="before").snapshot_id
     _patch(layout, "after")
     review = layout.review("review-1")
-    review.overlay_file("ree-scripts/build_experiment_environment.sh").parent.mkdir(parents=True)
-    review.overlay_file("ree-scripts/build_experiment_environment.sh").write_text("evidence")
+    review.overlay_file(".ree/build_experiment_environment.sh").parent.mkdir(parents=True)
+    review.overlay_file(".ree/build_experiment_environment.sh").write_text("evidence")
     review_head = as_attempt(review, "review_build_experiment_environment")
     with materialized_ree_download(layout) as download:
         payload = download.read_bytes()
@@ -69,7 +69,7 @@ def test_download_contains_usable_repository_and_preserves_imported_history(tmp_
                 "--git-dir",
                 str(exported / "reviews/review-1/.git"),
                 "show",
-                f"{review_head}:overlay/ree-scripts/build_experiment_environment.sh",
+                f"{review_head}:overlay/.ree/build_experiment_environment.sh",
             ]
         )
         == b"evidence"
@@ -96,7 +96,7 @@ def test_download_contains_usable_repository_and_preserves_imported_history(tmp_
     ]
     assert patched.command["args"]["patch"] == {"name": "after"}
     with materialized_ree_download(destination) as reexport, zipfile.ZipFile(reexport) as archive:
-        assert archive.read("ree/reviews/review-1/overlay/ree-scripts/build_experiment_environment.sh") == b"evidence"
+        assert archive.read("ree/reviews/review-1/overlay/.ree/build_experiment_environment.sh") == b"evidence"
 
 
 def test_export_holds_lock_only_while_staging(tmp_path):

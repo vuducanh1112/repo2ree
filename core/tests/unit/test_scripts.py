@@ -20,11 +20,11 @@ from repo2ree_ree.primitives import LaunchOption, VariableName
 from repo2ree_ree.reserved_paths import RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT, RESERVED_LAUNCH_SCRIPT
 from repo2ree_ree.variables import ObservedVariable
 
-STEP = "ree-scripts/step.sh"
+STEP = ".ree/step.sh"
 
 
 def _workspace(root: Path) -> Path:
-    (root / "ree-scripts").mkdir(parents=True)
+    (root / ".ree").mkdir(parents=True)
     (root / STEP).write_text('printf "%s\\n" "${ENTERED:-outside}" > step.txt\n')
     (root / RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT).write_text(
         'printf "activation\\n" >> order.txt\nENTERED=inside\nexport ENTERED\nexec "$@"\n'

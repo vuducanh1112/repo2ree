@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import PurePosixPath
 
-RESERVED_SCRIPT_DIR = "ree-scripts"
+RESERVED_SCRIPT_DIR = ".ree"
 
 RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT = f"{RESERVED_SCRIPT_DIR}/build_experiment_environment.sh"
 RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT = f"{RESERVED_SCRIPT_DIR}/activate_experiment_environment.sh"
@@ -30,21 +30,25 @@ def experiment_verify_script_path(name: str) -> str:
     return f"{RESERVED_EXPERIMENT_SCRIPT_DIR}/{experiment_slug(name)}.verify.sh"
 
 
+def is_script_slot(path: str) -> bool:
+    normalized = PurePosixPath(path)
+    if str(normalized) in RESERVED_OVERLAY_SCRIPTS:
+        return True
+    return str(normalized.parent) == RESERVED_EXPERIMENT_SCRIPT_DIR and normalized.suffix == ".sh"
+
+
 def is_overlay_path(path: str) -> bool:
     normalized = PurePosixPath(path)
-    if str(normalized) in (
-        RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
-        RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
-        RESERVED_LAUNCH_SCRIPT,
-        RESERVED_CHECK_WORKING_ENVIRONMENT_SCRIPT,
-    ):
-        return True
-    name = normalized.name
-    return (
-        str(normalized.parent) == RESERVED_EXPERIMENT_SCRIPT_DIR
-        and name.endswith(".sh")
-        and name not in (".sh", ".verify.sh")
-    )
+    parts = normalized.parts
+    if len(parts) < 2 or parts[0] != RESERVED_SCRIPT_DIR or normalized.is_absolute():
+        return False
+    if any(part in ("", ".", "..") for part in parts):
+        return False
+    return not (str(normalized.parent) == RESERVED_EXPERIMENT_SCRIPT_DIR and normalized.name in (".sh", ".verify.sh"))
+
+
+def is_extra_file(path: str) -> bool:
+    return is_overlay_path(path) and not is_script_slot(path)
 
 
 def is_run_script(path: str) -> bool:

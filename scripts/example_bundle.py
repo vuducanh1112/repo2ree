@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "test-artifacts" / "e2e"
 STAGED = ROOT / "test-artifacts" / "example-bundle" / "ree-hello-world.zip"
 EXAMPLE = ROOT / "examples" / "rees" / "ree-hello-world.zip"
-TEST = "test-python-docker-authoring--test-the-example-ree-"
+TEST = "test-showcase-cases--test-showcase-python-docker-example"
 NAME = "ree-hello-world"
 CONTRACTS = ROOT / "assurance" / "contracts" / "judge.py"
 

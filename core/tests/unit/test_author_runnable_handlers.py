@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ree_definitions import LAUNCH, SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts, write_snapshot
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts, write_snapshot
 
 from repo2ree_core.digests import digest_output_paths
 from repo2ree_core.domain.ree.audit import audit
@@ -73,6 +73,7 @@ def _source_receipt() -> AcquireSourceReceipt:
 
 def _build_receipt() -> BuildExperimentEnvironmentReceipt:
     return BuildExperimentEnvironmentReceipt(
+        extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("build-1"),
         started_at=_NOW,
         finished_at=_NOW,
@@ -91,6 +92,7 @@ def _activation_receipt(
     *, experiment_environment: bool = True, script: bytes = _ACTIVATE_SCRIPT
 ) -> ActivateExperimentEnvironmentReceipt:
     return ActivateExperimentEnvironmentReceipt(
+        extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("activation-0"),
         started_at=_NOW,
         finished_at=_NOW,

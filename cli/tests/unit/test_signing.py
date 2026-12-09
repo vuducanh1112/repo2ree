@@ -109,7 +109,9 @@ def draft(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def sealed(draft: Path) -> Path:
-    result = ree(draft, "seal-ree", "--no-source-included", "--no-results-included")
+    result = ree(
+        draft, "seal-ree", "--no-source-included", "--no-results-included", "--no-experiment-environment-included"
+    )
     assert answered(result).status == "succeeded", result.output
     return draft
 

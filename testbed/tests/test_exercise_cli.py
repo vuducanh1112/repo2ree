@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import get_args
 
@@ -10,24 +10,30 @@ from hypothesis import given, settings
 from pydantic import JsonValue
 
 from repo2ree_ree.signature import UnverifiedSignatureError, signed_statement
-from repo2ree_testbed.api_models import DefinitionPatch, ScriptTarget
+from repo2ree_testbed.api_models import DefinitionPatch, InferenceRule, ScriptTarget
 from repo2ree_testbed.exercise import (
     AcquireSource,
     CrossCheckSbom,
+    Declare,
     EvaluateReproducibility,
     Exercise,
     Fetched,
     GenerateSbom,
+    Help,
     InitializeRee,
     LintScripts,
     LoadReeBundle,
+    Look,
     PatchReeDefinition,
+    RemoveFile,
     RemoveSource,
+    ReviewAll,
     SealRee,
     SignRee,
     SignReview,
     Step,
     SuggestScripts,
+    Update,
 )
 from repo2ree_testbed.exercise_behaviours import Behaviour, Claim, Verdict
 from repo2ree_testbed.exercise_case import (
@@ -75,6 +81,7 @@ def every_operation() -> list[Step]:
         *steps,
         AcquireSource(ree=AUTHOR, source=Fetched(origin="git", pinned=True, history="tip")),
         RemoveSource(ree=AUTHOR),
+        RemoveFile(ree=AUTHOR, path=".ree/notes.txt"),
         SuggestScripts(ree=AUTHOR, targets=targets),
         LintScripts(ree=AUTHOR, targets=targets),
         SuggestScripts(ree=AUTHOR),
@@ -87,8 +94,62 @@ def every_operation() -> list[Step]:
     ]
 
 
-def test_the_samples_hold_every_operation() -> None:
-    assert {step.operation for step in every_operation()} == OPERATIONS
+def showcase_commands() -> list[Step]:
+    declared = Declare(
+        ree=AUTHOR,
+        name="named",
+        version="1.0.0",
+        description="described",
+        license="CC-BY-4.0",
+        contributors=("someone",),
+        artifact_path="runtime.tar",
+        launch=True,
+        experiment=EXPERIMENT,
+        outputs=("result.txt",),
+    )
+    suggested = SuggestScripts(
+        ree=AUTHOR,
+        targets=(ScriptTarget(kind="build_experiment_environment"),),
+        write=InferenceRule.PIP_REQUIREMENTS,
+    )
+    return [
+        declared,
+        suggested,
+        Update(ree=AUTHOR),
+        Look(ree=AUTHOR, command="status"),
+        Look(ree=AUTHOR, command="templates", template="experiment_verify:stdout-contains"),
+        ReviewAll(ree=REVIEWER, review="first", basis="bundled"),
+        SignRee(ree=AUTHOR, signature="keyless"),
+        SignReview(ree=REVIEWER, review="first", signature="keyless"),
+    ]
+
+
+PREPARED_ONLY = {"edit_file", "publish_upstream", "reserve_doi", "deposit"}
+WITHOUT_RESULT = {"help"}
+
+
+def test_the_samples_hold_every_operation_and_action() -> None:
+    sampled = {step.operation for step in (*every_operation(), *showcase_commands())}
+    assert sampled | PREPARED_ONLY | WITHOUT_RESULT == OPERATIONS
+
+
+def test_help_asks_the_command_it_names_or_ree_itself() -> None:
+    assert command_of(Help(ree=AUTHOR, command=("review", "all")), None).words == ("review", "all", "--help")
+    assert command_of(Help(ree=AUTHOR), None).words == ("--help",)
+    assert schema_command(command_of(Help(ree=AUTHOR, command=("review", "all")), None).words)["words"] == [
+        "review",
+        "all",
+    ]
+
+
+@pytest.mark.parametrize("step", showcase_commands(), ids=lambda step: step.operation)
+def test_a_showcase_step_spells_only_options_its_command_has(step: Step) -> None:
+    command = command_of(step, Path("/staged/file"), SERVED)
+    described = schema_command(command.words)
+    spelled = {word.split("=")[0] for word in command.words if word.startswith("--")}
+    declared = {param["name"] for param in described["params"] if param["kind"] == "option"}
+    negated = {f"--no-{name.removeprefix('--')}" for name in declared}
+    assert spelled <= declared | negated
 
 
 @pytest.mark.parametrize("step", every_operation(), ids=lambda step: step.operation)
@@ -144,7 +205,9 @@ class FakeRee:
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[str, ...]]] = []
 
-    def __call__(self, root: Path, words: Sequence[str], stdin: bytes | None) -> Answer:
+    def __call__(
+        self, root: Path, words: Sequence[str], stdin: bytes | None, variables: Mapping[str, str] | None = None
+    ) -> Answer:
         self.calls.append((root.name, tuple(words)))
         if words == ("bundle",):
             return Answer(2, b"", "no REE")
@@ -176,7 +239,9 @@ def test_a_load_whose_export_is_refused_runs_no_command(tmp_path: Path) -> None:
 
 
 def test_a_signature_is_made_over_the_seal_ree_shows(tmp_path: Path) -> None:
-    def shows_a_seal(root: Path, words: Sequence[str], stdin: bytes | None) -> Answer:
+    def shows_a_seal(
+        root: Path, words: Sequence[str], stdin: bytes | None, variables: Mapping[str, str] | None = None
+    ) -> Answer:
         outputs = {"ree": {"seal": {"ree_digest": SEAL}}} if "show" in words else {}
         return Answer(0, json.dumps({"status": "succeeded", "outputs": outputs}).encode(), "")
 
@@ -190,7 +255,9 @@ def test_a_signature_is_made_over_the_seal_ree_shows(tmp_path: Path) -> None:
 def test_a_review_signature_is_made_over_the_record_ree_holds(tmp_path: Path) -> None:
     record = {"review_id": "first", "subject": {"ree_digest": SEAL}}
 
-    def holds_a_record(root: Path, words: Sequence[str], stdin: bytes | None) -> Answer:
+    def holds_a_record(
+        root: Path, words: Sequence[str], stdin: bytes | None, variables: Mapping[str, str] | None = None
+    ) -> Answer:
         if words[0] == "cat":
             return Answer(0, json.dumps(record).encode(), "")
         return Answer(0, b'{"status": "succeeded", "outputs": {}}', "")

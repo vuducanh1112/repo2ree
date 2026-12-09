@@ -36,8 +36,11 @@ from repo2ree_testbed.exercise import (
     Label,
     LintScripts,
     LoadReeBundle,
+    OwnFile,
     PatchReeDefinition,
     ReflogDrift,
+    RemovedFile,
+    RemoveFile,
     RemoveSource,
     RevertedDrift,
     ReviewAcquireSource,
@@ -70,6 +73,7 @@ TEXTS: Final = ("exit 0\n", "exit 1\n")
 PER_EXPERIMENT: Final = frozenset({"experiment_run", "experiment_verify"})
 FOLLOWED: Final = 8
 ANOTHER_REVISION: Final = "sha256:" + "0" * 64
+OWN_FILE: Final[OwnFile] = ".ree/notes.txt"
 
 type Stage = Callable[[Label], Step]
 
@@ -178,7 +182,8 @@ def _script(ree: Label) -> st.SearchStrategy[Step]:
         recipe = st.just(_from_recipe(script)) if recipe_file(script) else st.nothing()
         return WriteScript(ree=ree, script=script, experiment=experiment, content=draw(recipe | texts))
 
-    return drawn()
+    own = st.sampled_from(TEXTS).map(lambda text: WriteScript(ree=ree, script=OWN_FILE, content=Text(text=text)))
+    return drawn() | own
 
 
 def _patch(ree: Label) -> st.SearchStrategy[Step]:
@@ -205,6 +210,7 @@ def _deviation(ree: Label, others: tuple[Label, ...]) -> st.SearchStrategy[Step]
         st.just(RemoveSource(ree=ree)),
         _patch(ree),
         _script(ree),
+        st.sampled_from(get_args(RemovedFile)).map(lambda path: RemoveFile(ree=ree, path=path)),
         TARGETS.map(lambda targets: SuggestScripts(ree=ree, targets=targets)),
         TARGETS.map(lambda targets: LintScripts(ree=ree, targets=targets)),
         st.booleans().map(lambda strict: EvaluateReproducibility(ree=ree, strict=strict)),

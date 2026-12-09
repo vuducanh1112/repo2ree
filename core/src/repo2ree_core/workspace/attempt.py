@@ -92,3 +92,17 @@ def keep_environment(layout: ReeLayout, workspace: Path, declared: str) -> Path 
     kept.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(produced, kept)
     return kept
+
+
+def links_outside(archive: Path) -> list[tuple[str, str]]:
+    try:
+        if not tarfile.is_tarfile(archive):
+            return []
+        with tarfile.open(archive) as packed:
+            return [
+                (member.name, member.linkname)
+                for member in packed
+                if member.issym() and member.linkname.startswith("/")
+            ]
+    except (OSError, tarfile.TarError):
+        return []

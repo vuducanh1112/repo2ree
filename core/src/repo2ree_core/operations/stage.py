@@ -4,13 +4,14 @@ import contextlib
 import os
 import shutil
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from repo2ree_core.persistence.history import GitHistory, HistoryCaptureError
 from repo2ree_core.persistence.layout import REVIEWS_DIRNAME, RUNS_DIRNAME, WORKSPACE_DIRNAME, ReeLayout, ReviewLayout
 from repo2ree_core.workspace.attempt import WORKSPACE_SUFFIX
 from repo2ree_core.workspace.integrity import reviews_of
 from repo2ree_protocol.tools import find_tool
+from repo2ree_ree.layout import OVERLAY
 
 _HISTORY = ".git"
 type _Identity = tuple[int, int]
@@ -88,7 +89,7 @@ def lay_out(live: ReeLayout, attempt_id: str) -> Stage:
         for name in [*dirnames, *filenames]:
             path = directory / name
             relative = (here / name).as_posix()
-            if relative in held or name == _HISTORY:
+            if relative in held or name == _HISTORY or _edited_by_hand(relative, path):
                 continue
             target = root / relative
             if path.is_symlink():
@@ -222,6 +223,10 @@ def _put_back_unheld(stage: Stage, held: set[str]) -> None:
             (live / relative).rmdir()
         except OSError:
             continue
+
+
+def _edited_by_hand(relative: str, path: Path) -> bool:
+    return PurePosixPath(relative).parts[0] == OVERLAY and not path.is_dir()
 
 
 def _attempt_workspace(directory: Path, name: str) -> bool:

@@ -104,6 +104,15 @@ def handle_runnable_operation(
 
     produced_output_digest: Digest | None = None
     if isinstance(definition, ExperimentDefinition) and definition.output_paths:
+        missing = [str(path) for path in definition.output_paths if not (workspace / str(path)).exists()]
+        if missing:
+            message = (
+                f"{kind} left out the outputs it declares: {', '.join(missing)}. Outputs are paths from the "
+                "workspace root, where the scripts run; correct the script, or the outputs with "
+                "ree patch-ree-definition --experiment NAME --output PATH"
+            )
+            log("system", "error", message)
+            return ActionResult.failed("execution", message, outputs=outputs.model_dump(mode="json", exclude_none=True))
         try:
             produced_output_digest = keep_outputs(
                 layout.results_dir(definition.name),
@@ -126,6 +135,7 @@ def handle_runnable_operation(
         activate_experiment_environment_script_digest=activation.activate_experiment_environment_script_digest,
         working_environment=observe_working_environment(),
         launch_script_digest=_launch_digest(ree),
+        extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
         captured=outcome.captured,
     )
@@ -299,6 +309,7 @@ def _successful_receipt(
     activate_experiment_environment_script_digest: Digest,
     working_environment: WorkingEnvironmentObservation,
     launch_script_digest: Digest,
+    extra_files_digest: Digest,
     launched: Launched | None,
     captured: RunCaptures | None,
 ) -> ActivateExperimentEnvironmentReceipt | RunExperimentReceipt:
@@ -313,6 +324,7 @@ def _successful_receipt(
             exit_code=0,
             working_environment=working_environment,
             launch_script_digest=launch_script_digest,
+            extra_files_digest=extra_files_digest,
             launched=launched,
             captured=captured,
         )
@@ -323,10 +335,12 @@ def _successful_receipt(
         experiment_environment_digest=experiment_environment_digest,
         activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
         run_script_digest=definition.run_script_digest,
+        output_paths=definition.output_paths,
         run_exit_code=0,
         produced_output_digest=produced_output_digest,
         working_environment=working_environment,
         launch_script_digest=launch_script_digest,
+        extra_files_digest=extra_files_digest,
         launched=launched,
         captured=captured,
     )

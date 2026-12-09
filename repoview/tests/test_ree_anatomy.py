@@ -43,7 +43,7 @@ def test_the_fields_every_receipt_carries_are_named_once_not_in_each_box() -> No
 
 def test_a_declaration_and_the_receipts_that_ran_it_meet_at_the_file_they_are_digests_of() -> None:
     links = set(drawn().links)
-    script = "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+    script = "overlay/.ree/experiments/{experiment_slug}.sh"
     assert Link("definition:experiments", "run_script_digest", "definition", script) in links
     assert Link("receipt:experiments", "run_script_digest", "receipt", script) in links
     assert {link.node for link in links if link.entry == "snapshot.tar.gz"} == {

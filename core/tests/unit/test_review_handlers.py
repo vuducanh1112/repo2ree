@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from ree_definitions import LAUNCH, ree_definition, with_fixed_scripts
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, ree_definition, with_fixed_scripts
 
 from repo2ree_authoring.templates import reserved_script_template
 from repo2ree_core.digests import digest_output_paths, digest_tree
@@ -140,6 +140,7 @@ def _author_ree(launch: bytes = _DIRECT, outputs: Digest | None = None) -> Ree:
         output_paths=(WorkspacePath("outputs/result.txt"),),
     )
     author_experiment = RunExperimentReceipt(
+        extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("author-experiment"),
         started_at=_NOW,
         finished_at=_NOW,
@@ -156,6 +157,7 @@ def _author_ree(launch: bytes = _DIRECT, outputs: Digest | None = None) -> Ree:
     verifications = (
         {
             _EXPERIMENT_NAME: VerifyExperimentReceipt(
+                extra_files_digest=NO_EXTRA_FILES,
                 run_id=RunId("author-verification"),
                 started_at=_NOW,
                 finished_at=_NOW,

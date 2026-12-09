@@ -86,7 +86,10 @@ def seal_ree(
     if experiment_environment_included and experiment_environment.artifact_path:
         source = store.author_artifact(str(experiment_environment.artifact_path))
         if source is None:
-            raise ValueError("Selected experiment environment is unavailable")
+            raise ReePreconditionError(
+                f"the experiment environment {experiment_environment.artifact_path} is not built: build it with "
+                "`ree update`, or seal without it with --no-experiment-environment-included"
+            )
         target = layout.artifacts / PurePosixPath(str(experiment_environment.artifact_path)).name
         if target != source:
             target.parent.mkdir(parents=True, exist_ok=True)

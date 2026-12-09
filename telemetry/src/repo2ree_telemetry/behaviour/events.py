@@ -23,6 +23,7 @@ AuthorApiActionName = Literal[
     "remove_source",
     "patch_ree_definition",
     "write_script",
+    "remove_file",
     "suggest_scripts",
     "lint_scripts",
     "evaluate_reproducibility",

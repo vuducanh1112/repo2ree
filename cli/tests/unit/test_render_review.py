@@ -76,7 +76,7 @@ def test_a_review_says_which_link_came_from_the_bundle_on_every_line() -> None:
                     verification=ExperimentVerification(
                         outputs_basis="independent",
                         verdict="holds",
-                        verify_script_path="ree-scripts/experiments/hello.verify.sh",
+                        verify_script_path=".ree/experiments/hello.verify.sh",
                         exit_code=0,
                         variables=VariableComparison(),
                     ),

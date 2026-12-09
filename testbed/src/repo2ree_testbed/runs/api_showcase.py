@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import Literal
 
 from repo2ree_testbed.runs import e2e
+from repo2ree_testbed.showcase_cases import CASE_SUITE
 from repo2ree_testbed.showcases import API_SUITE, API_TIER, CLI_TIER, environments_in_use
 
 Surface = Literal["api", "cli"]
-RUNNERS: dict[Surface, Path] = {"api": API_SUITE / "run_api_showcase.py", "cli": API_SUITE / "run_cli_showcase.py"}
+RUNNERS: dict[Surface, Path] = {"api": API_SUITE / "run_api_showcase.py", "cli": CASE_SUITE / "run_showcase_cases.py"}
 TIERS: dict[Surface, str] = {"api": API_TIER, "cli": CLI_TIER}
 
 

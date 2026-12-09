@@ -28,6 +28,11 @@ def fetched(client: Client, ree_id: str, url: str, source_type: AcquirableSource
     return receipt
 
 
+def sealed(client: Client, ree_id: str) -> None:
+    run = client.seal(ree_id, experiment_environment_included=False)
+    assert run.status == "succeeded", client.logs(ree_id, run)
+
+
 def test_a_git_origin_is_fetched_and_its_commit_resolved(client: Client, new_ree: NewRee) -> None:
     receipt = fetched(client, new_ree(), GIT_ORIGIN, "git")
 
@@ -41,6 +46,7 @@ def test_a_tarball_origin_is_fetched(client: Client, new_ree: NewRee) -> None:
 def test_source_reproduction_refetches_the_pinned_origin_and_reports_identical(client: Client, new_ree: NewRee) -> None:
     ree_id = new_ree()
     fetched(client, ree_id, GIT_ORIGIN, "git")
+    sealed(client, ree_id)
 
     run = client.review_acquire_source(ree_id, "independent")
     assert run.status == "succeeded", client.logs(ree_id, run)
@@ -58,6 +64,7 @@ def test_a_tarball_replaced_at_its_origin_is_reported_different_when_reviewed_fr
     url = f"{UPSTREAM_URL}/{served.name}"
     ree_id = new_ree()
     authored = fetched(client, ree_id, url, "tarball")
+    sealed(client, ree_id)
 
     write_tarball(served, {"README.md": "Replaced at the origin after it was fetched.\n"})
 

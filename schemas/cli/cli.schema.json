@@ -54,9 +54,8 @@
       "order": 4,
       "requires": [],
       "commands": [
-        "write-script",
-        "patch-ree-definition",
-        "check-working-environment"
+        "check-working-environment",
+        "update"
       ]
     },
     {
@@ -66,7 +65,8 @@
         "acquire_source"
       ],
       "commands": [
-        "evaluate-reproducibility"
+        "evaluate-reproducibility",
+        "update"
       ]
     },
     {
@@ -78,7 +78,7 @@
       "commands": [
         "build-experiment-environment",
         "suggest-scripts",
-        "write-script"
+        "update"
       ]
     },
     {
@@ -88,7 +88,8 @@
         "build_experiment_environment"
       ],
       "commands": [
-        "generate-sbom"
+        "generate-sbom",
+        "update"
       ]
     },
     {
@@ -99,7 +100,8 @@
         "evaluate_reproducibility"
       ],
       "commands": [
-        "cross-check-sbom"
+        "cross-check-sbom",
+        "update"
       ]
     },
     {
@@ -109,7 +111,8 @@
         "build_experiment_environment"
       ],
       "commands": [
-        "activate-experiment-environment"
+        "activate-experiment-environment",
+        "update"
       ]
     },
     {
@@ -123,7 +126,7 @@
         "verify-experiment",
         "patch-ree-definition",
         "suggest-scripts",
-        "write-script"
+        "update"
       ]
     },
     {
@@ -152,8 +155,8 @@
           "kind": "option",
           "required": false,
           "multiple": false,
-          "help": "The archive to take, staged in the REE.",
-          "type": "file"
+          "help": "An archive on this machine, a path or file:// URL; the REE keeps a copy.",
+          "type": "text"
         },
         {
           "name": "--mode",
@@ -292,7 +295,7 @@
       "words": [
         "cancel"
       ],
-      "summary": "Ask the run RUN_ID, by default the one running, to stop: it rolls the REE back and is captured as canceled.",
+      "summary": "Ask the run RUN_ID, by default the one running, to stop",
       "help": "Ask the run RUN_ID, by default the one running, to stop: it rolls the REE back and is captured as canceled.",
       "runs": false,
       "operations": [],
@@ -364,7 +367,7 @@
       "words": [
         "completion"
       ],
-      "summary": "Print the completion script for SHELL: `eval \"$(ree completion bash)\"`.",
+      "summary": "Print the completion script for SHELL",
       "help": "Print the completion script for SHELL: `eval \"$(ree completion bash)\"`.",
       "runs": false,
       "operations": [],
@@ -406,7 +409,7 @@
       "words": [
         "deposit"
       ],
-      "summary": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.",
+      "summary": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish",
       "help": "Put the sealed, signed REE's bundle in an archive, as a draft unless --publish.\n\nThe bundle goes in the draft of the DOI the REE declares in that archive (see reserve-doi), or of --doi, or in a new draft\nwhen the REE declares none. The record names the REE by its seal's digest, and the archive's checksum of the bundle\nmust be the one sent. Nothing in the REE changes. Publishing cannot be undone.",
       "runs": false,
       "operations": [],
@@ -484,39 +487,6 @@
       "stdout": "result",
       "outputs": {
         "$ref": "#/$defs/Deposit"
-      }
-    },
-    {
-      "words": [
-        "edit"
-      ],
-      "summary": "Edit one of the REE's scripts, SCRIPT as KIND[:EXPERIMENT], in $VISUAL or $EDITOR, and write it.",
-      "help": "Edit one of the REE's scripts, SCRIPT as KIND[:EXPERIMENT], in $VISUAL or $EDITOR, and write it.\n\nA script not written yet starts from its default template. The edit is written only if the script did not change\nmeanwhile.",
-      "runs": true,
-      "operations": [
-        "write_script"
-      ],
-      "params": [
-        {
-          "name": "script",
-          "kind": "argument",
-          "required": true,
-          "multiple": false,
-          "type": "KIND[:EXPERIMENT]",
-          "choices": [
-            "build_experiment_environment",
-            "activate_experiment_environment",
-            "experiment_run:",
-            "experiment_verify:",
-            "launch",
-            "check_working_environment"
-          ]
-        }
-      ],
-      "stdin": null,
-      "stdout": "result",
-      "outputs": {
-        "$ref": "#/$defs/ScriptEdited"
       }
     },
     {
@@ -627,7 +597,7 @@
           "kind": "option",
           "required": false,
           "multiple": true,
-          "help": "The scripts to check, each KIND[:EXPERIMENT].",
+          "help": "The scripts to check, each KIND[:EXPERIMENT], KIND one of build_experiment_environment, activate_experiment_environment, experiment_run, experiment_verify, launch, check_working_environment, EXPERIMENT for experiment_run and experiment_verify; by default every script the REE holds.",
           "type": "KIND[:EXPERIMENT]",
           "choices": [
             "build_experiment_environment",
@@ -661,8 +631,8 @@
           "kind": "option",
           "required": false,
           "multiple": false,
-          "help": "The archive to take, staged in the REE.",
-          "type": "file"
+          "help": "An archive on this machine, a path or file:// URL; the REE keeps a copy.",
+          "type": "text"
         }
       ],
       "stdin": null,
@@ -690,7 +660,7 @@
       "words": [
         "machine"
       ],
-      "summary": "Print the machine ree runs an REE's scripts on: its architecture and GPUs, and whether it is a container.",
+      "summary": "Print the machine ree runs an REE's scripts on",
       "help": "Print the machine ree runs an REE's scripts on: its architecture and GPUs, and whether it is a container.",
       "runs": false,
       "operations": [],
@@ -742,6 +712,44 @@
           "required": false,
           "multiple": false,
           "help": "Where the work the REE reproduces is published.",
+          "type": "text"
+        },
+        {
+          "name": "--architecture",
+          "kind": "option",
+          "required": false,
+          "multiple": true,
+          "help": "A CPU architecture the REE runs on; repeated, and together they replace the REE's.",
+          "choices": [
+            "x86_64",
+            "aarch64",
+            "ppc64le",
+            "riscv64",
+            "s390x"
+          ]
+        },
+        {
+          "name": "--cpus",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The CPUs the REE needs at least.",
+          "type": "integer range"
+        },
+        {
+          "name": "--memory",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The memory the REE needs at least, as 16GiB, 512MiB or a number of bytes.",
+          "type": "text"
+        },
+        {
+          "name": "--free-disk",
+          "kind": "option",
+          "required": false,
+          "multiple": false,
+          "help": "The free disk space the REE needs at least, as 20GiB or a number of bytes.",
           "type": "text"
         },
         {
@@ -849,8 +857,8 @@
           "name": "--experiment",
           "kind": "option",
           "required": false,
-          "multiple": false,
-          "help": "Declare, or redeclare, the experiment NAME; a new one starts from default scripts.",
+          "multiple": true,
+          "help": "Declare, or redeclare, the experiment NAME, or NAME=PATH[,PATH...] with the outputs it produces; a new one starts from default scripts. Repeated, it declares several.",
           "type": "text"
         },
         {
@@ -858,7 +866,7 @@
           "kind": "option",
           "required": false,
           "multiple": true,
-          "help": "A path the --experiment produces; repeated.",
+          "help": "A path the one --experiment produces, from the workspace root where its scripts run; repeated.",
           "type": "text"
         },
         {
@@ -897,6 +905,31 @@
     },
     {
       "words": [
+        "remove-file"
+      ],
+      "summary": "Remove a file under .ree/ that is not a required script",
+      "help": "Remove a file under .ree/ that is not a required script.\n\nDeleting the file from overlay/.ree/ does the same: the next command records the removal. `ree remove-file .ree/requirements.lock`.",
+      "runs": true,
+      "operations": [
+        "remove_file"
+      ],
+      "params": [
+        {
+          "name": "path",
+          "kind": "argument",
+          "required": true,
+          "multiple": false,
+          "type": "text"
+        }
+      ],
+      "stdin": null,
+      "stdout": "result",
+      "outputs": {
+        "$ref": "#/$defs/NoOutputs"
+      }
+    },
+    {
+      "words": [
         "remove-source"
       ],
       "summary": "Remove the REE's source, keeping its scripts and definition",
@@ -916,7 +949,7 @@
       "words": [
         "reserve-doi"
       ],
-      "summary": "Reserve a DOI for the REE in an archive's new draft, and add it to the DOIs the REE's catalog declares.",
+      "summary": "Reserve a DOI for the REE in an archive's new draft, and add it to the DOIs the REE's catalog declares",
       "help": "Reserve a DOI for the REE in an archive's new draft, and add it to the DOIs the REE's catalog declares.\n\nOnly a draft REE reserves one, and one in each archive: the seal then covers the DOIs, and the signature vouches for them.\n`ree deposit` later puts the sealed REE's bundle in each archive's draft. A DOI resolves once its archive publishes the record.",
       "runs": true,
       "operations": [
@@ -1104,7 +1137,7 @@
         "review",
         "all"
       ],
-      "summary": "Review every step: the source, the experiment environment, the activation, and each experiment, run and then verified.",
+      "summary": "Review every step",
       "help": "Review every step: the source, the experiment environment, the activation, and each experiment, run and then verified.\n\nStops at the first step that does not succeed. --basis applies to the source and the build.",
       "runs": true,
       "operations": [
@@ -1384,7 +1417,7 @@
       "words": [
         "schema"
       ],
-      "summary": "Describe every command, or the one WORDS names, as data: its arguments, its stdin and its outputs.",
+      "summary": "Describe every command, or the one WORDS names, as data",
       "help": "Describe every command, or the one WORDS names, as data: its arguments, its stdin and its outputs.\n\nWhat an agent reads to learn ree; the exit statuses and failure categories come with it.",
       "runs": false,
       "operations": [],
@@ -1617,7 +1650,7 @@
       "words": [
         "status"
       ],
-      "summary": "Show where the REE stands: each step, its evidence, and what to run next.",
+      "summary": "Show where the REE stands",
       "help": "Show where the REE stands: each step, its evidence, and what to run next.",
       "runs": false,
       "operations": [],
@@ -1662,7 +1695,7 @@
           "kind": "option",
           "required": false,
           "multiple": true,
-          "help": "The scripts to propose, each KIND[:EXPERIMENT].",
+          "help": "The scripts to propose, each KIND[:EXPERIMENT], KIND one of build_experiment_environment, activate_experiment_environment, experiment_run, experiment_verify, launch, check_working_environment, EXPERIMENT for experiment_run and experiment_verify; by default every script the REE holds.",
           "type": "KIND[:EXPERIMENT]",
           "choices": [
             "build_experiment_environment",
@@ -1695,11 +1728,43 @@
       "help": "Print the starter templates for the REE's scripts and where each script belongs.",
       "runs": false,
       "operations": [],
-      "params": [],
+      "params": [
+        {
+          "name": "key",
+          "kind": "argument",
+          "required": false,
+          "multiple": false,
+          "type": "text"
+        }
+      ],
       "stdin": null,
       "stdout": "result",
       "outputs": {
         "$ref": "#/$defs/ScriptTemplateCatalog"
+      }
+    },
+    {
+      "words": [
+        "update"
+      ],
+      "summary": "Bring the REE up to date",
+      "help": "Bring the REE up to date: run, in order, every step whose evidence is missing or stale, each experiment run and then verified.\n\nStops at the first step that fails. The SBOM steps are optional: when one fails, update says why and goes on. Acquiring the source, declaring the REE and sealing it stay yours.",
+      "runs": true,
+      "operations": [
+        "check_working_environment",
+        "evaluate_reproducibility",
+        "build_experiment_environment",
+        "activate_experiment_environment",
+        "run_experiment",
+        "verify_experiment",
+        "generate_sbom",
+        "cross_check_sbom"
+      ],
+      "params": [],
+      "stdin": null,
+      "stdout": "result",
+      "outputs": {
+        "$ref": "#/$defs/Updated"
       }
     },
     {
@@ -1741,7 +1806,7 @@
       "words": [
         "verify-signatures"
       ],
-      "summary": "Verify the sealed REE's signatures, or a review's, with Sigstore, under a policy of whose signature counts.",
+      "summary": "Verify the sealed REE's signatures, or a review's, with Sigstore, under a policy of whose signature counts",
       "help": "Verify the sealed REE's signatures, or a review's, with Sigstore, under a policy of whose signature counts.\n\nEach signature is held to what the REE says of it (the seal it names, its claim, a review's record), then to\nSigstore (the chain to the trust root, the transparency log, the key that signed), then to the policy. Nothing is\nwritten. Every signature is reported; the command fails unless there is one and each is verified.",
       "runs": false,
       "operations": [],
@@ -1806,7 +1871,7 @@
       "words": [
         "wait"
       ],
-      "summary": "Wait until no command runs in the REE.",
+      "summary": "Wait until no command runs in the REE",
       "help": "Wait until no command runs in the REE.",
       "runs": false,
       "operations": [],
@@ -1830,8 +1895,8 @@
       "words": [
         "write-script"
       ],
-      "summary": "Write one of the REE's scripts from stdin",
-      "help": "Write one of the REE's scripts from stdin.\n\nSCRIPT is the script's KIND, or KIND:EXPERIMENT for an experiment's run or verify script, or its path in the REE. The script is read on stdin: `ree write-script build_experiment_environment < build.sh`, `ree write-script experiment_run:hello < run.sh`, `ree write-script experiment_verify:hello < verify.sh`.",
+      "summary": "Write one of the REE's files under .ree/ from stdin",
+      "help": "Write one of the REE's files under .ree/ from stdin.\n\nEditing the file in overlay/.ree/ does the same: the next command records the edit. SCRIPT is the script's KIND, or KIND:EXPERIMENT for an experiment's run or verify script, or its path in the REE. The file is read on stdin: `ree write-script build_experiment_environment < build.sh`, `ree write-script experiment_run:hello < run.sh`, `ree write-script .ree/requirements.lock < lock.txt`.",
       "runs": true,
       "operations": [
         "write_script"
@@ -1856,7 +1921,7 @@
       "stdin": {
         "field": "content",
         "format": "text",
-        "description": "The script."
+        "description": "The file's content."
       },
       "stdout": "result",
       "outputs": {
@@ -2257,7 +2322,7 @@
       "additionalProperties": false,
       "properties": {
         "activate_experiment_environment_script_path": {
-          "default": "ree-scripts/activate_experiment_environment.sh",
+          "default": ".ree/activate_experiment_environment.sh",
           "title": "Activate Experiment Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -2270,7 +2335,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
             ]
           }
         },
@@ -2379,7 +2444,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -2406,7 +2481,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -2441,6 +2516,7 @@
         "recorded_at",
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
+        "extra_files_digest",
         "launch_script_digest"
       ],
       "title": "ActivateExperimentEnvironmentReceipt",
@@ -2737,7 +2813,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/build_experiment_environment.sh"
+              "overlay/.ree/build_experiment_environment.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -2779,7 +2865,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -2815,6 +2901,7 @@
         "snapshot_digest",
         "build_experiment_environment_script_path",
         "build_experiment_environment_script_digest",
+        "extra_files_digest",
         "artifact_path",
         "produced_artifact_digest",
         "launch_script_digest"
@@ -3107,7 +3194,7 @@
       "additionalProperties": false,
       "properties": {
         "check_working_environment_script_path": {
-          "default": "ree-scripts/check_working_environment.sh",
+          "default": ".ree/check_working_environment.sh",
           "title": "Check Working Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -3120,7 +3207,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/check_working_environment.sh"
+              "overlay/.ree/check_working_environment.sh"
             ]
           }
         },
@@ -3182,7 +3269,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/check_working_environment.sh"
+              "overlay/.ree/check_working_environment.sh"
             ]
           }
         },
@@ -3201,7 +3288,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -4110,6 +4197,19 @@
           ],
           "title": "Part",
           "type": "string"
+        },
+        "refused": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the next command cannot record the change; none when it records it.",
+          "title": "Refused"
         }
       },
       "required": [
@@ -4796,7 +4896,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+              "overlay/.ree/experiments/{experiment_slug}.sh"
             ]
           }
         },
@@ -4818,7 +4918,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              "overlay/.ree/experiments/{experiment_slug}.verify.sh"
             ]
           }
         },
@@ -5171,7 +5271,7 @@
       "additionalProperties": false,
       "properties": {
         "build_experiment_environment_script_path": {
-          "default": "ree-scripts/build_experiment_environment.sh",
+          "default": ".ree/build_experiment_environment.sh",
           "title": "Build Experiment Environment Script Path",
           "type": "string",
           "x-relative-to": [
@@ -5184,7 +5284,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/build_experiment_environment.sh"
+              "overlay/.ree/build_experiment_environment.sh"
             ]
           }
         },
@@ -6796,7 +6896,7 @@
       "additionalProperties": false,
       "properties": {
         "launch_script_path": {
-          "default": "ree-scripts/launch.sh",
+          "default": ".ree/launch.sh",
           "title": "Launch Script Path",
           "type": "string",
           "x-relative-to": [
@@ -6809,7 +6909,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -8983,6 +9083,16 @@
           "title": "Experiments",
           "type": "array"
         },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
         "recorded_variables": {
           "anyOf": [
             {
@@ -9043,7 +9153,8 @@
         "experiment_environment",
         "activate_experiment_environment",
         "check_working_environment",
-        "launch"
+        "launch",
+        "extra_files_digest"
       ],
       "title": "ReeDefinition",
       "type": "object"
@@ -9269,6 +9380,19 @@
           ],
           "default": null,
           "title": "Drift"
+        },
+        "project_root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where in the workspace the project lies, its scripts running from the workspace root; none before the source is acquired.",
+          "title": "Project Root"
         }
       },
       "required": [
@@ -9331,6 +9455,12 @@
           },
           "title": "Commands",
           "type": "array"
+        },
+        "optional": {
+          "default": false,
+          "description": "Whether an REE can be complete without this step.",
+          "title": "Optional",
+          "type": "boolean"
         },
         "status": {
           "enum": [
@@ -10947,7 +11077,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/activate_experiment_environment.sh"
+              "overlay/.ree/activate_experiment_environment.sh"
             ]
           }
         },
@@ -10957,9 +11087,31 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.sh"
+              "overlay/.ree/experiments/{experiment_slug}.sh"
             ]
           }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
+        "output_paths": {
+          "default": [],
+          "description": "The outputs the experiment declared when it ran.",
+          "items": {
+            "type": "string",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "title": "Output Paths",
+          "type": "array"
         },
         "run_exit_code": {
           "const": 0,
@@ -10984,7 +11136,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -11040,6 +11192,7 @@
         "snapshot_digest",
         "activate_experiment_environment_script_digest",
         "run_script_digest",
+        "extra_files_digest",
         "launch_script_digest"
       ],
       "title": "RunExperimentReceipt",
@@ -11182,25 +11335,6 @@
         "validation"
       ],
       "title": "ScriptCandidate",
-      "type": "object"
-    },
-    "ScriptEdited": {
-      "additionalProperties": false,
-      "properties": {
-        "path": {
-          "title": "Path",
-          "type": "string"
-        },
-        "changed": {
-          "title": "Changed",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "path",
-        "changed"
-      ],
-      "title": "ScriptEdited",
       "type": "object"
     },
     "ScriptState": {
@@ -12451,6 +12585,28 @@
       "title": "TraversedEdge",
       "type": "object"
     },
+    "Updated": {
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/StepRun"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "passed_over": {
+          "description": "The optional steps that failed, each with why; the update went on.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Passed Over",
+          "type": "array"
+        }
+      },
+      "title": "Updated",
+      "type": "object"
+    },
     "VariableComparison": {
       "additionalProperties": false,
       "properties": {
@@ -12678,7 +12834,17 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+              "overlay/.ree/experiments/{experiment_slug}.verify.sh"
+            ]
+          }
+        },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
             ]
           }
         },
@@ -12720,7 +12886,7 @@
           "x-digest-of": {
             "covers": "file",
             "entries": [
-              "overlay/ree-scripts/launch.sh"
+              "overlay/.ree/launch.sh"
             ]
           }
         },
@@ -12756,6 +12922,7 @@
         "experiment_name",
         "snapshot_digest",
         "verify_script_digest",
+        "extra_files_digest",
         "verified_run_id",
         "verified_output_digest",
         "launch_script_digest"

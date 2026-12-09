@@ -75,7 +75,7 @@ def handle_patch_ree_definition(
         log("system", "info", f"moved {source} to {target} with its experiment")
     names = {target.path: spelled(target) for target in scripts_of(definition)}
     for path in scripts.seeded:
-        log("system", "info", f"declared {names.get(path, path)} at {path}, from its default template")
+        log("system", "info", f"declared {names.get(path, path)} at overlay/{path}, from its default template")
     for path in scripts.removed:
         log("system", "info", f"removed {path} with its experiment")
     return ActionResult(

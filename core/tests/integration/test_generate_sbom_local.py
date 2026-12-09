@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from repo2ree_core.operations.handlers.author.generate_sbom import handle_genera
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
-from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.digest import Digest, digest_bytes
 from repo2ree_ree.model import ExperimentEnvironmentDefinition, Ree, ReeSubject
 from repo2ree_ree.primitives import (
     ExperimentEnvironmentPath,
@@ -62,6 +63,7 @@ def test_scanner_process_publishes_sbom_and_commits_receipt(
     ree = commit_receipt(
         ree,
         BuildExperimentEnvironmentReceipt(
+            extra_files_digest=Digest("sha256:" + hashlib.sha256(b"").hexdigest()),
             run_id=RunId("build-1"),
             started_at=_NOW,
             finished_at=_NOW,

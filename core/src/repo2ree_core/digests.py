@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import IO
 
 from repo2ree_ree.digest import DIGEST_PREFIX, Digest, is_canonical_digest
+from repo2ree_ree.reserved_paths import RESERVED_SCRIPT_DIR, is_extra_file
 
 _CHUNK_SIZE = 1024 * 1024
 
@@ -45,6 +46,19 @@ def digest_tree(root: Path) -> Digest:
 
     assert is_canonical_digest(digest), f"non-canonical digest: {digest}"  # noqa: S101
     return digest
+
+
+def digest_extra_files(overlay: Path) -> Digest:
+    hasher = hashlib.sha256()
+    for path in sorted((overlay / RESERVED_SCRIPT_DIR).rglob("*")):
+        relative = path.relative_to(overlay).as_posix()
+        if not path.is_file() or not is_extra_file(relative):
+            continue
+        hasher.update(relative.encode("utf-8"))
+        hasher.update(b"\0")
+        hasher.update(digest_file(path).encode("ascii"))
+        hasher.update(b"\0")
+    return Digest(DIGEST_PREFIX + hasher.hexdigest())
 
 
 def digest_output_paths(base: Path, output_paths: list[str]) -> Digest | None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import io
 import tarfile
 from typing import Any
@@ -26,6 +27,7 @@ from repo2ree_ree.reserved_paths import (
 )
 
 PLACEHOLDER = Digest("sha256:" + "0" * 64)
+NO_EXTRA_FILES = Digest("sha256:" + hashlib.sha256(b"").hexdigest())
 
 
 def _empty_snapshot() -> bytes:
@@ -57,6 +59,7 @@ CHECK, _CHECK_SIZE = _default(RESERVED_CHECK_WORKING_ENVIRONMENT_SCRIPT)
 
 def fixed_declarations() -> dict[str, Any]:
     return {
+        "extra_files_digest": NO_EXTRA_FILES,
         "experiment_environment": ExperimentEnvironmentDefinition(
             build_experiment_environment_script_digest=BUILD, build_experiment_environment_script_size=_BUILD_SIZE
         ),

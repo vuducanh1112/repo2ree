@@ -10,7 +10,7 @@ from pydantic import Field, JsonValue, ValidationError
 from repo2ree_repoview.documents import Document
 
 OVERLAY = "overlay/"
-SCRIPTS = OVERLAY + "ree-scripts/"
+SCRIPTS = OVERLAY + ".ree/"
 RUN_ORDER = (SCRIPTS + "build_experiment_environment.sh", SCRIPTS + "activate_experiment_environment.sh")
 SEAL = "seal_ree"
 INFER = "suggest_scripts"

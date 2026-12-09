@@ -61,7 +61,9 @@ def described(draft: Path) -> Path:
 
 
 def sealed_and_signed(root: Path, asked: list[signing.SigningRequest]) -> Path:
-    result = ree(root, "seal-ree", "--no-source-included", "--no-results-included")
+    result = ree(
+        root, "seal-ree", "--no-source-included", "--no-results-included", "--no-experiment-environment-included"
+    )
     assert answered(result).status == "succeeded", result.output
     result = ree(root, "sign-ree", "--identity-token", "a-token")
     assert answered(result).status == "succeeded", result.output
@@ -279,7 +281,18 @@ def test_a_draft_ree_is_not_deposited(described: Path, archive: FakeArchive, tok
 
 
 def test_an_unsigned_ree_is_not_deposited(described: Path, archive: FakeArchive, token: Path) -> None:
-    assert answered(ree(described, "seal-ree", "--no-source-included", "--no-results-included")).status == "succeeded"
+    assert (
+        answered(
+            ree(
+                described,
+                "seal-ree",
+                "--no-source-included",
+                "--no-results-included",
+                "--no-experiment-environment-included",
+            )
+        ).status
+        == "succeeded"
+    )
 
     result = ree(described, "deposit", *to(archive, "zenodo", token))
 

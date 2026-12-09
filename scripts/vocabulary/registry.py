@@ -35,10 +35,22 @@ API_ACTIONS = (
     "view_reproducibility_report",
     "watch_action",
 )
+EXERCISE_ACTIONS = (
+    "declare",
+    "deposit",
+    "edit_file",
+    "help",
+    "look",
+    "publish_upstream",
+    "reserve_doi",
+    "review_all",
+    "update",
+)
 DEFINITION_FIELDS = (
     "catalog",
     "experiment_environment",
     "experiments",
+    "extra_files_digest",
     "hardware_requirements",
     "hbom",
     "launch",
@@ -149,7 +161,7 @@ VOCABULARIES = (
         "*:/$defs/ScriptTargetSelectorArg/properties/kind/enum",
         "*:/$defs/LintDraftQuery/properties/kind/enum",
         "*:/$defs/ScriptState/properties/kind/enum",
-        "exercise:/$defs/WriteScript/properties/script/enum",
+        "exercise:/$defs/WriteScript/properties/script/anyOf/0/enum",
         "openapi:/components/schemas/ScriptTarget*/properties/kind/enum",
     ),
     _schema(
@@ -200,6 +212,7 @@ VOCABULARIES = (
         "The order traceview draws receipts in.",
     ),
     _source("cli.review_all", "cli/src/repo2ree_cli/cli.py::review_all.operations", "What `ree review all` runs."),
+    _source("cli.update", "cli/src/repo2ree_cli/cli.py::update_cmd.operations", "What `ree update` runs."),
     _source(
         "core.runnable_kind",
         "core/src/repo2ree_core/operations/handlers/author/runnable.py::RunnableKind",
@@ -319,8 +332,8 @@ VOCABULARIES = (
 
 EDGES = (
     Edge("spec.operation_contracts", EQUALS, OPERATIONS),
-    Edge("schemas.operation_names", WITHIN, OPERATIONS),
-    Edge("exercise.operations", EQUALS, OPERATIONS),
+    Edge("schemas.operation_names", WITHIN, OPERATIONS, EXERCISE_ACTIONS),
+    Edge("exercise.operations", EQUALS, OPERATIONS, EXERCISE_ACTIONS),
     Edge("exercise.fault_points", EQUALS, ("spec.attempt_unsettled",)),
     Edge("cli.commands", EQUALS, OPERATIONS),
     Edge("http.declared", WITHIN, OPERATIONS),
@@ -355,6 +368,7 @@ EDGES = (
     Edge("core.step_evidence", WITHIN, ("ree.receipts",)),
     Edge("traceview.step_order", WITHIN, ("spec.receipts",)),
     Edge("cli.review_all", EQUALS, ("review_operations",)),
+    Edge("cli.update", WITHIN, ("operations",)),
     Edge("core.runnable_kind", WITHIN, ("operations",)),
     Edge("core.sealed_by", WITHIN, ("operations",)),
     Edge("core.fixed_scripts", WITHIN, ("ree.definition",)),

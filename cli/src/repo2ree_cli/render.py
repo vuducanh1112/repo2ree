@@ -4,6 +4,7 @@ import difflib
 from collections.abc import Mapping, Sequence
 from typing import Any, get_args
 
+from repo2ree_cli.models import Updated
 from repo2ree_core.evidence.review.comparison import missing_sbom
 from repo2ree_core.execution.hardware import described as described_hardware
 from repo2ree_core.execution.hardware import described_comparison
@@ -14,11 +15,11 @@ from repo2ree_core.hardware.requirements import check_requirements, describe_che
 from repo2ree_protocol.audit import ReeAudit, StepAudit
 from repo2ree_protocol.catalog import (
     ReeStepKey,
-    ReeSteps,
     ReservedScriptTemplates,
     ScriptTemplateCatalog,
     step_name,
 )
+from repo2ree_protocol.command import TargetKind
 from repo2ree_protocol.document import ReeStatusReport, WorkbenchReeDocument
 from repo2ree_protocol.history import OperationHistory
 from repo2ree_protocol.inference import InferenceReport, TargetInferenceResult
@@ -28,6 +29,7 @@ from repo2ree_protocol.outputs import (
     CrossCheckSbomOutputs,
     EvaluateOutputs,
     GenerateSbomOutputs,
+    LintScriptsOutputs,
     LoadReeBundleOutputs,
     PatchReeDefinitionOutputs,
     RunnableOperationOutputs,
@@ -39,57 +41,105 @@ from repo2ree_protocol.outputs import (
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.deposit import Deposit, DoiReservation
 from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, RequirementCheck, requirements_verdict
-from repo2ree_ree.receipt import ReceiptEnvelope
-from repo2ree_ree.reproducibility import ReproducibilityReport, SbomCrossCheckSummary, Severity
+from repo2ree_ree.receipt import ReceiptEnvelope, RunExperimentReceipt
+from repo2ree_ree.reproducibility import (
+    DependencyLevel,
+    EnvironmentLevel,
+    MachineLevel,
+    ReproducibilityReport,
+    SbomCrossCheckSummary,
+    Severity,
+)
 from repo2ree_ree.review import EvidenceBasis, ExperimentVerdict, ReviewRecord, ReviewSet
+from repo2ree_ree.tracing import TracedComparison
 from repo2ree_ree.verification import SignatureVerifications
 
 _MARKS = {"complete": "✓", "ready": "·", "blocked": "✗"}
 _REQUIREMENT_MARKS = {"met": "✓", "unknown": "?", "unmet": "✗"}
 _EVIDENCE = {"current": "current", "stale": "STALE", "missing": "missing", "not_applicable": "n/a"}
 
+_UPDATE = "ree update"
 HINTS: dict[ReeStepKey, str] = {
     "acquire_source": "ree acquire-source --archive PATH, or ree acquire-source --origin-url URL",
     "metadata": "ree patch-ree-definition --name NAME --version VERSION --description TEXT",
-    "hardware": "ree patch-ree-definition with hbom or hardware_requirements as JSON on stdin",
-    "check_working_environment": "ree edit check_working_environment, then ree check-working-environment",
-    "evaluate_reproducibility": "ree evaluate-reproducibility",
+    "hardware": "optional: ree patch-ree-definition --architecture ARCH --cpus N --memory SIZE",
+    "check_working_environment": f"{_UPDATE} (overlay/.ree/check_working_environment.sh holds its checks)",
+    "evaluate_reproducibility": _UPDATE,
     "build_experiment_environment": (
-        "ree patch-ree-definition --artifact-path PATH, "
-        "ree suggest-scripts --target build_experiment_environment --write, then ree build-experiment-environment"
+        f"edit overlay/.ree/build_experiment_environment.sh (ree suggest-scripts proposes one), then {_UPDATE}"
     ),
-    "generate_sbom": "ree generate-sbom",
-    "cross_check_sbom": "ree cross-check-sbom",
+    "generate_sbom": f"optional: {_UPDATE}",
+    "cross_check_sbom": f"optional: {_UPDATE}",
     "activate_experiment_environment": (
-        "ree suggest-scripts --target activate_experiment_environment --write, then ree activate-experiment-environment"
+        f"edit overlay/.ree/activate_experiment_environment.sh (ree suggest-scripts proposes one), then {_UPDATE}"
     ),
     "experiments": (
-        "ree patch-ree-definition --experiment NAME --output PATH, ree edit experiment_run:NAME, "
-        "then ree run-experiment NAME"
+        "declare each with ree patch-ree-definition --experiment NAME --output PATH, edit "
+        f"overlay/.ree/experiments/NAME.sh and NAME.verify.sh, then {_UPDATE}"
     ),
     "seal_ree": "ree seal-ree",
 }
 
 
-def next_hint(steps: ReeSteps) -> str | None:
+def next_hint(report: ReeStatusReport) -> str | None:
+    if report.status != "sealed" and any(item.refused is None for item in report.drift or ()):
+        return f"next: {_UPDATE} records your changes, then runs every step they make stale"
+    steps = report.steps
     following = next((step for step in steps.steps if step.key == steps.next), None)
     if following is None:
         return None
+    if _UPDATE.removeprefix("ree ") in following.commands and following.key in _stale_keys(report):
+        return f"next: {step_name(following.key)}: {_UPDATE} runs it again"
     return f"next: {step_name(following.key)}: {HINTS[following.key]}"
+
+
+def _stale_keys(report: ReeStatusReport) -> set[ReeStepKey]:
+    stale: set[ReeStepKey] = {key for key, step in _step_evidence(report.audit).items() if step.evidence == "stale"}
+    if any("stale" in (item.run.evidence, item.verify.evidence) for item in report.audit.experiments):
+        stale.add("experiments")
+    return stale
+
+
+def standing(report: ReeStatusReport) -> str | None:
+    if report.status == "sealed":
+        open_steps = [step_name(step.key) for step in report.steps.steps if step.status != "complete"]
+        held = f"sealed without: {', '.join(open_steps)}" if open_steps else "sealed, with every step complete"
+        return f"{held}\n{_AFTER_SEAL}"
+    lines = []
+    stale = [
+        f"{step_name(key)} ({'; '.join(step.reasons)})"
+        for key, step in _step_evidence(report.audit).items()
+        if step.evidence == "stale"
+    ]
+    for item in report.audit.experiments:
+        for part, step in (("run", item.run), ("verification", item.verify)):
+            if step.evidence == "stale":
+                stale.append(f"experiment {item.name} {part} ({'; '.join(step.reasons)})")
+    if stale:
+        lines.append("now stale: " + "; ".join(stale))
+    lines.append(next_hint(report) or _closing(report))
+    return "\n".join(lines)
 
 
 def _closing(report: ReeStatusReport) -> str:
     if report.status != "sealed":
         return "every step is complete"
     if all(step.status == "complete" for step in report.steps.steps):
-        return "sealed, with every step complete"
-    return "sealed: it takes no further step; the open steps above are what its seal does not attest"
+        return f"sealed, with every step complete\n{_AFTER_SEAL}"
+    return f"sealed: the open steps above are what its seal does not attest\n{_AFTER_SEAL}"
+
+
+_AFTER_SEAL = (
+    "next: ree review all reproduces it from its bundle; ree sign-ree signs it; ree bundle > FILE writes it to hand on"
+)
 
 
 def status(report: ReeStatusReport) -> str:
     done = {step.key for step in report.steps.steps if step.status == "complete"}
     evidence = _step_evidence(report.audit)
     lines = [f"{report.name} ({report.status}, revision {report.revision})"]
+    if (where := where_the_project_lies(report.project_root)) is not None:
+        lines.append(where)
     if report.running:
         lines.append(f"running: {report.running}")
     lines.append("")
@@ -101,16 +151,27 @@ def status(report: ReeStatusReport) -> str:
             line += f"  STALE: {'; '.join(audit.reasons)}"
         if step.status == "blocked":
             line += f"  (needs {', '.join(step_name(key) for key in step.requires if key not in done)})"
+        elif step.optional and step.status != "complete":
+            line += "  (optional)"
         lines.append(line)
-    for item in report.audit.experiments:
-        lines.append(f"     experiment {item.name}: {_evidence_word(item.run)}")
-        lines.append(f"       verified: {_evidence_word(item.verify)}")
-    if report.drift:
-        lines += ["", "changed outside ree, so the next command is refused:"]
-        lines += [f"  {item.path}" for item in report.drift]
-        lines.append("edit scripts in overlay/, or `git restore` what ree records")
+        if step.key == "experiments":
+            for item in report.audit.experiments:
+                lines.append(f"     experiment {item.name}: {_evidence_word(item.run)}")
+                lines.append(f"       verified: {_evidence_word(item.verify)}")
+    drift = report.drift or []
+    recorded = [item for item in drift if item.refused is None]
+    refused = [item for item in drift if item.refused is not None]
+    if refused:
+        lines += ["", "changed outside ree in a way ree cannot record, so the next command is refused:"]
+        lines += [f"  {item.path}: {item.refused}" for item in refused]
+        if recorded:
+            lines += ["changed by you, recorded once the above is put back:"]
+            lines += [f"  {item.path}" for item in recorded]
         return "\n".join(lines)
-    lines += ["", next_hint(report.steps) or _closing(report)]
+    if recorded:
+        lines += ["", "changed by you, recorded by the next command:"]
+        lines += [f"  {item.path}" for item in recorded]
+    lines += ["", next_hint(report) or _closing(report)]
     return "\n".join(lines)
 
 
@@ -337,17 +398,17 @@ def review(record: ReviewRecord) -> str:
             )
         lines.append(f"  experiment environment: {environment.verdict} ({_BUILT[environment.basis]}; {evidence})")
         if environment.basis == "independent":
-            lines.append(f"    variables: {described(environment.variables)}")
-            lines.append(f"    hardware: {described_comparison(environment.hardware)}")
-            lines += [f"    {line}" for line in described_traced(environment.traced)]
+            lines += _conditions(
+                "    ", described(environment.variables), described_comparison(environment.hardware), environment.traced
+            )
     if (activation := record.activation_outcome) is not None:
         lines.append(
             f"  activation: {activation.verdict} "
             f"({_bases(activation.source_basis, activation.experiment_environment_basis)})"
         )
-        lines.append(f"    variables: {described(activation.variables)}")
-        lines.append(f"    hardware: {described_comparison(activation.hardware)}")
-        lines += [f"    {line}" for line in described_traced(activation.traced)]
+        lines += _conditions(
+            "    ", described(activation.variables), described_comparison(activation.hardware), activation.traced
+        )
     for item in record.experiment_comparisons:
         ran = (
             _bases(item.source_basis, item.experiment_environment_basis)
@@ -356,9 +417,7 @@ def review(record: ReviewRecord) -> str:
         )
         lines.append(f"  experiment {item.experiment_name}: {item.verdict} ({ran})")
         if item.run_exit_code is not None:
-            lines.append(f"    variables: {described(item.variables)}")
-            lines.append(f"    hardware: {described_comparison(item.hardware)}")
-            lines += [f"    {line}" for line in described_traced(item.traced)]
+            lines += _conditions("    ", described(item.variables), described_comparison(item.hardware), item.traced)
             if item.requirements_verdict is not None:
                 lines.append(f"    the reviewer's machine against what the REE needs: {item.requirements_verdict}")
                 lines += [
@@ -367,29 +426,51 @@ def review(record: ReviewRecord) -> str:
                 ]
         if (verification := item.verification) is not None:
             lines.append(f"    verification: {verification.verdict} ({_CHECKED[verification.outputs_basis]})")
-            lines.append(f"      variables: {described(verification.variables)}")
-            lines.append(f"      hardware: {described_comparison(verification.hardware)}")
-            lines += [f"      {line}" for line in described_traced(verification.traced)]
+            lines += _conditions(
+                "      ",
+                described(verification.variables),
+                described_comparison(verification.hardware),
+                verification.traced,
+            )
     if record.failure:
         lines.append(f"  failure: {record.failure}")
     return "\n".join(lines)
 
 
-def templates(catalog: ScriptTemplateCatalog) -> str:
-    sections = (
-        catalog.check_working_environment,
-        catalog.launch,
-        catalog.build_experiment_environment,
-        catalog.activate_experiment_environment,
-        catalog.experiment_run,
-        catalog.experiment_verify,
-    )
+_SAME = "the same as the author's"
+
+
+def _conditions(indent: str, variables: str, hardware: str, traced: TracedComparison | None) -> list[str]:
+    told = [f"variables: {variables}", f"hardware: {hardware}", *described_traced(traced)]
+    if all(line.split(": ", 1)[1].startswith(_SAME) for line in told):
+        return [f"{indent}variables, hardware, programs, network and files: {_SAME}"]
+    return [f"{indent}{line}" for line in told]
+
+
+def linted(outputs: LintScriptsOutputs) -> str:
     lines = []
-    for section in sections:
+    for report in outputs.reports:
+        unavailable = [tier.tier for tier in report.tiers if tier.status == "unavailable"]
+        skipped = f" (not checked: {', '.join(unavailable)})" if unavailable else ""
+        lines.append(f"{report.target.path}: {len(report.findings) or 'no'} finding(s){skipped}")
+        for finding in report.findings:
+            where = f"line {finding.line}: " if finding.line is not None else ""
+            blocking = ", blocking" if finding.blocking else ""
+            lines.append(f"  {finding.severity}{blocking} {finding.code}: {where}{finding.message}")
+    lines += [f"{path}: not written" for path in outputs.missing_scripts]
+    return "\n".join(lines)
+
+
+def templates(catalog: ScriptTemplateCatalog) -> str:
+    lines = []
+    for kind in get_args(TargetKind):
+        section = catalog.of(kind)
         lines.append(section.path if isinstance(section, ReservedScriptTemplates) else section.path_pattern)
         lines += [
-            f"  {entry.key:<24} {entry.label}{'  (default)' if entry.is_default else ''}" for entry in section.templates
+            f"  {kind}:{entry.key:<20} {entry.label}{'  (default)' if entry.is_default else ''}"
+            for entry in section.templates
         ]
+    lines.append("ree templates KIND:KEY prints a template's body, to copy into its script")
     return "\n".join(lines)
 
 
@@ -424,11 +505,24 @@ def _history_words(history: str | None) -> str:
     return "with its history" if history == "full" else "the commit alone"
 
 
-def acquired(outputs: AcquireSourceOutputs) -> str:
+def where_the_project_lies(root: str | None) -> str | None:
+    if root is None:
+        return None
+    if root == ".":
+        return "the project lies at the workspace root, where its scripts run (upstream/ here, overlay/ laid on top)"
+    return (
+        f"the project lies in {root}/ of the workspace (upstream/{root}/ here); its scripts run from the workspace "
+        f"root, upstream/ with overlay/ laid on top, so they `cd {root}` first"
+    )
+
+
+def acquired(outputs: AcquireSourceOutputs, root: str | None = None) -> str:
     origin = outputs.origin_url or outputs.archive_name or "an uploaded archive"
     lines = [f"source: {outputs.source_type} from {origin}", f"  {outputs.swhid or outputs.snapshot_digest}"]
     if outputs.resolved_revision is not None:
         lines.append(f"  commit {outputs.resolved_revision}, {_history_words(outputs.history)}")
+    if (where := where_the_project_lies(root)) is not None:
+        lines.append(where)
     return "\n".join(lines)
 
 
@@ -441,12 +535,12 @@ def evaluation(outputs: EvaluateOutputs) -> str:
     summary = report.dependency_summary
     lines = [
         (
-            f"dependencies  {report.dependency_level.label}: {summary.total} in "
+            f"dependencies  {_level(report.dependency_level)}: {summary.total} in "
             f"{_plural(summary.manifests, 'manifest')}"
             f"; {summary.pinned} pinned, {summary.ranged} ranged, {summary.unpinned} unpinned, {summary.locked} locked"
         ),
-        f"environment   {report.environment_level.label}",
-        f"machine       {report.machine_level.label}",
+        f"environment   {_level(report.environment_level)} (as the source declares it)",
+        f"machine       {_level(report.machine_level)} (as the source declares it)",
     ]
     if report.sbom_cross_check is not None:
         lines.append(f"sbom          {_cross_checked(report.sbom_cross_check)}")
@@ -454,6 +548,10 @@ def evaluation(outputs: EvaluateOutputs) -> str:
     lines += ["", _plural(len(threats), "threat") if threats else "no threats"]
     lines += [f"  {threat.severity:<6}  {threat.title}: {threat.remediation}" for threat in threats]
     return "\n".join(lines)
+
+
+def _level(level: DependencyLevel | EnvironmentLevel | MachineLevel) -> str:
+    return "none found" if level.value == 0 else level.label
 
 
 def check_requirements_of(
@@ -551,7 +649,10 @@ def ran(outputs: RunnableOperationOutputs) -> str:
     parts = []
     if outputs.exit_code is not None:
         parts.append(f"exit {outputs.exit_code}")
-    return f"{outputs.subject_name}: {', '.join(parts) or 'ran'}{_took(outputs.receipt)}"
+    shown = f"{outputs.subject_name}: {', '.join(parts) or 'ran'}{_took(outputs.receipt)}"
+    if isinstance(outputs.receipt, RunExperimentReceipt) and outputs.receipt.output_paths:
+        shown += f"\n  its outputs are kept in results/{outputs.receipt.experiment_name}/, as the workspace has them"
+    return shown
 
 
 def verified(outputs: VerifyExperimentOutputs) -> str:
@@ -705,3 +806,12 @@ def deposit(deposited: Deposit) -> str:
             f"  REE     {deposited.ree_digest}: {link}",
         )
     )
+
+
+def updated(outputs: Updated) -> str:
+    if not outputs.steps:
+        return "nothing was missing or stale"
+    ran = ", ".join(" ".join(step.words) for step in outputs.steps if step.status == "succeeded")
+    lines = [f"ran: {ran}" if ran else "ran nothing to completion"]
+    lines += [f"passed over: {item}" for item in outputs.passed_over]
+    return "\n".join(lines)

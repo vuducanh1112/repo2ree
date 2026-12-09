@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.runs.showcase_runs import BROWSER_TIER, newest, showcase_runs
 from repo2ree_testbed.showcases import (
     API_TIER,
@@ -10,7 +9,6 @@ from repo2ree_testbed.showcases import (
     REAL_WORLD_TIER,
     ProjectName,
     environments_in_use,
-    real_world_test,
 )
 from repo2ree_testbed.stack.environments import EnvironmentName
 
@@ -64,7 +62,7 @@ def test_every_showcase_tier_is_listed_with_its_run_or_none(tmp_path: Path) -> N
 
 def test_each_real_world_showcase_names_the_newest_run_that_ran_it_selected_or_not(tmp_path: Path) -> None:
     def node(project: ProjectName) -> str:
-        return f"{real_world_test(project).relative_to(ROOT)}::test"
+        return f"testbed/suites/real_world/test_real_world.py::test_showcase[{project.replace('_', '-')}]"
 
     dev, camelina = node(ProjectName.REPO2REE_DEV), node(ProjectName.TRR341_DROUGHT_CAMELINA)
     run(tmp_path, "showcase-real-world-20261101-000000", REAL_WORLD_TIER, tests=(dev, camelina))
@@ -80,4 +78,4 @@ def test_each_real_world_showcase_names_the_newest_run_that_ran_it_selected_or_n
     [ran] = tests[ProjectName.TRR341_DROUGHT_CAMELINA]
     assert (Path(str(ran.run)).name, ran.test) == ("showcase-real-world-20261101-000000", camelina)
     [unrun] = tests[ProjectName.HEAT_SUICIDE_PROJECTION]
-    assert (unrun.run, unrun.test, unrun.tier) == (None, None, REAL_WORLD_TIER)
+    assert (unrun.run, unrun.test, unrun.tier) == (None, node(ProjectName.HEAT_SUICIDE_PROJECTION), REAL_WORLD_TIER)

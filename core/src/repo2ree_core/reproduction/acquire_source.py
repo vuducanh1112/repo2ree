@@ -36,7 +36,7 @@ _TEMPLATE = shell_text("""
     # may lack the `swh` tool, so a missing tool — or a mismatch — only warns.
     verify_swhid() {
       dir=$1
-      [ -n "$SWHID" ] || { say "No recorded SWHID; source identity not verified."; return 0; }
+      [ -n "$SWHID" ] || { say "No SWHID recorded before this fetch, so none to check it against."; return 0; }
       if command -v swh >/dev/null 2>&1; then
         actual=$(swh identify --no-filename "$dir" 2>/dev/null || true)
         if printf '%s' "$actual" | grep -qF "$SWHID"; then

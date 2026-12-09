@@ -35,13 +35,35 @@ def test_a_person_reads_the_templates_by_where_each_belongs(tmp_path: Path) -> N
     result = ree(tmp_path, "templates")
 
     assert result.exit_code == 0, result.output
-    assert "ree-scripts/build_experiment_environment.sh" in result.stdout.splitlines()
+    assert ".ree/build_experiment_environment.sh" in result.stdout.splitlines()
+
+
+def test_a_template_asked_for_by_its_key_prints_its_body_as_it_is(tmp_path: Path) -> None:
+    result = ree(tmp_path, "templates", "experiment_verify:stdout-contains")
+
+    assert result.exit_code == 0, result.output
+    [entry] = [
+        entry
+        for entry in ScriptTemplateCatalog.model_validate(
+            ActionResult.model_validate_json(ree(tmp_path, "--json", "templates").stdout).outputs
+        ).experiment_verify.templates
+        if entry.key == "stdout-contains"
+    ]
+    assert result.stdout == entry.body
+
+
+def test_every_way_of_asking_for_templates_answers_with_the_catalog_as_json(tmp_path: Path) -> None:
+    for asked in ((), ("experiment_verify",), ("experiment_verify:stdout-contains",)):
+        result = ree(tmp_path, "--json", "templates", *asked)
+
+        assert result.exit_code == 0, result.output
+        ScriptTemplateCatalog.model_validate(ActionResult.model_validate_json(result.stdout).outputs)
 
 
 def test_a_draft_is_checked_against_its_reserved_path(tmp_path: Path) -> None:
     report = draft(tmp_path, 'docker run img main.py | tee "out"\n')
 
-    assert report.target.path == "ree-scripts/experiments/figure-3.sh"
+    assert report.target.path == ".ree/experiments/figure-3.sh"
     assert "exit_status_masked_by_pipe" in {finding.code for finding in report.findings}
 
 

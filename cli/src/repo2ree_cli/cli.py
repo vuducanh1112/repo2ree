@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import io
 import json
 import os
+import platform
 import re
 import shutil
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NoReturn, cast
+from typing import Any, NoReturn, cast, get_args
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
 import click
@@ -30,9 +33,9 @@ from repo2ree_cli.models import (
     CancelRequested,
     Initialized,
     ReviewRun,
-    ScriptEdited,
     ScriptWritten,
     StepRun,
+    Updated,
     Waited,
 )
 from repo2ree_cli.options import EXPERIMENT_KINDS, KINDS, TARGET, Spelling, read_stdin
@@ -43,25 +46,37 @@ from repo2ree_core.domain.ree.transitions import revision_of
 from repo2ree_core.evidence.review.store import load_reviews, read_review_record
 from repo2ree_core.execution.working_environment import machine_facts
 from repo2ree_core.operations.capture import settle_interrupted
-from repo2ree_core.operations.handlers.author.file_concurrency import script_etag
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.operations.read_models.files import read_ree_file_bytes
-from repo2ree_core.operations.read_models.ree_document import get_ree_document, get_ree_status, get_ree_steps
-from repo2ree_core.operations.session import request_cancel, run_session
+from repo2ree_core.operations.read_models.ree_document import (
+    get_ree_document,
+    get_ree_status,
+    get_ree_steps,
+    project_root,
+)
+from repo2ree_core.operations.session import record_authored_edits, request_cancel, run_session
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.history import HistoryCaptureError
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
 from repo2ree_core.persistence.run_lock import running_run, wait_until_free
 from repo2ree_core.processes import run_tool
+from repo2ree_protocol.audit import StepAudit
 from repo2ree_protocol.build import current_build
 from repo2ree_protocol.catalog import step_name
 from repo2ree_protocol.command import (
     AcquireSourceCommand,
+    ActivateExperimentEnvironmentCommand,
+    BuildExperimentEnvironmentCommand,
+    CheckWorkingEnvironmentCommand,
     Command,
+    CrossCheckSbomCommand,
+    EvaluateReproducibilityCommand,
+    GenerateSbomCommand,
     LoadReeBundleCommand,
     PatchReeDefinitionArgs,
     PatchReeDefinitionCommand,
+    RemoveFileCommand,
     ReviewAcquireSourceArgs,
     ReviewAcquireSourceCommand,
     ReviewActivateExperimentEnvironmentCommand,
@@ -94,6 +109,7 @@ from repo2ree_protocol.outputs import (
     CrossCheckSbomOutputs,
     EvaluateOutputs,
     GenerateSbomOutputs,
+    LintScriptsOutputs,
     LoadReeBundleOutputs,
     PatchReeDefinitionOutputs,
     ReviewAcquireSourceOutputs,
@@ -126,6 +142,7 @@ from repo2ree_protocol.verbs import REVIEW, SUMMARIES, VERBS
 from repo2ree_ree.capture import CAPTURES, OPT_IN_CAPTURES
 from repo2ree_ree.deposit import Archive, DoiReservation
 from repo2ree_ree.deposit import Deposit as DepositReport
+from repo2ree_ree.hardware import Architecture
 from repo2ree_ree.layout import REE_MANIFEST, SIGNATURES
 from repo2ree_ree.model import Contributor
 from repo2ree_ree.primitives import Digest, Doi, VariableName
@@ -242,6 +259,7 @@ def finish(
     *,
     render_with: Callable[[dict[str, Any]], str] | None = None,
     ran: bool = False,
+    step: Command | None = None,
 ) -> NoReturn:
     record_invocation_result(result)
     if invocation.result_file is not None:
@@ -253,13 +271,17 @@ def finish(
             text = render_with(result.outputs) if render_with else render.outputs(result.outputs)
             if text:
                 click.echo(text)
+        drifted = result.failure is not None and (result.failure.details or {}).get("code") == "drift"
         if result.failure is not None:
             click.echo(click.style(f"{words} failed: {result.failure.message}", fg="red"), err=True)
-            drifted = (result.failure.details or {}).get("code") == "drift"
-            if result.failure.category == "precondition" and not drifted and (hint := _hint(invocation)):
-                click.echo(hint, err=True)
         elif ran or result.status == "canceled":
             click.echo(click.style(f"{words} {result.status}", dim=True), err=True)
+        precondition = result.failure is not None and result.failure.category == "precondition"
+        sealed_before = words != "seal-ree" and _sealed(invocation)
+        if not drifted and not sealed_before and (ran or precondition) and (summary := _standing(invocation)):
+            if result.status == "failed" and step is not None and (script := _script_to_fix(step)) is not None:
+                summary = "\n".join([*summary.split("\n")[:-1], f"next: fix {script}, then ree update"])
+            click.echo(summary, err=True)
     sys.exit(exit_code(result))
 
 
@@ -280,9 +302,33 @@ def answer(invocation: Invocation, words: str, outputs: BaseModel | dict[str, An
     finish(invocation, words, ActionResult(status="succeeded", outputs=data), **kwargs)
 
 
-def _hint(invocation: Invocation) -> str | None:
+def _sealed(invocation: Invocation) -> bool:
     try:
-        return render.next_hint(get_ree_steps(invocation.layout()))
+        return ReeDirectory(invocation.layout()).read_ree().seal is not None
+    except (NoReeError, FileNotFoundError):
+        return False
+
+
+def _script_to_fix(step: Command) -> str | None:
+    scripts = "overlay/.ree"
+    match step:
+        case CheckWorkingEnvironmentCommand():
+            return f"{scripts}/check_working_environment.sh"
+        case BuildExperimentEnvironmentCommand():
+            return f"{scripts}/build_experiment_environment.sh"
+        case ActivateExperimentEnvironmentCommand():
+            return f"{scripts}/activate_experiment_environment.sh"
+        case RunExperimentCommand():
+            name = step.args.experiment_name
+            return f"{scripts}/experiments/{name}.sh (or {name}.verify.sh, if the verification failed)"
+        case VerifyExperimentCommand():
+            return f"{scripts}/experiments/{step.args.experiment_name}.verify.sh"
+    return None
+
+
+def _standing(invocation: Invocation) -> str | None:
+    try:
+        return render.standing(get_ree_status(invocation.layout()))
     except (NoReeError, FileNotFoundError):
         return None
 
@@ -372,6 +418,8 @@ def cli(
 
 
 def main() -> None:
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(line_buffering=True)
     shutdown = setup_command_line_telemetry("repo2ree-cli", sys.stderr)
     if tools_bin := os.environ.get("REPO2REE_TOOLS_BIN"):
         os.environ["PATH"] = f"{tools_bin}{os.pathsep}{os.environ.get('PATH', '')}"
@@ -430,6 +478,7 @@ def _run_and_finish(
         result,
         render_with=lambda _outputs: _shown(outputs_of(str(cmd.operation), result), layout),
         ran=True,
+        step=cmd,
     )
 
 
@@ -453,11 +502,13 @@ def _shown(outputs: BaseModel, layout: ReeLayout) -> str:
         ):
             return _review_shown(outputs, layout)
         case AcquireSourceOutputs():
-            return render.acquired(outputs)
+            return render.acquired(outputs, project_root(layout))
         case PatchReeDefinitionOutputs():
             return render.patched(outputs)
         case EvaluateOutputs():
             return render.evaluation(outputs)
+        case LintScriptsOutputs():
+            return render.linted(outputs)
         case RunnableOperationOutputs():
             return render.ran(outputs)
         case VerifyExperimentOutputs():
@@ -626,6 +677,15 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
     click.Option(["--version", "catalog_version"], help="The REE's version, as its catalog entry gives it."),
     click.Option(["--description"], help="What the REE reproduces, in a sentence."),
     click.Option(["--website"], help="Where the work the REE reproduces is published."),
+    click.Option(
+        ["--architecture", "architectures"],
+        multiple=True,
+        type=click.Choice(get_args(Architecture)),
+        help="A CPU architecture the REE runs on; repeated, and together they replace the REE's.",
+    ),
+    click.Option(["--cpus"], type=click.IntRange(min=1), help="The CPUs the REE needs at least."),
+    click.Option(["--memory"], help="The memory the REE needs at least, as 16GiB, 512MiB or a number of bytes."),
+    click.Option(["--free-disk"], help="The free disk space the REE needs at least, as 20GiB or a number of bytes."),
     click.Option(["--keyword", "keywords"], multiple=True, help="A keyword of the catalog entry; repeated."),
     click.Option(["--license"], help="The license the REE is published under, as an SPDX identifier (CC-BY-4.0)."),
     click.Option(
@@ -680,13 +740,24 @@ _DEFINE_OPTIONS: list[click.Parameter] = [
         help="Capture what runs capture by default: everything but file_access.",
     ),
     click.Option(
-        ["--experiment"], help="Declare, or redeclare, the experiment NAME; a new one starts from default scripts."
+        ["--experiment", "experiments"],
+        multiple=True,
+        help="Declare, or redeclare, the experiment NAME, or NAME=PATH[,PATH...] with the outputs it produces; a new "
+        "one starts from default scripts. Repeated, it declares several.",
     ),
-    click.Option(["--output", "outputs"], multiple=True, help="A path the --experiment produces; repeated."),
+    click.Option(
+        ["--output", "outputs"],
+        multiple=True,
+        help="A path the one --experiment produces, from the workspace root where its scripts run; repeated.",
+    ),
     click.Option(["--remove-experiment"], multiple=True, help="Remove the experiment NAME from the definition."),
 ]
 _DEFINE_FIELDS = (
     "name",
+    "architectures",
+    "cpus",
+    "memory",
+    "free_disk",
     "catalog_version",
     "description",
     "website",
@@ -701,7 +772,7 @@ _DEFINE_FIELDS = (
     "turned_on_captures",
     "capture_everything",
     "default_captures",
-    "experiment",
+    "experiments",
     "outputs",
     "remove_experiment",
 )
@@ -722,11 +793,30 @@ def _contributor(given: str) -> Contributor:
     return Contributor(name=found.group(1), identifier=found.group(2) or "")
 
 
+def _experiment(given: str) -> tuple[str, list[str]]:
+    name, _, outputs = given.partition("=")
+    if not name.strip():
+        raise click.BadParameter(f"an experiment is NAME or NAME=PATH[,PATH...]: {given!r}", param_hint="--experiment")
+    return name.strip(), [path.strip() for path in outputs.split(",") if path.strip()]
+
+
 def _variable(given: str) -> str:
     try:
         return str(VariableName(given))
     except ValueError as exc:
         raise click.BadParameter(str(exc), param_hint="--record-variable") from exc
+
+
+_UNITS = {"": 1, "B": 1, "KiB": 1024, "MiB": 1024**2, "GiB": 1024**3, "TiB": 1024**4}
+
+
+def _size_in_bytes(flag: str, given: str | None) -> int | None:
+    if given is None:
+        return None
+    match = re.fullmatch(r"\s*(\d+)\s*([KMGT]iB|B)?\s*", given)
+    if match is None:
+        raise click.BadParameter(f"{given!r} is not a size such as 16GiB, 512MiB or 1048576", param_hint=flag)
+    return int(match.group(1)) * _UNITS[match.group(2) or ""]
 
 
 def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | None:
@@ -735,8 +825,14 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
     chosen = [flag for flag, name in _CAPTURE_FLAGS if params[name]]
     if len(chosen) > 1 and ("--capture-everything" in chosen or "--default-captures" in chosen):
         raise click.UsageError(f"{' and '.join(chosen)} each say what runs capture: give one")
-    if params["outputs"] and not params["experiment"]:
-        raise click.UsageError("--output names a path of the --experiment it follows")
+    named = [_experiment(given) for given in params["experiments"]]
+    if params["outputs"]:
+        if len(named) != 1 or named[0][1]:
+            raise click.UsageError(
+                "--output names a path of the one --experiment NAME it comes with; for several, give each as "
+                "--experiment NAME=PATH[,PATH...]"
+            )
+        named = [(named[0][0], list(params["outputs"]))]
     current = ReeDirectory(layout).read_ree().subject.definition
     patch: dict[str, Any] = {}
     if params["name"] is not None:
@@ -755,6 +851,25 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
         patch["catalog"] = {**current.catalog.model_dump(mode="json"), **given}
     if params["artifact_path"] is not None:
         patch["experiment_environment"] = {"artifact_path": params["artifact_path"]}
+    hardware = {
+        "architectures": list(params["architectures"]) or None,
+        "cpus": params["cpus"],
+        "memory_bytes": _size_in_bytes("--memory", params["memory"]),
+        "free_disk_bytes": _size_in_bytes("--free-disk", params["free_disk"]),
+    }
+    here = {"arm64": "aarch64", "amd64": "x86_64"}.get(platform.machine().lower(), platform.machine().lower())
+    if params["architectures"] and here not in params["architectures"]:
+        click.echo(
+            click.style(
+                f"this machine is {here}, which the REE does not run on as declared: its runs here will show the "
+                "architecture need unmet",
+                fg="yellow",
+            ),
+            err=True,
+        )
+    if any(value is not None for value in hardware.values()):
+        declared = current.hardware_requirements.model_dump(mode="json") if current.hardware_requirements else {}
+        patch["hardware_requirements"] = {**declared, **{k: v for k, v in hardware.items() if v is not None}}
     if params["launch"] is not None:
         patch["launch"] = {} if params["launch"] else None
     if params["recorded_variables"]:
@@ -769,15 +884,14 @@ def _definition_patch(layout: ReeLayout, params: Params) -> dict[str, Any] | Non
     if params["default_captures"]:
         patch["turned_off_captures"] = None
         patch["turned_on_captures"] = None
-    if params["experiment"] or params["remove_experiment"]:
-        removed = {params["experiment"], *params["remove_experiment"]}
+    if named or params["remove_experiment"]:
+        removed = {*(name for name, _ in named), *params["remove_experiment"]}
         experiments = [
             {"name": item.name, "output_paths": [str(path) for path in item.output_paths]}
             for item in current.experiments
             if item.name not in removed
         ]
-        if params["experiment"]:
-            experiments.append({"name": params["experiment"], "output_paths": list(params["outputs"])})
+        experiments.extend({"name": name, "output_paths": outputs} for name, outputs in dict(named).items())
         patch["experiments"] = experiments
     return patch
 
@@ -958,10 +1072,21 @@ _HIDDEN: dict[type[BaseModel], tuple[str, ...]] = {
     SignReeCommand: _STAGED,
     SignReviewCommand: _STAGED,
 }
+
+
+def _local_file(context: click.Context, parameter: click.Parameter, given: str | None) -> Path | None:
+    if given is None:
+        return None
+    path = Path(unquote(urlsplit(given).path)) if given.startswith("file://") else Path(given)
+    if not path.is_file():
+        raise click.BadParameter(f"{given} is no file on this machine", context, parameter)
+    return path
+
+
 _ARCHIVE = click.Option(
     [ARCHIVE_OPTION, "archive"],
-    type=click.Path(dir_okay=False, exists=True, path_type=Path),
-    help="The archive to take, staged in the REE.",
+    callback=_local_file,
+    help="An archive on this machine, a path or file:// URL; the REE keeps a copy.",
 )
 _SIGNING: list[click.Parameter] = [
     click.Option(
@@ -1008,9 +1133,14 @@ _EXTRA: dict[type[BaseModel], list[click.Parameter]] = {
 }
 _MORE: dict[type[BaseModel], str] = {
     WriteScriptCommand: (
-        "SCRIPT is the script's KIND, or KIND:EXPERIMENT for an experiment's run or verify script, or its path in "
-        "the REE. The script is read on stdin: `ree write-script build_experiment_environment < build.sh`, "
-        "`ree write-script experiment_run:hello < run.sh`, `ree write-script experiment_verify:hello < verify.sh`."
+        "Editing the file in overlay/.ree/ does the same: the next command records the edit. SCRIPT is the "
+        "script's KIND, or KIND:EXPERIMENT for an experiment's run or verify script, or its path in the REE. The "
+        "file is read on stdin: `ree write-script build_experiment_environment < build.sh`, "
+        "`ree write-script experiment_run:hello < run.sh`, `ree write-script .ree/requirements.lock < lock.txt`."
+    ),
+    RemoveFileCommand: (
+        "Deleting the file from overlay/.ree/ does the same: the next command records the removal. "
+        "`ree remove-file .ree/requirements.lock`."
     ),
     PatchReeDefinitionCommand: (
         "Give the options for the common fields, or pipe a JSON patch of the definition's top-level fields on stdin."
@@ -1164,6 +1294,132 @@ def review_all(**params: Any) -> None:
     )
 
 
+_Planned = tuple[list[str], Command, bool]
+
+
+def _due(step: StepAudit) -> bool:
+    return step.evidence in ("missing", "stale")
+
+
+def _next_due(report: ReeStatusReport, tried: set[str]) -> _Planned | None:
+    audit = report.audit
+    planned: list[_Planned] = [
+        (["check-working-environment"], CheckWorkingEnvironmentCommand.model_validate({"args": {}}), False),
+        (["evaluate-reproducibility"], EvaluateReproducibilityCommand.model_validate({"args": {}}), False),
+        (["build-experiment-environment"], BuildExperimentEnvironmentCommand.model_validate({"args": {}}), False),
+        (
+            ["activate-experiment-environment"],
+            ActivateExperimentEnvironmentCommand.model_validate({"args": {}}),
+            False,
+        ),
+    ]
+    due = {
+        "check-working-environment": _due(audit.check_working_environment),
+        "evaluate-reproducibility": _due(audit.evaluate_reproducibility),
+        "build-experiment-environment": _due(audit.build_experiment_environment),
+        "activate-experiment-environment": _due(audit.activate_experiment_environment),
+    }
+    for experiment in audit.experiments:
+        name = experiment.name
+        if _due(experiment.run):
+            due[f"run-experiment {name}"] = True
+            planned.append(
+                (
+                    ["run-experiment", name],
+                    RunExperimentCommand.model_validate({"args": {"experiment_name": name}}),
+                    False,
+                )
+            )
+        elif _due(experiment.verify):
+            due[f"verify-experiment {name}"] = True
+            planned.append(
+                (
+                    ["verify-experiment", name],
+                    VerifyExperimentCommand.model_validate({"args": {"experiment_name": name}}),
+                    False,
+                )
+            )
+    if audit.build_experiment_environment.evidence == "current":
+        due["generate-sbom"] = _due(audit.generate_sbom)
+        planned.append((["generate-sbom"], GenerateSbomCommand.model_validate({"args": {}}), True))
+    if audit.generate_sbom.evidence == "current" and audit.evaluate_reproducibility.evidence == "current":
+        due["cross-check-sbom"] = _due(audit.cross_check_sbom)
+        planned.append((["cross-check-sbom"], CrossCheckSbomCommand.model_validate({"args": {}}), True))
+    return next(
+        (step for step in planned if due.get(" ".join(step[0])) and " ".join(step[0]) not in tried),
+        None,
+    )
+
+
+@cli.command(
+    "update",
+    cls=ReeCommand,
+    words=("update",),
+    outputs=Updated,
+    runs=True,
+    operations=(
+        "check_working_environment",
+        "evaluate_reproducibility",
+        "build_experiment_environment",
+        "activate_experiment_environment",
+        "run_experiment",
+        "verify_experiment",
+        "generate_sbom",
+        "cross_check_sbom",
+    ),
+    help=(
+        "Bring the REE up to date: run, in order, every step whose evidence is missing or stale, each experiment "
+        "run and then verified.\n\nStops at the first step that fails. The SBOM steps are optional: when one fails, "
+        "update says why and goes on. Acquiring the source, declaring the REE and sealing it stay yours."
+    ),
+)
+def update_cmd() -> None:
+    invocation = _invocation()
+    words = "update"
+    layout = _layout_or_refuse(invocation, words)
+    if ReeDirectory(layout).read_ree().seal is not None:
+        refuse(invocation, words, "precondition", "a sealed REE takes no further step")
+    steps: list[StepRun] = []
+    passed_over: list[str] = []
+    tried: set[str] = set()
+    last = ActionResult(status="succeeded")
+    failed_step: Command | None = None
+    if (
+        unrecorded := record_authored_edits(layout, emit=invocation.sink(), run_id=invocation.identity()[1])
+    ) is not None:
+        finish(invocation, words, unrecorded, ran=True)
+    while (planned := _next_due(get_ree_status(layout), tried)) is not None:
+        step_words, cmd, optional = planned
+        tried.add(" ".join(step_words))
+        if not invocation.machine:
+            click.echo(click.style(f"ree {' '.join(step_words)}", bold=True), err=True)
+        identity = invocation.identity(len(steps) + 1)
+        result = invocation.run(cmd, layout, identity=identity)
+        steps.append(StepRun(words=step_words, run_id=identity[1], status=result.status))
+        if result.status == "succeeded":
+            if not invocation.machine and result.outputs:
+                click.echo(_shown(outputs_of(str(cmd.operation), result), layout))
+            continue
+        if optional and result.status == "failed":
+            why = result.failure.message if result.failure else "it failed"
+            passed_over.append(f"{' '.join(step_words)}: {why}")
+            if not invocation.machine:
+                click.echo(click.style(f"{' '.join(step_words)} is optional, so update goes on", dim=True), err=True)
+            continue
+        last = result
+        failed_step = cmd
+        break
+    outputs = Updated(steps=steps, passed_over=passed_over)
+    finish(
+        invocation,
+        words,
+        last.model_copy(update={"outputs": outputs.model_dump(mode="json")}),
+        render_with=lambda _outputs: render.updated(outputs),
+        ran=True,
+        step=failed_step,
+    )
+
+
 READ_HELP: dict[type[BaseModel], str] = {
     InitRee: "Create an REE here (or at -C) and capture its first version; again, it keeps what is there.",
     ManifestQuery: "Print the REE's record (ree.json).",
@@ -1224,7 +1480,11 @@ def _init(invocation: Invocation, read: BaseModel) -> None:
         invocation,
         verb_of(InitRee),
         initialized,
-        render_with=lambda _outputs: f"{result.status.replace('_', ' ')} {root}\nnext: ree status",
+        render_with=lambda _outputs: (
+            f"{result.status.replace('_', ' ')} {root}\n"
+            "its scripts are yours to edit, in overlay/.ree/: they start from templates for a Python venv "
+            "(ree templates lists the others)\nnext: ree status"
+        ),
     )
 
 
@@ -1282,14 +1542,22 @@ def _lint_draft(invocation: Invocation, read: BaseModel) -> None:
     answer(invocation, "lint-draft", report)
 
 
-def _templates(invocation: Invocation, _read: BaseModel) -> None:
+def _templates(invocation: Invocation, read: BaseModel) -> None:
     catalog = script_template_catalog()
-    answer(
-        invocation,
-        "templates",
-        catalog,
-        render_with=lambda outputs: render.templates(type(catalog).model_validate(outputs)),
-    )
+    key = cast(TemplatesQuery, read).key
+    if key is None:
+        shown = render.templates(catalog)
+    elif key in KINDS:
+        section = catalog.of(key)
+        shown = "\n".join(f"{key}:{entry.key:<20} {entry.label}: {entry.description}" for entry in section.templates)
+    else:
+        entries = {f"{kind}:{entry.key}": entry for kind in KINDS for entry in catalog.of(kind).templates}
+        matching = [spelled for spelled in entries if key in (spelled, spelled.split(":")[1])]
+        if len(matching) != 1:
+            why = "names several templates" if matching else "is no template"
+            raise click.BadParameter(f"{key!r} {why}; one of {', '.join(entries)}", param_hint="KEY")
+        shown = entries[matching[0]].body.removesuffix("\n")
+    answer(invocation, "templates", catalog, render_with=lambda _outputs: shown)
 
 
 _READS: list[click.Command] = [
@@ -1609,48 +1877,6 @@ def deposit_cmd(doi: str | None, publish: bool, **params: Any) -> None:
 def _claim_named(name: str) -> VerifiedClaim | None:
     claim = name.removesuffix(SIGNATURE_SUFFIX)
     return "author_approval" if claim == "author_approval" else None
-
-
-@cli.command(
-    "edit",
-    cls=ReeCommand,
-    words=("edit",),
-    outputs=ScriptEdited,
-    runs=True,
-    operations=("write_script",),
-    help=(
-        "Edit one of the REE's scripts, SCRIPT as KIND[:EXPERIMENT], in $VISUAL or $EDITOR, and write it.\n\nA script "
-        "not written yet starts from its default template. The edit is written only if the script did not "
-        "change\nmeanwhile."
-    ),
-)
-@click.argument("script", type=TARGET)
-def edit_cmd(script: ScriptTargetSelectorArg) -> None:
-    invocation = _invocation()
-    layout = _layout_or_refuse(invocation, "edit")
-    if invocation.machine or not _at_terminal():
-        refuse(invocation, "edit", "validation", "edit needs a terminal: write a script with `ree write-script`")
-    store = ReeDirectory(layout)
-    if store.read_ree().seal is not None:
-        refuse(invocation, "edit", "precondition", "a sealed REE takes no edits")
-    path = resolve_target(script).path
-    before = _overlay_text(layout, path)
-    edited = click.edit(before if before is not None else _template(script.kind), extension=".sh", require_save=True)
-    if edited is None or edited == before:
-        answer(
-            invocation, "edit", ScriptEdited(path=path, changed=False), render_with=lambda _outputs: f"{path} unchanged"
-        )
-    etag = script_etag(store, path) or ""
-    write = WriteScriptCommand(args=WriteScriptArgs(path=path, content=edited, expected_etag=etag))
-    written = invocation.run(write, layout)
-    outputs = ScriptEdited(path=path, changed=True).model_dump(mode="json")
-    finish(
-        invocation,
-        "edit",
-        written.model_copy(update={"outputs": outputs}) if written.status == "succeeded" else written,
-        render_with=lambda _outputs: f"wrote {path}",
-        ran=True,
-    )
 
 
 def _template(kind: TargetKind) -> str:

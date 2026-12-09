@@ -115,7 +115,14 @@ def test_init_names_the_ree_after_its_directory(root: Path) -> None:
     result = ree(root, "initialize-ree")
 
     assert result.exit_code == 0, result.output
-    assert result.stdout.splitlines() == [f"initialised {root}", "next: ree status"]
+    assert result.stdout.splitlines() == [
+        f"initialised {root}",
+        (
+            "its scripts are yours to edit, in overlay/.ree/: they start from templates for a Python venv "
+            "(ree templates lists the others)"
+        ),
+        "next: ree status",
+    ]
     assert ReeDirectory(ReeLayout(root=root)).read_ree().subject.definition.name == "ree"
 
 
@@ -188,17 +195,17 @@ def test_without_c_the_nearest_ree_above_the_current_directory_is_the_one(
 
 
 def test_a_command_writes_its_result_to_stdout_and_its_logs_to_stderr(initialized: Path) -> None:
-    result = machine(initialized, "--run-id", "run-1", "write-script", BUILD_SCRIPT, input="echo build\n")
+    result = machine(initialized, "--run-id", "run-1", "patch-ree-definition", "--version", "2")
     assert result.exit_code == 0, result.output
 
     assert ActionResult.model_validate_json(result.stdout.strip()).status == "succeeded"
     layout = ReeLayout(root=initialized)
-    assert layout.overlay_file(BUILD_SCRIPT).read_text() == "echo build\n"
+    assert ReeDirectory(layout).read_ree().subject.definition.catalog.version == "2"
     events = _stderr_events(result)
-    assert events[0] == {"type": "started", "run_id": "run-1", "operation": "write_script"}
+    assert events[0] == {"type": "started", "run_id": "run-1", "operation": "patch_ree_definition"}
     assert all(event["type"] == "log" for event in events[1:])
     frames = [json.loads(line) for line in layout.run_log("run-1").read_text().splitlines()]
-    assert {frame["type"] for frame in frames} == {"command", "log", "result"}
+    assert {frame["type"] for frame in frames} >= {"command", "result"}
 
 
 def test_an_explicit_context_joins_the_result_the_logs_and_the_history(
@@ -213,9 +220,9 @@ def test_an_explicit_context_joins_the_result_the_logs_and_the_history(
         "reused-run",
         "--context",
         context.model_dump_json(),
-        "write-script",
-        BUILD_SCRIPT,
-        input="x",
+        "patch-ree-definition",
+        "--version",
+        "2",
     )
 
     assert invocation.exit_code == 0, invocation.output
@@ -232,15 +239,15 @@ def test_an_explicit_context_joins_the_result_the_logs_and_the_history(
 
 
 def test_the_run_log_records_the_whole_command_and_result_untruncated(initialized: Path) -> None:
-    content = "echo build\n" + "x" * 4000
-    result = machine(initialized, "--run-id", "run-2", "write-script", BUILD_SCRIPT, input=content)
+    content = "A description " + "x" * 4000
+    result = machine(initialized, "--run-id", "run-2", "patch-ree-definition", "--description", content)
     assert result.exit_code == 0, result.output
 
     frames = [json.loads(line) for line in ReeLayout(root=initialized).run_log("run-2").read_text().splitlines()]
     [command_frame] = [frame for frame in frames if frame["type"] == "command"]
     [result_frame] = [frame for frame in frames if frame["type"] == "result"]
     assert {frame["run_id"] for frame in frames} == {"run-2"}
-    assert command_frame["command"]["args"]["content"] == content
+    assert command_frame["command"]["args"]["patch"]["catalog"]["description"] == content
     assert result_frame["result"]["status"] == "succeeded"
     assert frames.index(command_frame) == 0
     assert frames.index(result_frame) == len(frames) - 1
@@ -329,7 +336,7 @@ def test_a_canceled_run_exits_canceled_and_clears_its_marker(initialized: Path) 
     layout = ReeLayout(root=initialized)
     layout.run_cancel_marker("run-1").touch()
 
-    result = machine(initialized, "--run-id", "run-1", "write-script", BUILD_SCRIPT, input="echo build\n")
+    result = machine(initialized, "--run-id", "run-1", "patch-ree-definition", "--version", "2")
 
     assert result.exit_code == CANCELED
     assert ActionResult.model_validate_json(result.stdout.strip()).status == "canceled"
@@ -348,19 +355,19 @@ def test_a_stop_signal_cancels_the_run_cooperatively_and_the_handler_is_restored
     monkeypatch.setattr(session_module, "run_command", interrupted)
     before = signal.getsignal(stop)
 
-    result = machine(initialized, "--run-id", "run-1", "write-script", BUILD_SCRIPT, input="echo build\n")
+    result = machine(initialized, "--run-id", "run-1", "patch-ree-definition", "--version", "2")
 
     assert ActionResult.model_validate_json(result.stdout.strip()).status == "canceled"
     assert signal.getsignal(stop) is before
 
 
 def test_a_person_reads_plain_lines_and_the_outcome(initialized: Path) -> None:
-    result = ree(initialized, "write-script", BUILD_SCRIPT, input="echo build\n")
+    result = ree(initialized, "patch-ree-definition", "--version", "2")
 
     assert result.exit_code == 0, result.output
-    assert result.stdout == ""
+    assert result.stdout.startswith("revision sha256:")
     assert "{" not in result.stderr
-    assert result.stderr.strip().endswith("write-script succeeded")
+    assert "patch-ree-definition succeeded" in result.stderr
 
 
 def test_a_person_sees_why_a_command_was_refused(initialized: Path) -> None:
@@ -448,7 +455,8 @@ def test_the_steps_shared_with_run_sh_have_its_names_and_its_summaries() -> None
 
 
 def test_cat_round_trips_workspace_bytes(initialized: Path) -> None:
-    assert machine(initialized, "write-script", BUILD_SCRIPT, input="payload\n").exit_code == 0
+    ReeLayout(root=initialized).overlay_file(BUILD_SCRIPT).write_text("payload\n")
+    assert machine(initialized, "patch-ree-definition", "--version", "2").exit_code == 0
 
     result = ree(initialized, "cat", f"workspace/{BUILD_SCRIPT}")
     assert result.exit_code == 0
@@ -481,22 +489,20 @@ def test_cat_refuses_a_path_out_of_the_ree_as_a_result_under_json(initialized: P
 
 def test_show_reflects_workspace_files(initialized: Path) -> None:
     assert machine(initialized, "patch-ree-definition", "--experiment", "hello").exit_code == 0
-    assert (
-        machine(initialized, "write-script", "ree-scripts/experiments/hello.sh", input="print('hi')\n").exit_code == 0
-    )
+    ReeLayout(root=initialized).overlay_file(".ree/experiments/hello.sh").write_text("print('hi')\n")
+    assert machine(initialized, "patch-ree-definition", "--version", "2").exit_code == 0
 
     result = machine(initialized, "show")
     assert result.exit_code == 0
     document = outputs(result)
     assert "ree_id" not in document
-    assert any(f.get("path") == "ree-scripts/experiments/hello.sh" for f in document["workspace_files"])
+    assert any(f.get("path") == ".ree/experiments/hello.sh" for f in document["workspace_files"])
 
 
 def test_show_summary_omits_inline_file_content(initialized: Path) -> None:
     assert machine(initialized, "patch-ree-definition", "--experiment", "hello").exit_code == 0
-    assert (
-        machine(initialized, "write-script", "ree-scripts/experiments/hello.sh", input="print('hi')\n").exit_code == 0
-    )
+    ReeLayout(root=initialized).overlay_file(".ree/experiments/hello.sh").write_text("print('hi')\n")
+    assert machine(initialized, "patch-ree-definition", "--version", "2").exit_code == 0
 
     result = machine(initialized, "show", "--summary")
 
@@ -517,12 +523,12 @@ def test_a_person_reads_the_ree_as_a_summary(initialized: Path) -> None:
 
 
 def test_a_person_reads_the_log_one_attempt_a_line(initialized: Path) -> None:
-    assert ree(initialized, "write-script", BUILD_SCRIPT, input="echo build\n").exit_code == 0
+    assert ree(initialized, "patch-ree-definition", "--version", "2").exit_code == 0
 
     result = ree(initialized, "log")
 
     assert result.exit_code == 0, result.output
-    [line] = [line for line in result.stdout.splitlines() if "write_script" in line]
+    [line] = [line for line in result.stdout.splitlines() if "patch_ree_definition" in line]
     assert "succeeded" in line
 
 
@@ -579,13 +585,13 @@ def test_a_person_at_a_terminal_confirms_a_seal_seeing_what_is_not_complete(
 ) -> None:
     monkeypatch.setattr(cli_module, "_at_terminal", lambda: True)
 
-    declined = ree(initialized, "seal-ree", input="n\n")
+    declined = ree(initialized, "seal-ree", "--no-experiment-environment-included", input="n\n")
 
     assert declined.exit_code == 1
     assert "Not complete: Acquire source" in declined.stderr
     assert ReeDirectory(ReeLayout(root=initialized)).read_ree().seal is None
 
-    confirmed = ree(initialized, "seal-ree", input="y\n")
+    confirmed = ree(initialized, "seal-ree", "--no-experiment-environment-included", input="y\n")
 
     assert confirmed.exit_code == 0, confirmed.output
     assert ReeDirectory(ReeLayout(root=initialized)).read_ree().seal is not None
@@ -594,7 +600,7 @@ def test_a_person_at_a_terminal_confirms_a_seal_seeing_what_is_not_complete(
 def test_a_workbench_seals_without_being_asked(initialized: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli_module, "_at_terminal", lambda: True)
 
-    result = machine(initialized, "seal-ree")
+    result = machine(initialized, "seal-ree", "--no-experiment-environment-included")
 
     assert result.exit_code == 0, result.output
     assert ActionResult.model_validate_json(result.stdout).status == "succeeded"

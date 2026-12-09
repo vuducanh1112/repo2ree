@@ -7,14 +7,23 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any, TextIO
 
+from repo2ree_core.domain.ree.transitions import revision_of
 from repo2ree_core.operations.capture import settle_interrupted
 from repo2ree_core.operations.dispatch import run_command
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
+from repo2ree_core.persistence.repository import load_ree
 from repo2ree_core.persistence.run_lock import holding_ree
 from repo2ree_core.workspace.integrity import find_drift, recordable_edits
-from repo2ree_protocol.command import Command, WriteScriptArgs, WriteScriptCommand
+from repo2ree_protocol.command import (
+    Command,
+    PatchReeDefinitionCommand,
+    RemoveFileArgs,
+    RemoveFileCommand,
+    WriteScriptArgs,
+    WriteScriptCommand,
+)
 from repo2ree_protocol.execution import ExecutionContext
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult
@@ -32,6 +41,17 @@ from repo2ree_telemetry.spans import (
 tracer = get_tracer(__name__)
 
 _STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT)
+
+
+def record_authored_edits(layout: ReeLayout, *, emit: LogSink, run_id: str) -> ActionResult | None:
+    with holding_ree(layout, run_id) as holder:
+        if holder is not None:
+            return ActionResult.failed(
+                "conflict", f"another command is running in this REE (run {holder}); wait for it, or cancel it"
+            )
+        settle_leftover_attempts(layout, log=emit)
+        recorded = pick_up_authored_edits(layout, log=emit)
+    return next((result for result in recorded if result.status != "succeeded"), None)
 
 
 def run_session(
@@ -95,7 +115,9 @@ def _run_held(
     context: ExecutionContext,
 ) -> ActionResult:
     settle_leftover_attempts(layout, log=log)
-    pick_up_authored_edits(layout, log=log, invocation=context)
+    before = _revision(layout)
+    recorded = pick_up_authored_edits(layout, log=log, invocation=context)
+    cmd = _past_authored_edits(cmd, layout, before, recorded)
     with tracer.start_as_current_span(f"session.{cmd.operation}") as span:
         CommandSpanAttrs(operation=str(cmd.operation), run_id=run_id, execution=context).apply(span)
         result = run_command(
@@ -112,6 +134,18 @@ def _run_held(
         record_result_evidence(span, result)
         record_result_boundary(span, "session.completed", result)
     return result
+
+
+def _revision(layout: ReeLayout) -> str | None:
+    return str(revision_of(load_ree(layout))) if ReeDirectory(layout).manifest_exists() else None
+
+
+def _past_authored_edits(cmd: Command, layout: ReeLayout, before: str | None, recorded: list[ActionResult]) -> Command:
+    if not isinstance(cmd, PatchReeDefinitionCommand) or cmd.args.expected_version != before or before is None:
+        return cmd
+    if not recorded or any(result.status != "succeeded" for result in recorded):
+        return cmd
+    return cmd.model_copy(update={"args": cmd.args.model_copy(update={"expected_version": _revision(layout)})})
 
 
 def request_cancel(layout: ReeLayout, run_id: str) -> None:
@@ -142,26 +176,33 @@ def pick_up_authored_edits(
     if edits and store.read_ree().seal is not None:
         return []
     results: list[ActionResult] = []
-    for script in edits:
-        try:
-            content = layout.overlay_file(script).read_bytes().decode()
-        except UnicodeDecodeError:
-            log("system", "warn", f"{OVERLAY}/{script} is not text, so it is not recorded")
-            return results
-        log("system", "info", f"recording your edit to {OVERLAY}/{script}")
+    for change in edits:
+        command: WriteScriptCommand | RemoveFileCommand
+        if change.removed:
+            log("system", "info", f"recording that you removed {OVERLAY}/{change.path}")
+            command = RemoveFileCommand(args=RemoveFileArgs(path=change.path))
+        else:
+            try:
+                content = layout.overlay_file(change.path).read_bytes().decode()
+            except UnicodeDecodeError:
+                log("system", "warn", f"{OVERLAY}/{change.path} is not text, so it is not recorded")
+                return results
+            log("system", "info", f"recording your edit to {OVERLAY}/{change.path}")
+            command = WriteScriptCommand(args=WriteScriptArgs(path=change.path, content=content))
         context = ExecutionContext.new(ree_id=invocation.ree_id if invocation else None)
         if invocation is not None:
             context = context.model_copy(update={"dispatch_record": invocation.dispatch_record})
-        results.append(
-            run_command(
-                WriteScriptCommand(args=WriteScriptArgs(path=script, content=content)),
-                layout=layout,
-                log=log,
-                run_id=f"edit-{context.attempt_id}",
-                context=context,
-                records_edit=script,
-            )
+        result = run_command(
+            command,
+            layout=layout,
+            log=log,
+            run_id=f"edit-{context.attempt_id}",
+            context=context,
+            records_edit=change.path,
         )
+        results.append(result)
+        if result.status != "succeeded":
+            return results
     return results
 
 

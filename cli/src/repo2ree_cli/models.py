@@ -47,3 +47,10 @@ class ReviewRun(_Outputs):
     review_id: str
     steps: list[StepRun] = Field(default_factory=list)
     review: ReviewRecord | None = None
+
+
+class Updated(_Outputs):
+    steps: list[StepRun] = Field(default_factory=list)
+    passed_over: list[str] = Field(
+        default_factory=list, description="The optional steps that failed, each with why; the update went on."
+    )

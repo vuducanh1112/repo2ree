@@ -53,7 +53,7 @@ describe("mapReviewRecord", () => {
           verification: {
             outputs_basis: "independent",
             verdict: "holds",
-            verify_script_path: "ree-scripts/experiments/hello.verify.sh",
+            verify_script_path: ".ree/experiments/hello.verify.sh",
             expected_verify_script_digest: "v",
             verify_script_digest: "v",
             exit_code: 0,
@@ -85,7 +85,7 @@ describe("mapReviewRecord", () => {
       verification: {
         outputsBasis: "independent",
         verdict: "holds",
-        verifyScriptPath: "ree-scripts/experiments/hello.verify.sh",
+        verifyScriptPath: ".ree/experiments/hello.verify.sh",
         exitCode: 0,
       },
     });

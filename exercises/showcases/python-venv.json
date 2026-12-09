@@ -1,0 +1,165 @@
+{
+  "summary": "A pip venv is inferred, built, run, sealed and published; a reviewer reproduces the experiment in it.",
+  "showcase": "python_venv",
+  "machine": "bare",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "python-venv"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "python_venv"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-venv.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "python-pip-hello",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/python-pip-hello.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "python_venv",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/python-pip-hello.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "python_venv",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "python_venv",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "build_experiment_environment"
+          }
+        ],
+        "write": "root-pip-requirements-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "venv-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "description": "repo2ree's python_venv showcase: python-pip-hello",
+        "license": "CC-BY-4.0",
+        "contributors": [
+          "repo2ree testbed"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "reserve_doi",
+        "archive": "zenodo"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "deposit",
+        "archive": "zenodo",
+        "publish": true
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "python-venv-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author",
+        "via": "zenodo"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "python-pip-hello": "identical"
+      }
+    }
+  ]
+}

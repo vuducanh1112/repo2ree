@@ -19,25 +19,26 @@ from repo2ree_protocol.command import (
     SealReeCommand,
     SuggestScriptsCommand,
     VerifyExperimentCommand,
-    WriteScriptCommand,
 )
 from repo2ree_protocol.verbs import VERBS
 from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.model import Ree
 
+UPDATE = "update"
 
-def _commands(*commands: type[BaseModel]) -> list[str]:
-    return [" ".join(VERBS[command]) for command in commands]
+
+def _commands(*commands: type[BaseModel], update: bool = True) -> list[str]:
+    return [*(" ".join(VERBS[command]) for command in commands), *((UPDATE,) if update else ())]
 
 
 REE_STEPS: tuple[ReeStep, ...] = (
-    ReeStep(key="acquire_source", order=1, commands=_commands(AcquireSourceCommand)),
-    ReeStep(key="metadata", order=2, commands=_commands(PatchReeDefinitionCommand)),
-    ReeStep(key="hardware", order=3, commands=_commands(PatchReeDefinitionCommand)),
+    ReeStep(key="acquire_source", order=1, commands=_commands(AcquireSourceCommand, update=False)),
+    ReeStep(key="metadata", order=2, commands=_commands(PatchReeDefinitionCommand, update=False)),
+    ReeStep(key="hardware", order=3, optional=True, commands=_commands(PatchReeDefinitionCommand, update=False)),
     ReeStep(
         key="check_working_environment",
         order=4,
-        commands=_commands(WriteScriptCommand, PatchReeDefinitionCommand, CheckWorkingEnvironmentCommand),
+        commands=_commands(CheckWorkingEnvironmentCommand),
     ),
     ReeStep(
         key="evaluate_reproducibility",
@@ -49,17 +50,19 @@ REE_STEPS: tuple[ReeStep, ...] = (
         key="build_experiment_environment",
         order=6,
         requires=["acquire_source"],
-        commands=_commands(BuildExperimentEnvironmentCommand, SuggestScriptsCommand, WriteScriptCommand),
+        commands=_commands(BuildExperimentEnvironmentCommand, SuggestScriptsCommand),
     ),
     ReeStep(
         key="generate_sbom",
         order=7,
+        optional=True,
         requires=["build_experiment_environment"],
         commands=_commands(GenerateSbomCommand),
     ),
     ReeStep(
         key="cross_check_sbom",
         order=8,
+        optional=True,
         requires=["generate_sbom", "evaluate_reproducibility"],
         commands=_commands(CrossCheckSbomCommand),
     ),
@@ -78,10 +81,9 @@ REE_STEPS: tuple[ReeStep, ...] = (
             VerifyExperimentCommand,
             PatchReeDefinitionCommand,
             SuggestScriptsCommand,
-            WriteScriptCommand,
         ),
     ),
-    ReeStep(key="seal_ree", order=11, commands=_commands(SealReeCommand)),
+    ReeStep(key="seal_ree", order=11, commands=_commands(SealReeCommand, update=False)),
 )
 
 
@@ -146,4 +148,6 @@ def ree_steps(ree: Ree, audit: ReeAudit) -> ReeSteps:
 
     states = [ReeStepState(**step.model_dump(), status=status(step)) for step in REE_STEPS]
     ready = [state for state in states if state.status == "ready" and ree.seal is None]
-    return ReeSteps(steps=states, next=min(ready, key=lambda state: state.order).key if ready else None)
+    required = [state for state in ready if not state.optional]
+    following = min(required or ready, key=lambda state: (state.key == "seal_ree", state.order), default=None)
+    return ReeSteps(steps=states, next=following.key if following else None)

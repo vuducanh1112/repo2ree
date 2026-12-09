@@ -24,17 +24,18 @@ from repo2ree_ree.working_environment import WorkingEnvironmentObservation
 RECEIPT_SCHEMA_VERSION: Literal[1] = 1
 
 _ARTIFACT_PATH = "definition.experiment_environment.artifact_path"
-_BUILD_SCRIPT = "overlay/ree-scripts/build_experiment_environment.sh"
-_ACTIVATE_SCRIPT = "overlay/ree-scripts/activate_experiment_environment.sh"
-_LAUNCH_SCRIPT = "overlay/ree-scripts/launch.sh"
-_CHECK_SCRIPT = "overlay/ree-scripts/check_working_environment.sh"
-_RUN_SCRIPT = "overlay/ree-scripts/experiments/{experiment_slug}.sh"
-_VERIFY_SCRIPT = "overlay/ree-scripts/experiments/{experiment_slug}.verify.sh"
+_BUILD_SCRIPT = "overlay/.ree/build_experiment_environment.sh"
+_ACTIVATE_SCRIPT = "overlay/.ree/activate_experiment_environment.sh"
+_LAUNCH_SCRIPT = "overlay/.ree/launch.sh"
+_CHECK_SCRIPT = "overlay/.ree/check_working_environment.sh"
+_RUN_SCRIPT = "overlay/.ree/experiments/{experiment_slug}.sh"
+_VERIFY_SCRIPT = "overlay/.ree/experiments/{experiment_slug}.verify.sh"
 _ENVIRONMENT = ("workspace/{experiment_environment}", "artifacts/{experiment_environment}")
 
 SnapshotDigest = Annotated[Digest, digest_of("file", "snapshot.tar.gz")]
 HistoryDigest = Annotated[Digest, digest_of("file", "source-history.bundle")]
 OverlayDigest = Annotated[Digest, digest_of("tree", "overlay")]
+ExtraFilesDigest = Annotated[Digest, digest_of("tree", "overlay/.ree")]
 ReportDigest = Annotated[Digest, digest_of("file", "artifacts/reproducibility-report.json")]
 SbomDigest = Annotated[Digest, digest_of("file", "artifacts/sbom.json")]
 BuildScriptDigest = Annotated[Digest, digest_of("file", _BUILD_SCRIPT)]
@@ -128,6 +129,7 @@ class BuildExperimentEnvironmentReceipt(ReceiptEnvelope):
     snapshot_digest: SnapshotDigest
     build_experiment_environment_script_path: OverlayPath
     build_experiment_environment_script_digest: BuildScriptDigest
+    extra_files_digest: ExtraFilesDigest
     artifact_path: ExperimentEnvironmentPath
     produced_artifact_digest: EnvironmentDigest
     working_environment: WorkingEnvironmentObservation | None = None
@@ -173,6 +175,7 @@ class ActivateExperimentEnvironmentReceipt(ReceiptEnvelope):
     experiment_environment_path: ExperimentEnvironmentPath | None = None
     experiment_environment_digest: OptionalEnvironmentDigest = None
     activate_experiment_environment_script_digest: ActivateScriptDigest
+    extra_files_digest: ExtraFilesDigest
     exit_code: Literal[0] = 0
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
@@ -187,6 +190,10 @@ class RunExperimentReceipt(ReceiptEnvelope):
     experiment_environment_digest: OptionalEnvironmentDigest = None
     activate_experiment_environment_script_digest: ActivateScriptDigest
     run_script_digest: RunScriptDigest
+    extra_files_digest: ExtraFilesDigest
+    output_paths: tuple[WorkspacePath, ...] = Field(
+        default=(), description="The outputs the experiment declared when it ran."
+    )
     run_exit_code: Literal[0] = 0
     working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
@@ -200,6 +207,7 @@ class VerifyExperimentReceipt(ReceiptEnvelope):
     experiment_name: str = Field(min_length=1)
     snapshot_digest: SnapshotDigest
     verify_script_digest: VerifyScriptDigest
+    extra_files_digest: ExtraFilesDigest
     verified_run_id: RunId
     verified_output_digest: VerifiedOutputDigest
     exit_code: Literal[0] = 0

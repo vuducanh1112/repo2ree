@@ -15,7 +15,7 @@ function report(
   return {
     schema_version: 1,
     engine_version: "1",
-    target: { kind, experiment_name: experimentName, path: `ree-scripts/${kind}.sh` },
+    target: { kind, experiment_name: experimentName, path: `.ree/${kind}.sh` },
     findings: [],
     tiers: [{ tier: "contract", status: "ran" }],
   } as LintReport;
@@ -44,7 +44,7 @@ describe("selectReport", () => {
   it("returns nothing for a script that is not written yet", () => {
     const response = {
       reports: [],
-      missing_scripts: ["ree-scripts/build_experiment_environment.sh"],
+      missing_scripts: [".ree/build_experiment_environment.sh"],
     };
     expect(selectReport(response, { kind: "build_experiment_environment" })).toBeUndefined();
   });

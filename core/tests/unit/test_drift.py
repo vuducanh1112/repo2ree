@@ -73,7 +73,7 @@ def test_a_record_changed_outside_ree_is_refused_and_never_absorbed(ree):
     assert git(ree, "rev-parse", "HEAD") == head
     assert json.loads(ree.manifest.read_text())["subject"]["definition"]["name"] == "by hand"
     [record] = [item for item in read_operation_history(ree).operations if item.run_id == "patch-run"]
-    assert record.drift_found == [DriftedFile(path="ree.json", part="records")]
+    assert record.drift_found == [DriftedFile(path="ree.json", part="records", refused="ree records it")]
 
 
 def test_a_record_ree_cannot_read_any_longer_is_refused_as_drift_and_put_back_carries_on(ree):
@@ -81,7 +81,7 @@ def test_a_record_ree_cannot_read_any_longer_is_refused_as_drift_and_put_back_ca
     head = git(ree, "rev-parse", "HEAD")
     ree.manifest.write_text("changed outside ree")
 
-    assert find_drift(ree) == [DriftedFile(path="ree.json", part="records")]
+    assert find_drift(ree) == [DriftedFile(path="ree.json", part="records", refused="ree records it")]
     result = patch(ree)
 
     assert result.status == "failed"
@@ -148,6 +148,28 @@ def test_a_script_edited_in_the_overlay_is_recorded_by_an_attempt_that_writes_it
     assert patch(ree).status == "succeeded"
 
 
+def test_files_written_by_hand_are_each_recorded_in_a_commit_of_their_own(ree):
+    written = {".ree/Dockerfile": "FROM scratch\n", ".ree/results.sha256": "0  results\n"}
+    for path, content in written.items():
+        ree.overlay_file(path).write_text(content)
+
+    recorded = pick_up_authored_edits(ree, log=lambda *a: None)
+
+    assert [result.status for result in recorded] == ["succeeded", "succeeded"]
+    commits = [result.history.after_snapshot_id for result in recorded if result.history is not None]
+    changed = [
+        git(ree, "diff-tree", "--no-commit-id", "--name-only", "-r", commit).split()
+        for commit in commits
+        if commit is not None
+    ]
+    assert len(changed) == len(recorded)
+    assert sorted(changed) == sorted(
+        [["overlay/.ree/Dockerfile", "ree.json"], ["overlay/.ree/results.sha256", "ree.json"]]
+    )
+    assert {path: ree.overlay_file(path).read_text() for path in written} == written
+    assert find_drift(ree) == []
+
+
 def test_an_overlay_edit_beside_other_drift_is_not_recorded(ree):
     script = ree.overlay_file(RESERVED_LAUNCH_SCRIPT)
     script.write_text(script.read_text() + "echo edited\n")
@@ -204,7 +226,9 @@ def test_a_commit_made_outside_ree_is_drift_even_when_the_files_are_as_they_were
     by_hand = git(ree, *identity, "commit-tree", f"{head}^{{tree}}", "-p", head, "-m", "by hand")
     git(ree, "update-ref", "refs/heads/ree-history", by_hand)
 
-    assert find_drift(ree) == [DriftedFile(path=".git/refs/heads/ree-history", part="history")]
+    assert find_drift(ree) == [
+        DriftedFile(path=".git/refs/heads/ree-history", part="history", refused="ree records it")
+    ]
     assert patch(ree).status == "failed"
 
 
@@ -214,7 +238,9 @@ def test_a_file_changed_in_a_review_is_drift_of_the_ree(ree):
     initialize_ree(review, name="review")
     review.overlay_file(RESERVED_LAUNCH_SCRIPT).write_text("echo changed in the review\n")
 
-    assert find_drift(ree) == [DriftedFile(path=f"reviews/review-1/overlay/{RESERVED_LAUNCH_SCRIPT}", part="overlay")]
+    assert find_drift(ree) == [
+        DriftedFile(path=f"reviews/review-1/overlay/{RESERVED_LAUNCH_SCRIPT}", part="overlay", refused="ree records it")
+    ]
     assert patch(ree).status == "failed"
 
 
@@ -317,7 +343,7 @@ def test_a_history_reset_is_found_by_the_reflog(ree):
     left = git(ree, "rev-parse", "refs/heads/ree-history")
     git(ree, "update-ref", "refs/heads/ree-history", first)
 
-    assert DriftedFile(path=".git/refs/heads/ree-history", part="history") in find_drift(ree)
+    assert DriftedFile(path=".git/refs/heads/ree-history", part="history", refused="ree records it") in find_drift(ree)
     refused = patch(ree, "third")
     assert refused.failure is not None
     assert f"git update-ref refs/heads/ree-history {left}" in refused.failure.message
@@ -329,7 +355,7 @@ def test_a_history_reset_to_a_commit_of_ree_s_while_the_reflog_is_lost_is_found_
     git(ree, "reflog", "expire", "--expire=now", "--all")
     git(ree, "update-ref", "refs/heads/ree-history", first)
 
-    assert find_drift(ree) == [DriftedFile(path="ree.json", part="records")]
+    assert find_drift(ree) == [DriftedFile(path="ree.json", part="records", refused="ree records it")]
     assert patch(ree, "third").status == "failed"
     assert git(ree, "rev-parse", "refs/heads/ree-history") == first
 
@@ -348,7 +374,7 @@ def test_a_commit_amended_with_git_names_another_tree_than_its_own(ree):
 
     with open_history(ree) as history:
         assert history.unrecorded(amended) == "it names another tree than its own, as a commit amended by git does"
-    assert DriftedFile(path=".git/refs/heads/ree-history", part="history") in find_drift(ree)
+    assert DriftedFile(path=".git/refs/heads/ree-history", part="history", refused="ree records it") in find_drift(ree)
 
 
 def test_a_commit_copied_onto_another_parent_names_another_parent_than_its_own(ree):

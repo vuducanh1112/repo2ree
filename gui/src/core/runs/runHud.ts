@@ -26,7 +26,13 @@ export const RUN_HUD_TABS = [
     key: "authoring",
     abbrev: "EDIT",
     label: "Authoring",
-    operations: ["patch_ree_definition", "write_script", "suggest_scripts", "lint_scripts"],
+    operations: [
+      "patch_ree_definition",
+      "write_script",
+      "remove_file",
+      "suggest_scripts",
+      "lint_scripts",
+    ],
   },
   {
     key: "build_experiment_environment",

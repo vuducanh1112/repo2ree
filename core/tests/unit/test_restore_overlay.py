@@ -8,7 +8,7 @@ from repo2ree_core.bundle.repository_restore import verify_overlay
 
 
 def test_a_loaded_ree_may_hold_its_scripts_in_its_overlay(tmp_path: Path) -> None:
-    script = tmp_path / "overlay/ree-scripts/experiments/hello.verify.sh"
+    script = tmp_path / "overlay/.ree/experiments/hello.verify.sh"
     script.parent.mkdir(parents=True)
     script.write_text("#!/bin/sh\n")
     verify_overlay(tmp_path)

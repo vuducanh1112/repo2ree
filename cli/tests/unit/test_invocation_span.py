@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 
 from repo2ree_cli.cli import REFUSED
-from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
 
 TRACE_ID = "a" * 32
 PARENT_SPAN_ID = "b" * 16
@@ -68,13 +67,11 @@ def test_a_read_is_one_span_under_the_callers_trace(root: Path, trace_file: Path
 
 
 def test_a_run_nests_its_session_under_the_invocation(root: Path, trace_file: Path) -> None:
-    completed = ree(
-        trace_file, "-C", str(root), "--json", "write-script", RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT, input="x"
-    )
+    completed = ree(trace_file, "-C", str(root), "--json", "patch-ree-definition", "--version", "2")
 
     assert completed.returncode == 0, completed.stderr
-    invocation = named(trace_file, "ree write-script")
-    session = named(trace_file, "session.write_script")
+    invocation = named(trace_file, "ree patch-ree-definition")
+    session = named(trace_file, "session.patch_ree_definition")
     assert session["parent_id"] == invocation["context"]["span_id"]
     assert invocation["attributes"]["repo2ree.status"] == "succeeded"
 

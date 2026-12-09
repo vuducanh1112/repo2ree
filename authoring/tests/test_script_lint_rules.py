@@ -18,7 +18,7 @@ def _lint(
     declarations: ScriptDeclarations | None = None,
 ) -> LintReport:
     return lint_script(
-        ScriptTarget(kind=kind, path="ree-scripts/experiments/e.sh"),
+        ScriptTarget(kind=kind, path=".ree/experiments/e.sh"),
         source,
         declarations=declarations,
         tiers=CONTRACT_ONLY,

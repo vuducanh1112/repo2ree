@@ -12,7 +12,7 @@ function report(overrides: Record<string, unknown> = {}) {
     engine_version: "1",
     target: {
       kind: "build_experiment_environment",
-      path: "ree-scripts/build_experiment_environment.sh",
+      path: ".ree/build_experiment_environment.sh",
     },
     findings: [],
     tiers: [{ tier: "contract", status: "ran" }],
@@ -26,7 +26,7 @@ const FINDING = {
   severity: "warning",
   blocking: false,
   message: "The command is piped, so a failing run can be recorded as a pass.",
-  path: "ree-scripts/build_experiment_environment.sh",
+  path: ".ree/build_experiment_environment.sh",
   line: 4,
 };
 

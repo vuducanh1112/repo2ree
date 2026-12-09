@@ -1,0 +1,499 @@
+{
+  "summary": "Each workflow of an ARC, and all of them, reproduce from the data it keeps in Git LFS, checked against the tables the authors published.",
+  "showcase": "trr341_drought_camelina",
+  "machine": "docker",
+  "apart": [
+    "reviewer"
+  ],
+  "terminal": false,
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "trr341-drought-camelina"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "cloned",
+          "project": "trr341_drought_camelina"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "name": "trr341-drought-camelina",
+        "version": "76813828",
+        "description": "ARC of Drought responses reshape growth, reproduction and seed traits in Camelina sativa."
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": ".repo2ree/artifacts/experiment-environment.tar"
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/Dockerfile",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "files/Dockerfile"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/modified.sha256",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "files/modified.sha256"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "all",
+        "outputs": [
+          "runs"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/all.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/all.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig1_plant_area_gsw_tleaf",
+        "outputs": [
+          "runs/Fig1_plant_area_gsw_tleaf"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig1_plant_area_gsw_tleaf.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig1_plant_area_gsw_tleaf.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig1_plant_area_gsw_tleaf.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig1_plant_area_gsw_tleaf.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig2_secondary_stems",
+        "outputs": [
+          "runs/Fig2_secondary_stems"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig2_secondary_stems.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig2_secondary_stems.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig2_secondary_stems.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig2_secondary_stems.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig2_yield_seedweight_seedsize",
+        "outputs": [
+          "runs/Fig2_yield_seedweight_seedsize"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig2_yield_seedweight_seedsize.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig2_yield_seedweight_seedsize.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig2_yield_seedweight_seedsize.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig2_yield_seedweight_seedsize.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig3_mucilage_stem_class",
+        "outputs": [
+          "runs/Fig3_mucilage_stem_class"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig3_mucilage_stem_class.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig3_mucilage_stem_class.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig3_mucilage_stem_class.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig3_mucilage_stem_class.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig3_seed_mucilage",
+        "outputs": [
+          "runs/Fig3_seed_mucilage"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig3_seed_mucilage.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig3_seed_mucilage.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig3_seed_mucilage.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig3_seed_mucilage.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig4_IC_monosaccharides",
+        "outputs": [
+          "runs/Fig4_IC_monosaccharides"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig4_IC_monosaccharides.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig4_IC_monosaccharides.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig4_IC_monosaccharides.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig4_IC_monosaccharides.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Fig5_germination",
+        "outputs": [
+          "runs/Fig5_germination"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig5_germination.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig5_germination.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Fig5_germination.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Fig5_germination.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "TabS1_germination_AxT_by_condition",
+        "outputs": [
+          "runs/TabS1_germination_AxT_by_condition"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/TabS1_germination_AxT_by_condition.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/TabS1_germination_AxT_by_condition.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/TabS1_germination_AxT_by_condition.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/TabS1_germination_AxT_by_condition.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "TabS2_stem_count_ANCOVA",
+        "outputs": [
+          "runs/TabS2_stem_count_ANCOVA"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/TabS2_stem_count_ANCOVA.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/TabS2_stem_count_ANCOVA.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/TabS2_stem_count_ANCOVA.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/TabS2_stem_count_ANCOVA.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "TabS3_mucilage_germination",
+        "outputs": [
+          "runs/TabS3_mucilage_germination"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/TabS3_mucilage_germination.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/TabS3_mucilage_germination.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/TabS3_mucilage_germination.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/TabS3_mucilage_germination.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "Manuscript_figures",
+        "outputs": [
+          "runs/Manuscript_figures"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Manuscript_figures.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Manuscript_figures.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/Manuscript_figures.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "experiments/Manuscript_figures.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/activate_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "trr341_drought_camelina",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "generate_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "cross_check_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": false,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "trr341-drought-camelina-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "independent"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "all": "reproduced",
+        "Fig1_plant_area_gsw_tleaf": "reproduced",
+        "Fig2_secondary_stems": "reproduced",
+        "Fig2_yield_seedweight_seedsize": "reproduced",
+        "Fig3_mucilage_stem_class": "reproduced",
+        "Fig3_seed_mucilage": "reproduced",
+        "Fig4_IC_monosaccharides": "reproduced",
+        "Fig5_germination": "reproduced",
+        "TabS1_germination_AxT_by_condition": "identical",
+        "TabS2_stem_count_ANCOVA": "identical",
+        "TabS3_mucilage_germination": "identical",
+        "Manuscript_figures": "reproduced"
+      },
+      "source": "identical"
+    }
+  ]
+}

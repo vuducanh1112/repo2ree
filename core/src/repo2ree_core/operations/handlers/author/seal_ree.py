@@ -10,6 +10,7 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ARTIFACTS_DIRNAME, RESULTS_DIRNAME, ReeLayout
 from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import utc_now_instant
+from repo2ree_core.workspace.attempt import environment_file, links_outside
 from repo2ree_protocol.command import SealReeArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import SealOutputs
@@ -120,6 +121,16 @@ def handle_seal_ree(
         "info",
         f"REE sealed: {outputs.ree_digest} ({_format_bytes(outputs.input_bytes)}, {outputs.entry_count} entries)",
     )
+    declared = ree.subject.definition.experiment_environment.artifact_path if ree is not None else None
+    if args.experiment_environment_included and declared:
+        packed = environment_file(layout, str(declared))
+        if packed.is_file() and (outside := links_outside(packed)):
+            log(
+                "system",
+                "warn",
+                f"the sealed experiment environment links to {len(outside)} path(s) outside itself, such as "
+                f"{outside[0][0]} → {outside[0][1]}: it runs only on a machine that has them",
+            )
     return ActionResult(status="succeeded", exit_code=0, outputs=outputs.model_dump(mode="json"))
 
 

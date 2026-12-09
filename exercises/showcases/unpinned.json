@@ -1,0 +1,169 @@
+{
+  "summary": "An unpinned build takes the latest upstream release; after a newer release, a rebuild differs and the verification fails, while the sealed environment reproduces the result identically.",
+  "showcase": "unpinned",
+  "machine": "bare",
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "publish_upstream",
+        "project": "unpinned",
+        "releases": [
+          "1.0"
+        ],
+        "layout": "latest"
+      },
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "unpinned"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "uploaded",
+          "project": "unpinned"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": "source/runtime-venv.tar.gz"
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "unpinned-mean-kelvin",
+        "outputs": [
+          "result.txt"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/unpinned-mean-kelvin.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "unpinned",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/unpinned-mean-kelvin.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "unpinned",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "unpinned",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "unpinned",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "build_experiment_environment"
+      },
+      {
+        "ree": "author",
+        "operation": "suggest_scripts",
+        "targets": [
+          {
+            "kind": "activate_experiment_environment"
+          }
+        ],
+        "write": "venv-activate-experiment-environment-v1"
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": true,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "author",
+        "operation": "publish_upstream",
+        "project": "unpinned",
+        "releases": [
+          "2.0"
+        ],
+        "layout": "latest"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "unpinned-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "auto"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "second",
+        "basis": "bundled"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "unpinned-mean-kelvin": "different"
+      }
+    },
+    {
+      "ree": "reviewer",
+      "review": "second",
+      "experiments": {
+        "unpinned-mean-kelvin": "identical"
+      }
+    }
+  ]
+}

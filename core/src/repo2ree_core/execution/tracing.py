@@ -351,12 +351,17 @@ def described_traces(captured: RunCaptures) -> list[str]:
     if isinstance(captured.network, NetworkAccess):
         network = captured.network
         reached = sorted({use.address for use in network.uses if use.family != "unix"})
-        told.append(
-            "the script used no network"
-            if not network.uses_total
-            else f"the script made {network.uses_total} distinct network calls"
-            + (f", to {', '.join(reached[:5])}" + (" and more" if len(reached) > 5 else "") if reached else "")
-        )
+        local = sorted({use.address for use in network.uses if use.family == "unix"})
+        if len(network.uses) == network.uses_total and not reached:
+            told.append(
+                "the script used no network"
+                + (f", only local sockets on this machine ({', '.join(local[:3])})" if local else "")
+            )
+        else:
+            told.append(
+                f"the script made {network.uses_total} distinct network calls"
+                + (f", to {', '.join(reached[:5])}" + (" and more" if len(reached) > 5 else "") if reached else "")
+            )
     if isinstance(captured.file_access, FileAccess):
         files = captured.file_access
         told.append(f"the script changed {files.written} paths and read {files.read} more")

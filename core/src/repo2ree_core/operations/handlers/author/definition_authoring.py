@@ -6,7 +6,7 @@ from typing import Any
 
 from repo2ree_authoring.targets import resolve_target, spelled
 from repo2ree_authoring.templates import experiment_run_templates, experiment_verify_templates
-from repo2ree_core.digests import digest_file
+from repo2ree_core.digests import digest_extra_files, digest_file
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.command import ScriptTarget, ScriptTargetSelectorArg
 from repo2ree_ree.model import ReeDefinition, SourceDefinition
@@ -160,6 +160,7 @@ def hydrate_definition_payload(payload: dict[str, Any], layout: ReeLayout) -> Re
             }
         )
     hydrated["experiments"] = experiments
+    hydrated["extra_files_digest"] = digest_extra_files(layout.overlay)
     return ReeDefinition.model_validate(hydrated)
 
 

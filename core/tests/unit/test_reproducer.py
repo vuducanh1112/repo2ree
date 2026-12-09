@@ -64,7 +64,7 @@ def test_reproducer_sh_is_deterministic_for_equal_inputs():
     kwargs: dict[str, Any] = {
         "build_experiment_environment_script": RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
         "activate_experiment_environment_script": RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
-        "experiments": [("exp one", "ree-scripts/experiments/exp one.sh", "")],
+        "experiments": [("exp one", ".ree/experiments/exp one.sh", "")],
         "experiment_environment_workspace_path": "runtime.tar.gz",
         "experiment_environment_artifact_basename": "runtime.tar.gz",
     }
@@ -76,8 +76,8 @@ def test_generated_run_sh_passes_shellcheck_or_sh_n():
         build_experiment_environment_script=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
         activate_experiment_environment_script=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
         experiments=[
-            ("demo exp", "ree-scripts/experiments/demo exp.sh", "ree-scripts/experiments/demo exp.verify.sh"),
-            ("two", "ree-scripts/experiments/two.sh", ""),
+            ("demo exp", ".ree/experiments/demo exp.sh", ".ree/experiments/demo exp.verify.sh"),
+            ("two", ".ree/experiments/two.sh", ""),
         ],
         experiment_environment_workspace_path="runtime.tar.gz",
         experiment_environment_artifact_basename="runtime.tar.gz",
@@ -96,7 +96,7 @@ def _seed_extracted_bundle(
 ) -> Path:
     root = tmp_path / "download"
     ree = root / "ree"
-    (ree / OVERLAY_DIRNAME / "ree-scripts" / "experiments").mkdir(parents=True)
+    (ree / OVERLAY_DIRNAME / ".ree" / "experiments").mkdir(parents=True)
     (ree / ARTIFACTS_DIRNAME).mkdir(parents=True)
     (ree / WORKSPACE_DIRNAME).mkdir(parents=True)
 
@@ -106,7 +106,7 @@ def _seed_extracted_bundle(
     with tarfile.open(ree / SNAPSHOT_FILENAME, "w:gz") as tar:
         tar.add(src / "hello.txt", arcname="hello.txt")
 
-    overlay = ree / OVERLAY_DIRNAME / "ree-scripts"
+    overlay = ree / OVERLAY_DIRNAME / ".ree"
     (overlay / "build_experiment_environment.sh").write_text("#!/bin/sh\necho BUILT > runtime.tar.gz\necho did-build\n")
     (overlay / "activate_experiment_environment.sh").write_text('#!/bin/sh\ncat runtime.tar.gz\nexec "$@"\n')
     experiments = [
@@ -144,13 +144,13 @@ def test_run_sh_materializes_and_reuses_sealed_experiment_environment(tmp_path):
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo exp", "ree-scripts/experiments/demo exp.sh", "ree-scripts/experiments/demo exp.verify.sh")],
+        experiments=[("demo exp", ".ree/experiments/demo exp.sh", ".ree/experiments/demo exp.verify.sh")],
     )
 
     listed = _run(root)
     assert listed.returncode == 0, listed.stderr
     assert "demo exp" in listed.stdout
-    assert (root / "ree" / WORKSPACE_DIRNAME / "ree-scripts" / "build_experiment_environment.sh").is_file()
+    assert (root / "ree" / WORKSPACE_DIRNAME / ".ree" / "build_experiment_environment.sh").is_file()
     assert (root / "ree" / WORKSPACE_DIRNAME / "hello.txt").is_file()
 
     activated = _run(root, "activate-experiment-environment")
@@ -158,7 +158,7 @@ def test_run_sh_materializes_and_reuses_sealed_experiment_environment(tmp_path):
     assert "Reusing sealed experiment environment" in activated.stdout
     assert "did-build" not in activated.stdout
     assert "SEALED-EXPERIMENT_ENVIRONMENT" in activated.stdout
-    assert f"$ sh {RESERVED_LAUNCH_SCRIPT} sh ree-scripts/activate_experiment_environment.sh true" in activated.stdout
+    assert f"$ sh {RESERVED_LAUNCH_SCRIPT} sh .ree/activate_experiment_environment.sh true" in activated.stdout
 
     exp = _run(root, "run-experiment", "demo exp")
     assert exp.returncode == 0, exp.stderr
@@ -170,9 +170,9 @@ def test_run_sh_experiment_verify_failure_fails_the_command(tmp_path):
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")],
+        experiments=[("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")],
     )
-    (root / "ree" / OVERLAY_DIRNAME / "ree-scripts" / "experiments" / "demo.verify.sh").write_text(
+    (root / "ree" / OVERLAY_DIRNAME / ".ree" / "experiments" / "demo.verify.sh").write_text(
         "#!/bin/sh\ngrep -q NOT-THE-CLAIMED-RESULT run.log\n"
     )
     result = _run(root, "run-experiment", "demo")
@@ -184,12 +184,12 @@ def test_run_sh_verify_reads_workspace_with_no_injected_env(tmp_path):
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")],
+        experiments=[("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")],
     )
-    (root / "ree" / OVERLAY_DIRNAME / "ree-scripts" / "experiments" / "demo.sh").write_text(
+    (root / "ree" / OVERLAY_DIRNAME / ".ree" / "experiments" / "demo.sh").write_text(
         "#!/bin/sh\necho claimed-result | tee run.log\necho ok > out.txt\n"
     )
-    (root / "ree" / OVERLAY_DIRNAME / "ree-scripts" / "experiments" / "demo.verify.sh").write_text(
+    (root / "ree" / OVERLAY_DIRNAME / ".ree" / "experiments" / "demo.verify.sh").write_text(
         "#!/bin/sh\n"
         '[ -z "${R2R_RUN_STDOUT:-}" ] || exit 1\n'
         "grep -q claimed-result run.log || exit 1\n"
@@ -202,9 +202,7 @@ def test_run_sh_verify_reads_workspace_with_no_injected_env(tmp_path):
 
 def test_run_sh_test_activation_fails_when_the_activation_does_not_hand_over(tmp_path):
     root = _seed_extracted_bundle(tmp_path, include_experiment_environment=True, experiments=[])
-    (root / "ree" / OVERLAY_DIRNAME / "ree-scripts" / "activate_experiment_environment.sh").write_text(
-        "#!/bin/sh\nexit 3\n"
-    )
+    (root / "ree" / OVERLAY_DIRNAME / ".ree" / "activate_experiment_environment.sh").write_text("#!/bin/sh\nexit 3\n")
     result = _run(root, "activate-experiment-environment")
     assert result.returncode != 0
 
@@ -213,7 +211,7 @@ def test_run_sh_verify_only_rechecks_prior_run_without_rerunning(tmp_path):
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")],
+        experiments=[("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")],
     )
     first = _run(root, "run-experiment", "demo")
     assert first.returncode == 0, first.stderr
@@ -223,7 +221,7 @@ def test_run_sh_verify_only_rechecks_prior_run_without_rerunning(tmp_path):
     assert again.returncode == 0, again.stderr + again.stdout
     assert "== verify: demo ==" in again.stdout
     assert "VERIFIED: pass" in again.stdout
-    assert "$ sh ree-scripts/experiments/demo.sh" not in again.stdout
+    assert "$ sh .ree/experiments/demo.sh" not in again.stdout
     assert "exp:demo" not in again.stdout
 
 
@@ -231,7 +229,7 @@ def test_run_sh_verify_only_fails_when_outputs_absent(tmp_path):
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")],
+        experiments=[("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")],
     )
     result = _run(root, "verify", "demo")
     assert result.returncode != 0
@@ -249,7 +247,7 @@ def test_run_sh_verify_only_errors_for_unknown_experiment(tmp_path):
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")],
+        experiments=[("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")],
     )
     result = _run(root, "verify", "nope")
     assert result.returncode != 0
@@ -261,8 +259,8 @@ def test_run_sh_all_runs_full_pipeline_end_to_end(tmp_path):
         tmp_path,
         include_experiment_environment=True,
         experiments=[
-            ("demo exp", "ree-scripts/experiments/demo exp.sh", "ree-scripts/experiments/demo exp.verify.sh"),
-            ("two", "ree-scripts/experiments/two.sh", ""),
+            ("demo exp", ".ree/experiments/demo exp.sh", ".ree/experiments/demo exp.verify.sh"),
+            ("two", ".ree/experiments/two.sh", ""),
         ],
     )
     result = _run(root, "all")
@@ -280,7 +278,7 @@ def test_run_sh_all_runs_full_pipeline_end_to_end(tmp_path):
 
 def test_run_sh_all_builds_once_then_runs_experiments(tmp_path):
     root = _seed_extracted_bundle(
-        tmp_path, include_experiment_environment=False, experiments=[("a", "ree-scripts/experiments/a.sh", "")]
+        tmp_path, include_experiment_environment=False, experiments=[("a", ".ree/experiments/a.sh", "")]
     )
     result = _run(root, "all")
     assert result.returncode == 0, result.stderr
@@ -293,11 +291,11 @@ def test_run_sh_all_aborts_on_failing_experiment(tmp_path):
         tmp_path,
         include_experiment_environment=True,
         experiments=[
-            ("boom", "ree-scripts/experiments/boom.sh", ""),
-            ("after", "ree-scripts/experiments/after.sh", ""),
+            ("boom", ".ree/experiments/boom.sh", ""),
+            ("after", ".ree/experiments/after.sh", ""),
         ],
     )
-    (root / "ree" / OVERLAY_DIRNAME / "ree-scripts" / "experiments" / "boom.sh").write_text("#!/bin/sh\nexit 3\n")
+    (root / "ree" / OVERLAY_DIRNAME / ".ree" / "experiments" / "boom.sh").write_text("#!/bin/sh\nexit 3\n")
     result = _run(root, "all")
     assert result.returncode != 0
     assert "exp:after" not in result.stdout
@@ -343,7 +341,7 @@ def test_materialize_workspace_resets_stray_state(tmp_path):
     assert result.returncode == 0, result.stderr
     assert not stray.exists()
     assert (root / "ree" / WORKSPACE_DIRNAME / "hello.txt").is_file()
-    assert (root / "ree" / WORKSPACE_DIRNAME / "ree-scripts" / "build_experiment_environment.sh").is_file()
+    assert (root / "ree" / WORKSPACE_DIRNAME / ".ree" / "build_experiment_environment.sh").is_file()
 
 
 def test_acquire_source_warns_when_no_snapshot_and_no_origin(tmp_path):
@@ -359,9 +357,9 @@ def test_run_sh_runs_the_experiment_inside_the_activation_and_verifies_outside_i
     root = _seed_extracted_bundle(
         tmp_path,
         include_experiment_environment=True,
-        experiments=[("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")],
+        experiments=[("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")],
     )
-    scripts = root / "ree" / OVERLAY_DIRNAME / "ree-scripts"
+    scripts = root / "ree" / OVERLAY_DIRNAME / ".ree"
     (scripts / "activate_experiment_environment.sh").write_text(
         '#!/bin/sh\nACTIVATED=inside\nexport ACTIVATED\nexec "$@"\n'
     )
@@ -377,7 +375,7 @@ def test_run_sh_runs_the_experiment_inside_the_activation_and_verifies_outside_i
 
 
 _LOGGING_LAUNCH = '#!/bin/sh\nprintf "%s|%s\\n" "${REE_LAUNCH_OPTIONS:-}" "$*" >> launched.log\nexec "$@"\n'
-_DEMO = [("demo", "ree-scripts/experiments/demo.sh", "ree-scripts/experiments/demo.verify.sh")]
+_DEMO = [("demo", ".ree/experiments/demo.sh", ".ree/experiments/demo.verify.sh")]
 
 
 def _launched(root: Path) -> list[str]:
@@ -396,13 +394,13 @@ def test_run_sh_launches_every_script_through_the_authors_launch(tmp_path):
     result = _run(root, "all")
     assert result.returncode == 0, result.stdout + result.stderr
     assert _launched(root) == [
-        "|sh ree-scripts/check_working_environment.sh",
-        "|sh ree-scripts/build_experiment_environment.sh",
-        "|sh ree-scripts/activate_experiment_environment.sh true",
-        "|sh ree-scripts/activate_experiment_environment.sh sh ree-scripts/experiments/demo.sh",
-        "|sh ree-scripts/experiments/demo.verify.sh",
+        "|sh .ree/check_working_environment.sh",
+        "|sh .ree/build_experiment_environment.sh",
+        "|sh .ree/activate_experiment_environment.sh true",
+        "|sh .ree/activate_experiment_environment.sh sh .ree/experiments/demo.sh",
+        "|sh .ree/experiments/demo.verify.sh",
     ]
-    assert f"$ sh {RESERVED_LAUNCH_SCRIPT} sh ree-scripts/experiments/demo.verify.sh" in result.stdout
+    assert f"$ sh {RESERVED_LAUNCH_SCRIPT} sh .ree/experiments/demo.verify.sh" in result.stdout
     assert f"$ sh {RESERVED_LAUNCH_SCRIPT} sh {RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT} true" in result.stdout
 
 
@@ -422,12 +420,12 @@ def test_run_sh_runs_directly_when_the_reproducer_asks_for_native(tmp_path):
     result = _run_with(root, {"REE_LAUNCH": "native"}, "all")
     assert result.returncode == 0, result.stdout + result.stderr
     assert _launched(root) == []
-    assert "$ sh ree-scripts/activate_experiment_environment.sh true" in result.stdout
+    assert "$ sh .ree/activate_experiment_environment.sh true" in result.stdout
 
 
 def test_run_sh_launches_with_the_reproducers_own_command(tmp_path):
     root = _seed_extracted_bundle(tmp_path, include_experiment_environment=True, experiments=_DEMO)
-    scripts = root / "ree" / OVERLAY_DIRNAME / "ree-scripts"
+    scripts = root / "ree" / OVERLAY_DIRNAME / ".ree"
     (scripts / "experiments" / "demo.sh").write_text('#!/bin/sh\necho "exp:demo ${LAUNCHED_BY:-directly}" > run.log\n')
     direct = _run(root, "run-experiment", "demo")
     assert direct.returncode == 0, direct.stdout + direct.stderr
@@ -435,7 +433,7 @@ def test_run_sh_launches_with_the_reproducers_own_command(tmp_path):
     mine = _run_with(root, {"REE_LAUNCH": "env LAUNCHED_BY=mine"}, "run-experiment", "demo")
     assert mine.returncode == 0, mine.stdout + mine.stderr
     assert (root / "ree" / WORKSPACE_DIRNAME / "run.log").read_text() == "exp:demo mine\n"
-    assert "$ env LAUNCHED_BY=mine sh ree-scripts/activate_experiment_environment.sh sh" in mine.stdout
+    assert "$ env LAUNCHED_BY=mine sh .ree/activate_experiment_environment.sh sh" in mine.stdout
 
 
 def test_the_readme_says_how_the_scripts_were_launched_and_how_to_launch_them_otherwise():

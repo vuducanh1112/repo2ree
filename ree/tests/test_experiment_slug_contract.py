@@ -32,19 +32,21 @@ def test_reserved_script_paths_are_built_from_the_slug(case: dict[str, str]) -> 
 @pytest.mark.parametrize(
     ("path", "allowed"),
     [
-        ("ree-scripts/build_experiment_environment.sh", True),
-        ("ree-scripts/activate_experiment_environment.sh", True),
-        ("ree-scripts/test_activation.sh", False),
-        ("ree-scripts/experiments/train-model.sh", True),
-        ("ree-scripts/experiments/train-model.verify.sh", True),
-        ("ree-scripts/helper.sh", False),
-        ("ree-scripts/experiments/nested/train.sh", False),
-        ("ree-scripts/experiments/.sh", False),
-        ("ree-scripts/experiments/notes.txt", False),
+        (".ree/build_experiment_environment.sh", True),
+        (".ree/experiments/train-model.sh", True),
+        (".ree/experiments/train-model.verify.sh", True),
+        (".ree/helper.sh", True),
+        (".ree/Dockerfile", True),
+        (".ree/experiments/notes.txt", True),
+        (".ree/experiments/nested/train.sh", True),
+        (".ree/experiments/.sh", False),
+        (".ree/experiments/.verify.sh", False),
+        (".ree/../project/main.py", False),
+        ("ree-scripts/build_experiment_environment.sh", False),
         ("project/requirements-extra.txt", False),
     ],
 )
-def test_the_overlay_holds_only_the_rees_scripts(path: str, allowed: bool) -> None:
+def test_the_overlay_holds_only_files_under_ree(path: str, allowed: bool) -> None:
     assert is_overlay_path(path) is allowed
 
 

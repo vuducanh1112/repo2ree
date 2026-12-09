@@ -5,6 +5,7 @@ from repo2ree_protocol.history import CompletedOperation
 from repo2ree_ree.digest import Digest, digest_bytes
 from repo2ree_ree.layout import OVERLAY, REE_MANIFEST
 from repo2ree_ree.model import Ree
+from repo2ree_ree.reserved_paths import is_extra_file, is_overlay_path
 
 
 def declared_scripts(ree: Ree) -> dict[str, tuple[Digest, int]]:
@@ -33,7 +34,11 @@ def declared_scripts(ree: Ree) -> dict[str, tuple[Digest, int]]:
 def a_write_is_refused_unless_a_draft_declares_the_script(
     before: Ree, args: WriteScriptArgs, attempt: CompletedOperation
 ) -> bool:
-    unmet = before.seal is not None or args.path not in declared_scripts(before)
+    unmet = (
+        before.seal is not None
+        or not is_overlay_path(args.path)
+        or (not is_extra_file(args.path) and args.path not in declared_scripts(before))
+    )
     if not unmet:
         return True
     failure = attempt.result.failure
@@ -49,13 +54,27 @@ def changes_no_file_but_ree_json_and_the_script(args: WriteScriptArgs, changed: 
 
 
 def declares_the_script_as_written(before: Ree, after: Ree, args: WriteScriptArgs) -> bool:
+    if is_extra_file(args.path):
+        return declared_scripts(after) == declared_scripts(before)
     content = args.content.encode("utf-8")
     written = {**declared_scripts(before), args.path: (digest_bytes(content), len(content))}
     return declared_scripts(after) == written
 
 
+def an_edited_script_leaves_the_extra_files_as_they_were(before: Ree, after: Ree, args: WriteScriptArgs) -> bool:
+    if is_extra_file(args.path):
+        return True
+    return after.subject.definition.extra_files_digest == before.subject.definition.extra_files_digest
+
+
 def changes_only_the_scripts_declaration(before: Ree, after: Ree) -> bool:
-    scripts = {"experiment_environment", "activate_experiment_environment", "check_working_environment", "launch"}
+    scripts = {
+        "experiment_environment",
+        "activate_experiment_environment",
+        "check_working_environment",
+        "launch",
+        "extra_files_digest",
+    }
     return (
         after.subject.definition.model_dump(exclude={*scripts, "experiments"})
         == before.subject.definition.model_dump(exclude={*scripts, "experiments"})
@@ -75,4 +94,5 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         return
     assert changes_no_file_but_ree_json_and_the_script(args, changed)
     assert declares_the_script_as_written(before, after, args)
+    assert an_edited_script_leaves_the_extra_files_as_they_were(before, after, args)
     assert changes_only_the_scripts_declaration(before, after)

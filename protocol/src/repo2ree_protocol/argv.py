@@ -38,7 +38,8 @@ def encode_args(args: BaseModel) -> tuple[list[str], bytes | None]:
         if marked(info, Verb):
             continue
         if marked(info, Positional):
-            positionals.append(str(value))
+            if value is not None:
+                positionals.append(str(value))
         elif marked(info, Stdin):
             stdin = value.encode() if isinstance(value, str) else json.dumps(value).encode()
         elif value != info.get_default(call_default_factory=True):

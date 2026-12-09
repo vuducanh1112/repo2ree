@@ -8,10 +8,10 @@ from repo2ree_repoview.overview.exports import Showcase, ShowcaseTest
 from repo2ree_repoview.overview.pages.showcase_ree import page_showcase_ree
 from repo2ree_repoview.overview.showcase_ree import preserved_ree
 
-BUILD = "ree-scripts/build_experiment_environment.sh"
-ACTIVATE = "ree-scripts/activate_experiment_environment.sh"
-EXPERIMENT = "ree-scripts/experiments/hello.sh"
-VERIFY = "ree-scripts/experiments/hello.verify.sh"
+BUILD = ".ree/build_experiment_environment.sh"
+ACTIVATE = ".ree/activate_experiment_environment.sh"
+EXPERIMENT = ".ree/experiments/hello.sh"
+VERIFY = ".ree/experiments/hello.verify.sh"
 PROPOSED_BUILD = "#!/usr/bin/env sh\n# Inference rule: root-pip-requirements-v1\npip install\n"
 PROPOSED_ACTIVATE = '#!/usr/bin/env sh\nexec "$@"\n'
 

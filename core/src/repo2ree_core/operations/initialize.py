@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from repo2ree_authoring.templates import DEFAULT_EXPERIMENT_ENVIRONMENT_ARTIFACT
 from repo2ree_core.bundle.repository_files import prepare_reproducer
-from repo2ree_core.digests import digest_file
+from repo2ree_core.digests import digest_extra_files, digest_file
 from repo2ree_core.persistence.capture_policy import write_capture_controls
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.history import open_history
@@ -19,6 +20,7 @@ from repo2ree_ree.model import (
     ReeDefinition,
     ReeSubject,
 )
+from repo2ree_ree.primitives import ExperimentEnvironmentPath
 from repo2ree_ree.reserved_paths import (
     RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
     RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
@@ -53,6 +55,7 @@ def initialize_ree(layout: ReeLayout, *, name: str) -> InitializationResult:
                             experiment_environment=ExperimentEnvironmentDefinition(
                                 build_experiment_environment_script_digest=digest_file(build),
                                 build_experiment_environment_script_size=build.stat().st_size,
+                                artifact_path=ExperimentEnvironmentPath(DEFAULT_EXPERIMENT_ENVIRONMENT_ARTIFACT),
                             ),
                             activate_experiment_environment=ActivateExperimentEnvironmentDefinition(
                                 activate_experiment_environment_script_digest=digest_file(activate),
@@ -66,6 +69,7 @@ def initialize_ree(layout: ReeLayout, *, name: str) -> InitializationResult:
                                 launch_script_digest=digest_file(launch),
                                 launch_script_size=launch.stat().st_size,
                             ),
+                            extra_files_digest=digest_extra_files(layout.overlay),
                         ),
                     )
                 )

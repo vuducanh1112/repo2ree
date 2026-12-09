@@ -17,7 +17,7 @@ from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
 from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer, format_duration_ms
-from repo2ree_core.workspace.attempt import keep_environment
+from repo2ree_core.workspace.attempt import keep_environment, links_outside
 from repo2ree_protocol.command import BuildExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import BuildExperimentEnvironmentFailureOutputs, BuildExperimentEnvironmentOutputs
@@ -100,6 +100,14 @@ def handle_build_experiment_environment(
         message = f"build script succeeded but did not produce {experiment_environment_path}"
         log("system", "error", message)
         return ActionResult.failed("execution", message)
+    if kept is not None and (outside := links_outside(kept)):
+        link, target = outside[0]
+        log(
+            "system",
+            "warn",
+            f"the experiment environment links to {len(outside)} path(s) outside itself, such as {link} → {target}: "
+            "it runs only on a machine that has them",
+        )
 
     timing = timer.finish()
     source = ree.subject.receipts.acquire_source
@@ -114,6 +122,7 @@ def handle_build_experiment_environment(
         produced_artifact_digest=produced_artifact_digest,
         working_environment=observe_working_environment(),
         launch_script_digest=_launch_digest(ree),
+        extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
         captured=outcome.captured,
     )

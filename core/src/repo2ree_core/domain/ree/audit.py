@@ -125,6 +125,8 @@ def _audit_build_experiment_environment(subject: _Subject) -> StepAudit:
             reasons.append("source snapshot changed")
         if receipt.build_experiment_environment_script_digest != build.build_experiment_environment_script_digest:
             reasons.append("build experiment environment script changed")
+        if _extra_files_changed(subject, receipt.extra_files_digest):
+            reasons.append(_EXTRA_FILES_CHANGED)
         if receipt.artifact_path != build.artifact_path:
             reasons.append("experiment environment artifact path changed")
         if _launch_changed(subject, receipt.launch_script_digest):
@@ -139,6 +141,13 @@ def _audit_build_experiment_environment(subject: _Subject) -> StepAudit:
 
 def _launch_changed(subject: _Subject, ran_under: Digest | None) -> bool:
     return ran_under != subject.definition.launch.launch_script_digest
+
+
+_EXTRA_FILES_CHANGED = "the REE's other files under .ree/ changed"
+
+
+def _extra_files_changed(subject: _Subject, ran_with: Digest) -> bool:
+    return ran_with != subject.definition.extra_files_digest
 
 
 def _experiment_environment_is_declared(subject: _Subject) -> bool:
@@ -193,6 +202,8 @@ def _audit_activate_experiment_environment(subject: _Subject) -> StepAudit:
         ):
             reasons.append("source snapshot changed")
         reasons.extend(_activation_reasons(subject, receipt.activate_experiment_environment_script_digest))
+        if _extra_files_changed(subject, receipt.extra_files_digest):
+            reasons.append(_EXTRA_FILES_CHANGED)
         if _launch_changed(subject, receipt.launch_script_digest):
             reasons.append("launch script changed")
         if receipt.experiment_environment_path != subject.definition.experiment_environment.artifact_path:
@@ -226,6 +237,10 @@ def _audit_experiments(subject: _Subject) -> tuple[ExperimentAudit, ...]:
                 reasons.append("source snapshot changed")
             if receipt.run_script_digest != experiment.run_script_digest:
                 reasons.append("experiment run script changed")
+            if tuple(map(str, receipt.output_paths)) != tuple(map(str, experiment.output_paths)):
+                reasons.append("its declared outputs changed")
+            if _extra_files_changed(subject, receipt.extra_files_digest):
+                reasons.append(_EXTRA_FILES_CHANGED)
             reasons.extend(_activation_reasons(subject, receipt.activate_experiment_environment_script_digest))
             if _launch_changed(subject, receipt.launch_script_digest):
                 reasons.append("launch script changed")
@@ -268,6 +283,8 @@ def _audit_verification(subject: _Subject, experiment: ExperimentDefinition) -> 
         reasons.append("the outputs it checked are no longer the run's")
     if receipt.verify_script_digest != experiment.verify_script_digest:
         reasons.append("experiment verification script changed")
+    if _extra_files_changed(subject, receipt.extra_files_digest):
+        reasons.append(_EXTRA_FILES_CHANGED)
     if _launch_changed(subject, receipt.launch_script_digest):
         reasons.append("launch script changed")
     return _step(receipt.run_id, reasons)

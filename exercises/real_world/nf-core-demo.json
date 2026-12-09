@@ -1,0 +1,210 @@
+{
+  "summary": "A Nextflow pipeline reproduces offline, locally and with Nextflow scheduling its own processes on Slurm; one check of the pipeline's snapshot serves both verifications.",
+  "showcase": "nf_core_demo",
+  "machine": "slurm",
+  "apart": [
+    "reviewer"
+  ],
+  "terminal": false,
+  "exercise": {
+    "format": "repo2ree-exercise/1",
+    "rees": [
+      "author",
+      "reviewer"
+    ],
+    "steps": [
+      {
+        "ree": "author",
+        "operation": "initialize_ree",
+        "name": "nf-core-demo"
+      },
+      {
+        "ree": "author",
+        "operation": "acquire_source",
+        "source": {
+          "kind": "cloned",
+          "project": "nf_core_demo"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "name": "nf-core-demo",
+        "version": "32893afe",
+        "description": "nf-core/demo 1.2.0, its test profile on the processes' own images, locally and on a Slurm cluster."
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "artifact_path": ".repo2ree/artifacts/experiment-environment.tar"
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_snapshot.py",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "files/check_snapshot.py"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/fetch_pinned.py",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "files/fetch_pinned.py"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "local",
+        "outputs": [
+          "results"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/local.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/local.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
+        "experiment": "slurm",
+        "outputs": [
+          "results",
+          "slurm-trace.tsv"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/slurm.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "experiments/slurm.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/experiments/slurm.verify.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "experiments/slurm.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/check_working_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/build_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "build_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "edit_file",
+        "path": ".ree/activate_experiment_environment.sh",
+        "content": {
+          "kind": "recipe",
+          "project": "nf_core_demo",
+          "file": "activate_experiment_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "update"
+      },
+      {
+        "ree": "author",
+        "operation": "generate_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "cross_check_sbom"
+      },
+      {
+        "ree": "author",
+        "operation": "seal_ree",
+        "source_included": true,
+        "experiment_environment_included": false,
+        "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "keyless"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "initialize_ree",
+        "name": "nf-core-demo-review"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "load_ree_bundle",
+        "exported_by": "author"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "first",
+        "basis": "independent"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "sign_review",
+        "review": "first",
+        "signature": "keyless"
+      }
+    ],
+    "faults": [],
+    "drifts": []
+  },
+  "reviews": [
+    {
+      "ree": "reviewer",
+      "review": "first",
+      "experiments": {
+        "local": "reproduced",
+        "slurm": "reproduced"
+      },
+      "source": "identical"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ from repo2ree_core.execution.experiment.run import run_runnable, run_verificatio
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.scripts import ScriptOutcome
 
-VERIFY = "ree-scripts/experiments/test-exp.verify.sh"
+VERIFY = ".ree/experiments/test-exp.verify.sh"
 
 
 def _log() -> tuple[list[tuple[str, str, str]], Any]:
@@ -27,10 +27,10 @@ def _experiment(
     body: str = "echo hello",
     *,
     workspace: Path,
-    script_rel: str = "ree-scripts/experiments/test-exp.sh",
+    script_rel: str = ".ree/experiments/test-exp.sh",
 ) -> RunnableSpec:
     _write_script(workspace, script_rel, body)
-    activate = _write_script(workspace, "ree-scripts/activate_experiment_environment.sh", 'exec "$@"\n')
+    activate = _write_script(workspace, ".ree/activate_experiment_environment.sh", 'exec "$@"\n')
     return RunnableSpec(run_script=script_rel, activate_script=activate)
 
 
@@ -71,9 +71,7 @@ def test_script_runs_and_succeeds(tmp_path):
 
 
 def test_missing_script_fails(tmp_path):
-    exp = RunnableSpec(
-        run_script="ree-scripts/experiments/nope.sh", activate_script="ree-scripts/activate_experiment_environment.sh"
-    )
+    exp = RunnableSpec(run_script=".ree/experiments/nope.sh", activate_script=".ree/activate_experiment_environment.sh")
     outcome, _ = _run(tmp_path, exp)
     assert outcome.status == "failed"
 

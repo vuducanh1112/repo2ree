@@ -220,7 +220,9 @@ def _log_verdict(comparison: ExperimentComparison, *, log: LogSink) -> None:
     log(
         "system",
         "info" if comparison.verdict in {"identical", "reproduced", "unverified"} else "warn",
-        f"experiment {comparison.experiment_name!r} {comparison.verdict} ({_bases(comparison).phrase})",
+        f"experiment {comparison.experiment_name!r} "
+        f"{'differs from the author, so far' if comparison.verdict == 'unverified' else comparison.verdict} "
+        f"({_bases(comparison).phrase})",
     )
     if comparison.expected_activate_experiment_environment_script_digest is None:
         log(

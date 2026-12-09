@@ -73,12 +73,12 @@ def test_api_ree_lifecycle(client: TestClient, ree: dict[str, Any]) -> None:
 
     resp = client.post(
         f"/api/v1/rees/{ree_id}/write-script",
-        json={"path": "ree-scripts/build_experiment_environment.sh", "content": "echo build\n"},
+        json={"path": ".ree/build_experiment_environment.sh", "content": "echo build\n"},
     )
     assert resp.status_code == 200, resp.text
 
     resp = client.get(
-        f"/api/v1/rees/{ree_id}/files/raw", params={"path": "workspace/ree-scripts/build_experiment_environment.sh"}
+        f"/api/v1/rees/{ree_id}/files/raw", params={"path": "workspace/.ree/build_experiment_environment.sh"}
     )
     assert resp.status_code == 200
     assert resp.content == b"echo build\n"

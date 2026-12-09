@@ -5,8 +5,9 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, model_validator
 
-from repo2ree_testbed.api_models import DefinitionPatch, ReviewBasis, ScriptKind, ScriptTarget
-from repo2ree_testbed.showcases import ProjectName, RecipeScript
+from repo2ree_testbed.api_models import DefinitionPatch, InferenceRule, ReviewBasis, ScriptKind, ScriptTarget
+from repo2ree_testbed.showcases import ALL_PROJECTS, ArchiveName, ProjectName, RecipeScript
+from repo2ree_testbed.upstream import Release, UpstreamLayout
 
 FORMAT: Final = "repo2ree-exercise/1"
 
@@ -19,6 +20,17 @@ ServedOrigin = Literal["git", "tarball"]
 GitHistory = Literal["full", "tip"]
 FaultKind = Literal["kill", "no_space", "history_locked"]
 FaultPoint = Literal["pending", "executing", "completed"]
+OwnFile = Literal[".ree/notes.txt"]
+KeylessSignature = Literal["keyless"]
+ExampleBundle = Literal["ree-hello-world"]
+ExperimentRecipe = Annotated[str, Field(pattern=r"^experiments/[A-Za-z0-9_.-]+\.(verify\.)?sh$")]
+RecipeFile = Annotated[str, Field(pattern=r"^files/[A-Za-z0-9_][A-Za-z0-9_.-]*$")]
+OverlayFile = Annotated[str, Field(pattern=r"^\.ree/[^/].*$")]
+ExperimentOutput = Annotated[str, Field(min_length=1)]
+RemovedFile = Literal[".ree/notes.txt", ".ree/launch.sh"]
+ReadCommand = Literal["status", "show", "log", "machine", "templates"]
+CommandWord = Annotated[str, Field(pattern=r"^[a-z][a-z-]*$")]
+TemplateName = Annotated[str, Field(pattern=r"^[a-z_]+:[a-z0-9-]+$")]
 
 
 class _Model(BaseModel):
@@ -43,10 +55,21 @@ class Fetched(_Model):
         return self
 
 
+class Cloned(_Model):
+    kind: Literal["cloned"] = "cloned"
+    project: ProjectName
+
+    @model_validator(mode="after")
+    def _a_project_with_an_origin(self) -> Self:
+        if next(project for project in ALL_PROJECTS if project.name == self.project).origin is None:
+            raise ValueError(f"{self.project} has no origin to clone")
+        return self
+
+
 class FromRecipe(_Model):
     kind: Literal["recipe"] = "recipe"
     project: ProjectName
-    file: RecipeScript
+    file: RecipeScript | ExperimentRecipe | RecipeFile
 
 
 class Text(_Model):
@@ -54,12 +77,13 @@ class Text(_Model):
     text: str
 
 
-type Source = Annotated[Uploaded | Fetched, Field(discriminator="kind")]
+type Source = Annotated[Uploaded | Fetched | Cloned, Field(discriminator="kind")]
 type ScriptContent = Annotated[FromRecipe | Text, Field(discriminator="kind")]
 
 
 class _Step(_Model):
     ree: Label
+    fails: bool = Field(default=False, exclude_if=lambda fails: not fails)
 
 
 class InitializeRee(_Step):
@@ -78,8 +102,88 @@ class RemoveSource(_Step):
 
 class LoadReeBundle(_Step):
     operation: Literal["load_ree_bundle"] = "load_ree_bundle"
-    exported_by: Label
+    exported_by: Label | None = Field(default=None, exclude_if=lambda exporter: exporter is None)
+    via: ArchiveName | None = Field(default=None, exclude_if=lambda archive: archive is None)
+    example: ExampleBundle | None = Field(default=None, exclude_if=lambda example: example is None)
     corruption: BundleCorruption = Field(default="intact", exclude_if=lambda corruption: corruption == "intact")
+
+    @model_validator(mode="after")
+    def _one_place_the_bundle_comes_from(self) -> Self:
+        if (self.exported_by is None) == (self.example is None):
+            raise ValueError("a bundle is loaded either from another REE of the exercise or from an example")
+        if self.via is not None and self.exported_by is None:
+            raise ValueError("only a bundle another REE deposited is fetched from an archive")
+        return self
+
+
+class Declare(_Step):
+    operation: Literal["declare"] = "declare"
+    name: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    version: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    description: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    license: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    contributors: tuple[str, ...] = Field(default=(), exclude_if=lambda value: not value)
+    artifact_path: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    launch: bool | None = Field(default=None, exclude_if=lambda value: value is None)
+    experiment: ExperimentName | None = Field(default=None, exclude_if=lambda value: value is None)
+    outputs: tuple[ExperimentOutput, ...] = Field(default=(), exclude_if=lambda value: not value)
+
+    @model_validator(mode="after")
+    def _outputs_of_one_experiment(self) -> Self:
+        if self.outputs and self.experiment is None:
+            raise ValueError("outputs are declared with the experiment they belong to")
+        return self
+
+
+class EditFile(_Step):
+    operation: Literal["edit_file"] = "edit_file"
+    path: OverlayFile
+    content: ScriptContent | None
+
+
+class Look(_Step):
+    operation: Literal["look"] = "look"
+    command: ReadCommand
+    template: TemplateName | None = Field(default=None, exclude_if=lambda template: template is None)
+
+    @model_validator(mode="after")
+    def _only_templates_names_one(self) -> Self:
+        if self.template is not None and self.command != "templates":
+            raise ValueError("only templates is asked about one template")
+        return self
+
+
+class Help(_Step):
+    operation: Literal["help"] = "help"
+    command: tuple[CommandWord, ...] = Field(default=(), exclude_if=lambda command: not command)
+
+
+class Update(_Step):
+    operation: Literal["update"] = "update"
+
+
+class ReviewAll(_Step):
+    operation: Literal["review_all"] = "review_all"
+    review: Label
+    basis: ReviewBasis = "auto"
+
+
+class ReserveDoi(_Step):
+    operation: Literal["reserve_doi"] = "reserve_doi"
+    archive: ArchiveName
+
+
+class Deposit(_Step):
+    operation: Literal["deposit"] = "deposit"
+    archive: ArchiveName
+    publish: bool = True
+
+
+class PublishUpstream(_Step):
+    operation: Literal["publish_upstream"] = "publish_upstream"
+    project: ProjectName
+    releases: tuple[Release, ...] = Field(min_length=1)
+    layout: UpstreamLayout
 
 
 class PatchReeDefinition(_Step):
@@ -90,7 +194,7 @@ class PatchReeDefinition(_Step):
 
 class WriteScript(_Step):
     operation: Literal["write_script"] = "write_script"
-    script: ScriptKind
+    script: ScriptKind | OwnFile
     experiment: ExperimentName | None = None
     content: ScriptContent
 
@@ -102,9 +206,21 @@ class WriteScript(_Step):
         return self
 
 
+class RemoveFile(_Step):
+    operation: Literal["remove_file"] = "remove_file"
+    path: RemovedFile
+
+
 class SuggestScripts(_Step):
     operation: Literal["suggest_scripts"] = "suggest_scripts"
     targets: tuple[ScriptTarget, ...] = ()
+    write: InferenceRule | None = Field(default=None, exclude_if=lambda rule: rule is None)
+
+    @model_validator(mode="after")
+    def _one_script_written(self) -> Self:
+        if self.write is not None and len(self.targets) != 1:
+            raise ValueError("a proposal is written for one target")
+        return self
 
 
 class LintScripts(_Step):
@@ -157,7 +273,7 @@ class SealRee(_Step):
 class SignRee(_Step):
     operation: Literal["sign_ree"] = "sign_ree"
     claim: Literal["author_approval"] = "author_approval"
-    signature: SealSignature = "valid"
+    signature: SealSignature | KeylessSignature = "valid"
 
 
 class ReviewAcquireSource(_Step):
@@ -193,7 +309,7 @@ class ReviewVerifyExperiment(_Step):
 class SignReview(_Step):
     operation: Literal["sign_review"] = "sign_review"
     review: Label
-    signature: ReviewSignature = "valid"
+    signature: ReviewSignature | KeylessSignature = "valid"
 
 
 type Step = Annotated[
@@ -203,6 +319,16 @@ type Step = Annotated[
     | LoadReeBundle
     | PatchReeDefinition
     | WriteScript
+    | RemoveFile
+    | Declare
+    | EditFile
+    | Update
+    | Look
+    | Help
+    | ReviewAll
+    | ReserveDoi
+    | Deposit
+    | PublishUpstream
     | SuggestScripts
     | LintScripts
     | EvaluateReproducibility
@@ -301,7 +427,11 @@ class Exercise(_Model):
         for index, step in enumerate(self.steps):
             if step.ree not in known:
                 problems.append(f"step {index} runs in {step.ree}, which the exercise does not name")
-            if isinstance(step, LoadReeBundle) and step.exported_by not in known - {step.ree}:
+            if (
+                isinstance(step, LoadReeBundle)
+                and step.exported_by is not None
+                and step.exported_by not in known - {step.ree}
+            ):
                 problems.append(f"step {index} loads what {step.exported_by} exports, which is no other REE here")
         faulted = [fault.step for fault in self.faults]
         problems += [f"fault at step {index}, which is no step" for index in faulted if index >= len(self.steps)]

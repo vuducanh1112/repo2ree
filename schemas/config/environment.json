@@ -266,6 +266,13 @@
         "type": "string"
       }
     },
+    "E2E_ARCHIVE_DIR": {
+      "kind": "internal",
+      "owner": "testbed",
+      "schema": {
+        "type": "string"
+      }
+    },
     "E2E_BASE_URL": {
       "kind": "internal",
       "owner": "playwright",
@@ -283,6 +290,13 @@
     "E2E_GUI_PORT": {
       "kind": "internal",
       "owner": "playwright",
+      "schema": {
+        "type": "string"
+      }
+    },
+    "E2E_KEPT_REE_DIR": {
+      "kind": "internal",
+      "owner": "testbed",
       "schema": {
         "type": "string"
       }
@@ -309,6 +323,20 @@
       }
     },
     "E2E_TEST_DIR": {
+      "kind": "internal",
+      "owner": "testbed",
+      "schema": {
+        "type": "string"
+      }
+    },
+    "E2E_UPSTREAM_DIR": {
+      "kind": "internal",
+      "owner": "testbed",
+      "schema": {
+        "type": "string"
+      }
+    },
+    "E2E_UPSTREAM_URL": {
       "kind": "internal",
       "owner": "testbed",
       "schema": {
