@@ -4,8 +4,9 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from repo2ree_ree.capture import Capture, OptInCapture, RunCaptures
+from repo2ree_ree.capture import Capture, NotCaptured, OptInCapture, RunCaptures, ScriptCaptures
 from repo2ree_ree.dependency import PackageEcosystem
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.hardware import HardwareComparison, RequirementCheck, RequirementVerdict, requirements_verdict
 from repo2ree_ree.primitives import (
     Digest,
@@ -22,7 +23,7 @@ from repo2ree_ree.primitives import (
 )
 from repo2ree_ree.receipt import Launched, LfsFile, OverlayDigest
 from repo2ree_ree.tracing import TracedComparison
-from repo2ree_ree.variables import VariableComparison
+from repo2ree_ree.variables import ObservedVariables, VariableComparison
 
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
 ReviewStepKey = Literal[
@@ -88,33 +89,62 @@ class ReviewBuildExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
     overlay_digest: OverlayDigest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
+    working_environment: EnvironmentObservation = Field(
+        description="Where the build ran, or where the author's check ran when the review took the bundled build."
+    )
     captured: RunCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return self.captured
+
+
+class ReviewActivation(_ReviewModel):
+    activate_experiment_environment_script_digest: Digest
+    experiment_environment_path: WorkspacePath | None = None
+    experiment_environment_digest: Digest | None = None
+    experiment_environment: EnvironmentObservation = Field(
+        description="The environment the activation entered, observed from inside it."
+    )
+    variables: ObservedVariables | NotCaptured = Field(
+        description="The variables inside the experiment environment, each told by whether the activation set it."
+    )
+
+
+class ReviewExperimentRun(_ReviewModel):
+    run_script_path: ReePath
+    run_script_digest: Digest
+    exit_code: int | None = None
+    produced_output_digest: Digest | None = None
+    captured: ScriptCaptures | None = None
 
 
 class ReviewActivateExperimentEnvironmentReceipt(ReviewReceiptEnvelope):
     operation: Literal["activate_experiment_environment"] = "activate_experiment_environment"
-    activate_experiment_environment_script_digest: Digest
     exit_code: int | None = None
-    experiment_environment_path: WorkspacePath
-    experiment_environment_digest: Digest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
-    captured: RunCaptures | None = None
+    working_environment: EnvironmentObservation
+    activation: ReviewActivation
+    captured: ScriptCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return _entered(self.activation, self.captured)
 
 
 class ReviewRunExperimentReceipt(ReviewReceiptEnvelope):
     operation: Literal["run_experiment"] = "run_experiment"
     experiment_name: str = Field(min_length=1)
-    activate_experiment_environment_script_digest: Digest
-    run_script_path: ReePath
-    run_script_digest: Digest
-    run_exit_code: int | None = None
-    experiment_environment_path: WorkspacePath | None = None
-    experiment_environment_digest: Digest | None = None
-    produced_output_digest: Digest | None = None
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
-    captured: RunCaptures | None = None
+    working_environment: EnvironmentObservation
+    activation: ReviewActivation
+    run: ReviewExperimentRun
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return _entered(self.activation, self.run.captured)
 
 
 class ReviewVerifyExperimentReceipt(ReviewReceiptEnvelope):
@@ -127,7 +157,24 @@ class ReviewVerifyExperimentReceipt(ReviewReceiptEnvelope):
     verified_output_digest: Digest
     launch_script_digest: Digest | None = None
     launched: Launched | None = None
+    working_environment: EnvironmentObservation
     captured: RunCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return self.captured
+
+
+def _entered(activation: ReviewActivation, captured: ScriptCaptures | None) -> RunCaptures | None:
+    if captured is None:
+        return None
+    return RunCaptures(
+        processes=captured.processes,
+        network=captured.network,
+        file_access=captured.file_access,
+        variables=activation.variables,
+        workspace_writes=captured.workspace_writes,
+    )
 
 
 class SourceComparison(_ReviewModel):

@@ -284,6 +284,7 @@ def _workbench(
                         artifact_path=WorkspacePath(_EXPERIMENT_ENVIRONMENT_PATH),
                         produced_artifact_digest=digest_bytes(_EXPERIMENT_ENVIRONMENT),
                         overlay_digest=digest_tree(review.overlay),
+                        working_environment=NOT_OBSERVED,
                     )
                 }
             ),
@@ -655,7 +656,7 @@ def test_a_bundled_source_in_a_rebuilt_environment_is_recorded_and_told_as_such(
     assert not any("the experiment environment is the one the REE ships" in message for message in warnings)
     assert any("(source from the bundle, environment rebuilt)" in message for _, message in logged)
     for result in (activation, experiment):
-        assert result.outputs["receipt"]["captured"]["variables"]["variables"], "the review's run records what it saw"
+        assert result.outputs["receipt"]["activation"]["variables"]["variables"], "the review's run records what it saw"
     assert activation.outputs["outcome"]["variables"] is None, "the author's receipt recorded none"
     assert any(message == "variables: not compared, one side recorded none" for _, message in logged)
 
@@ -872,7 +873,7 @@ def test_each_review_step_runs_in_a_workspace_of_its_own(tmp_path: Path, monkeyp
     result = _experiment_result(layout)
 
     assert result.status == "succeeded"
-    assert result.outputs["receipt"]["run_exit_code"] == 0
+    assert result.outputs["receipt"]["run"]["exit_code"] == 0
     assert [path.name for path in layout.review(_REVIEW_ID).runs.glob("*.workspace")] == ["review-experiment.workspace"]
 
 

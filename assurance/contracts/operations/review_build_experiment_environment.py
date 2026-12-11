@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from repo2ree_protocol.command import ReviewBuildExperimentEnvironmentArgs, ReviewBuildExperimentEnvironmentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import ReviewBuildExperimentEnvironmentOutputs
-from repo2ree_ree.layout import ARTIFACTS, COMPARISONS, OVERLAY, RECEIPTS, REVIEW_RECORD, RUNS, SBOM
+from repo2ree_ree.layout import ARTIFACTS, COMPARISONS, ENVIRONMENT_SBOMS, OVERLAY, RECEIPTS, REVIEW_RECORD, RUNS, SBOM
 from repo2ree_ree.model import Ree
 from repo2ree_ree.receipt import BuildExperimentEnvironmentReceipt
 from repo2ree_ree.review import (
@@ -14,6 +14,8 @@ from repo2ree_ree.review import (
     ReviewRecord,
     ReviewStepState,
 )
+
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 
 
 def a_certification_is_refused_unless_the_source_is_reproduced_and_the_environment_held_on_the_basis_asked(
@@ -114,7 +116,7 @@ def changes_only_the_certification(
     )
 
 
-def a_certification_changes_only_its_evidence_and_the_overlay(
+def a_certification_changes_only_its_evidence_its_environment_sboms_and_the_overlay(
     receipt: ReviewBuildExperimentEnvironmentReceipt, path: str
 ) -> bool:
     evidence = {
@@ -125,6 +127,8 @@ def a_certification_changes_only_its_evidence_and_the_overlay(
         f"{ARTIFACTS}/{SBOM}",
     }
     if path in evidence:
+        return True
+    if path.startswith(ENVIRONMENT_SBOMS_DIR):
         return True
     return path.startswith(f"{OVERLAY}/")
 
@@ -171,5 +175,5 @@ def check(
     assert the_review_expects_the_sbom_the_author_generated(reviewed, comparison)
     assert changes_only_the_certification(before, after, receipt)
     for path in changed:
-        assert a_certification_changes_only_its_evidence_and_the_overlay(receipt, path)
+        assert a_certification_changes_only_its_evidence_its_environment_sboms_and_the_overlay(receipt, path)
     assert the_result_reports_the_receipt_and_the_comparison(after, receipt, comparison, outputs)

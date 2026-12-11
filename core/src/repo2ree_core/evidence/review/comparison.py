@@ -9,6 +9,7 @@ from repo2ree_core.analysis.sbom.equivalence import (
     compare_sbom_closures,
 )
 from repo2ree_ree.capture import RunCaptures
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.hardware import HardwareComparison, HardwareObservation, compared_hardware
 from repo2ree_ree.primitives import GitRevision
 from repo2ree_ree.review import (
@@ -241,7 +242,9 @@ def compared_variables(
     return compared(author, reviewer)
 
 
-def compared_hardware_of(author: RunCaptures | None, reviewer: RunCaptures | None) -> HardwareComparison | None:
+def compared_hardware_of(
+    author: EnvironmentObservation | None, reviewer: EnvironmentObservation | None
+) -> HardwareComparison | None:
     theirs = author.hardware if author is not None else None
     ours = reviewer.hardware if reviewer is not None else None
     if not isinstance(theirs, HardwareObservation) or not isinstance(ours, HardwareObservation):

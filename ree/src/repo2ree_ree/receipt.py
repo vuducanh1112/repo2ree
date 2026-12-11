@@ -236,7 +236,6 @@ def entered(activation: Activation, captured: ScriptCaptures | None) -> RunCaptu
     if captured is None:
         return None
     return RunCaptures(
-        hardware=activation.experiment_environment.hardware,
         processes=captured.processes,
         network=captured.network,
         file_access=captured.file_access,

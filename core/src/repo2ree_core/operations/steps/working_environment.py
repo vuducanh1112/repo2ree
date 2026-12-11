@@ -7,12 +7,13 @@ from repo2ree_core.execution.environment import SeenEnvironment, SeenSoftware, e
 from repo2ree_core.execution.hardware import described
 from repo2ree_core.operations.stage import live_root
 from repo2ree_core.persistence.files import publish_atomic
-from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_protocol.frames import LogSink
 from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel, ObservedSoftware
 from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.model import Ree
+from repo2ree_ree.review import ReviewRecord
 
 OBSERVING = "observing the working environment where the script runs: its hardware, its kernel, and its software"
 OBSERVING_BOTH = (
@@ -71,12 +72,44 @@ def named_sboms(ree: Ree) -> frozenset[str]:
         for receipt in (receipts.activate_experiment_environment, *receipts.experiments.values())
         if receipt is not None
     )
-    observed = (environment.software for environment in (*working, *experiment))
-    return frozenset(str(software.sbom_digest) for software in observed if isinstance(software, ObservedSoftware))
+    return _digests((*working, *experiment))
+
+
+def named_review_sboms(record: ReviewRecord) -> frozenset[str]:
+    receipts = record.receipts
+    working = (
+        receipt.working_environment
+        for receipt in (
+            receipts.build_experiment_environment,
+            receipts.activate_experiment_environment,
+            *receipts.experiments,
+            *receipts.verifications,
+        )
+        if receipt is not None
+    )
+    experiment = (
+        receipt.activation.experiment_environment
+        for receipt in (receipts.activate_experiment_environment, *receipts.experiments)
+        if receipt is not None
+    )
+    return _digests((*working, *experiment))
+
+
+def _digests(observed: tuple[EnvironmentObservation, ...]) -> frozenset[str]:
+    software = (environment.software for environment in observed)
+    return frozenset(str(one.sbom_digest) for one in software if isinstance(one, ObservedSoftware))
 
 
 def prune_sboms(layout: ReeLayout, ree: Ree) -> None:
-    kept = {layout.environment_sbom(digest).name for digest in named_sboms(ree)}
+    _prune(layout, named_sboms(ree))
+
+
+def prune_review_sboms(layout: ReviewLayout, record: ReviewRecord) -> None:
+    _prune(layout, named_review_sboms(record))
+
+
+def _prune(layout: ReeLayout, named: frozenset[str]) -> None:
+    kept = {layout.environment_sbom(digest).name for digest in named}
     if not layout.environment_sboms.is_dir():
         return
     for path in layout.environment_sboms.iterdir():

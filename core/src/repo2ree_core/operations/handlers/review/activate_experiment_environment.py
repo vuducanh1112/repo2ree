@@ -13,6 +13,7 @@ from repo2ree_core.operations.steps.review import (
     tell_traced,
     tell_variables,
 )
+from repo2ree_core.operations.steps.working_environment import prune_review_sboms
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.processes import CancelCheck
@@ -20,13 +21,14 @@ from repo2ree_protocol.command import ReviewActivateExperimentEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewActivateExperimentEnvironmentOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.capture import RunCaptures, observed_variables
+from repo2ree_ree.capture import NotCaptured, ScriptCaptures, observed_variables
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import WorkspacePath
 from repo2ree_ree.review import (
     ActivationOutcome,
     ActivationVerdict,
     ReviewActivateExperimentEnvironmentReceipt,
+    ReviewActivation,
     ReviewRecord,
 )
 
@@ -87,15 +89,21 @@ def handle_review_activate_experiment_environment(
             timing,
             "succeeded" if outcome.status == "succeeded" else "failed",
         ),
-        activate_experiment_environment_script_digest=activate_script_digest,
         exit_code=outcome.run_outputs.exit_code,
-        experiment_environment_path=WorkspacePath(certified.experiment_environment_path),
-        experiment_environment_digest=certified.experiment_environment_digest,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
-        captured=outcome.captured,
+        working_environment=opened.working_environment,
+        activation=ReviewActivation(
+            activate_experiment_environment_script_digest=activate_script_digest,
+            experiment_environment_path=WorkspacePath(certified.experiment_environment_path),
+            experiment_environment_digest=certified.experiment_environment_digest,
+            experiment_environment=opened.experiment_environment,
+            variables=outcome.captured.variables if outcome.captured is not None else NotCaptured(reason="turned_off"),
+        ),
+        captured=ScriptCaptures.of(outcome.captured),
     )
-    author = _author_captured(opened.ree_layout)
+    author_receipt = ReeDirectory(opened.ree_layout).read_ree().subject.receipts.activate_experiment_environment
+    author = author_receipt.captures if author_receipt is not None else None
     activation_outcome = ActivationOutcome(
         source_basis=certified.bases.source,
         experiment_environment_basis=certified.bases.experiment_environment,
@@ -103,7 +111,10 @@ def handle_review_activate_experiment_environment(
         experiment_environment_digest=certified.experiment_environment_digest,
         exit_code=outcome.run_outputs.exit_code,
         variables=compared_variables(observed_variables(author), observed_variables(outcome.captured)),
-        hardware=compared_hardware_of(author, outcome.captured),
+        hardware=compared_hardware_of(
+            author_receipt.activation.experiment_environment if author_receipt is not None else None,
+            opened.experiment_environment,
+        ),
         traced=compared_traces_of(author, outcome.captured),
     )
     write_review_activate_experiment_environment_evidence(opened.review_layout, receipt, activation_outcome)
@@ -111,19 +122,21 @@ def handle_review_activate_experiment_environment(
     tell_variables(activation_outcome.variables, log=log)
     tell_hardware(activation_outcome.hardware, log=log)
     tell_traced(activation_outcome.traced, log=log)
+    settled = opened.step.record.model_copy(
+        update={
+            "receipts": opened.step.record.receipts.model_copy(update={"activate_experiment_environment": receipt}),
+            "activation_outcome": activation_outcome,
+        }
+    )
     opened.step.settle(
-        opened.step.record.model_copy(
-            update={
-                "receipts": opened.step.record.receipts.model_copy(update={"activate_experiment_environment": receipt}),
-                "activation_outcome": activation_outcome,
-            }
-        ),
+        settled,
         timing,
         verdict=verdict,
         source_basis=certified.bases.source,
         experiment_environment_basis=certified.bases.experiment_environment,
         experiment_environment_digest=certified.experiment_environment_digest,
     )
+    prune_review_sboms(opened.review_layout, settled)
 
     outputs = ReviewActivateExperimentEnvironmentOutputs(
         review_id=args.review_id,
@@ -146,8 +159,3 @@ def _log_outcome(outcome: ActivationOutcome, *, log: LogSink) -> None:
     caveat = bundled_caveat(bases, claim="the experiment environment can be entered")
     if caveat is not None:
         log("system", "warn", caveat)
-
-
-def _author_captured(ree_layout: ReeLayout) -> RunCaptures | None:
-    author = ReeDirectory(ree_layout).read_ree().subject.receipts.activate_experiment_environment
-    return author.captures if author is not None else None

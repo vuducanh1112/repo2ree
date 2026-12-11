@@ -184,7 +184,11 @@ def handle_runnable_operation(
 
     outputs.receipt = receipt
     if kind == "run_experiment":
-        tell_checks(run_checks(ree.subject.definition.hardware_requirements, outcome.captured), log=log, whose="the")
+        tell_checks(
+            run_checks(ree.subject.definition.hardware_requirements, entered),
+            log=log,
+            whose="the",
+        )
     log(
         "system",
         "info",
@@ -351,7 +355,7 @@ def _successful_receipt(
         experiment_environment=experiment_environment,
         variables=captured.variables if captured is not None else NotCaptured(reason="turned_off"),
     )
-    script = _script_captures(captured)
+    script = ScriptCaptures.of(captured)
     if not isinstance(definition, ExperimentDefinition):
         return ActivateExperimentEnvironmentReceipt(
             **envelope,
@@ -380,15 +384,4 @@ def _successful_receipt(
             produced_output_digest=produced_output_digest,
             captured=script,
         ),
-    )
-
-
-def _script_captures(captured: RunCaptures | None) -> ScriptCaptures | None:
-    if captured is None:
-        return None
-    return ScriptCaptures(
-        processes=captured.processes,
-        network=captured.network,
-        file_access=captured.file_access,
-        workspace_writes=captured.workspace_writes,
     )

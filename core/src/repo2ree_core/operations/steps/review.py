@@ -18,6 +18,13 @@ from repo2ree_core.execution.launch import Launch, declared_launch
 from repo2ree_core.execution.tracing import described_traced
 from repo2ree_core.execution.variables import described
 from repo2ree_core.operations.steps.source_repository import lay_review_repository
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING_BOTH,
+    discard,
+    observed_environment,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.directory import UNREADABLE_DOCUMENT, ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.processes import CancelCheck
@@ -29,6 +36,7 @@ from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.digest import Digest
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.hardware import HardwareComparison
 from repo2ree_ree.model import Ree, ReeDefinition
 from repo2ree_ree.primitives import VariableName
@@ -355,6 +363,8 @@ class ReviewRun:
     label: str
     outcome: ExperimentRunOutcome
     launch_script_digest: Digest | None
+    working_environment: EnvironmentObservation
+    experiment_environment: EnvironmentObservation
 
 
 def open_review_run(
@@ -427,8 +437,16 @@ def open_review_run(
         launch = review_launch(started.record, ree, workspace)
     except ReePreconditionError as exc:
         return started.stop("failed", f"cannot launch the author's scripts: {exc}")
-    runnable = replace(runnable, launch=launch, capture=review_capture(started.record, ree))
+    excluded = scan_excludes(layout)
+    runnable = replace(
+        runnable,
+        launch=launch,
+        capture=review_capture(started.record, ree),
+        observed_environment=excluded,
+        observed_experiment_environment=excluded,
+    )
 
+    log("system", "info", OBSERVING_BOTH)
     outcome = run_runnable(
         workspace=workspace.resolve(),
         runnable=runnable,
@@ -438,7 +456,16 @@ def open_review_run(
         is_canceled=is_canceled,
     )
     if outcome.status == "canceled" or is_canceled():
+        discard(outcome.environment, outcome.experiment_environment)
         return started.stop("canceled", f"{step.subject} was canceled")
+    try:
+        working = observed_environment(outcome.environment, review_layout)
+        entered = observed_environment(outcome.experiment_environment, review_layout)
+    except OSError as exc:
+        discard(outcome.environment, outcome.experiment_environment)
+        return started.stop("failed", f"failed to keep the working environment's SBOM: {exc}")
+    tell(working, log)
+    tell(entered, log, where="the experiment environment")
 
     return ReviewRun(
         ree_layout=layout,
@@ -451,6 +478,8 @@ def open_review_run(
         label=label,
         outcome=outcome,
         launch_script_digest=launch_digest(ree, launch),
+        working_environment=working,
+        experiment_environment=entered,
     )
 
 

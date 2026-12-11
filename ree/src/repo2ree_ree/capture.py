@@ -5,13 +5,12 @@ from typing import Annotated, Literal, Self, get_args
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from repo2ree_ree.digest import Digest
-from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import WorkspacePath
 from repo2ree_ree.tracing import FileAccess, NetworkAccess, ProcessesStarted
 from repo2ree_ree.variables import ObservedVariables
 
-Capture = Literal["file_access", "hardware", "network", "processes", "variables", "workspace_writes"]
+Capture = Literal["file_access", "network", "processes", "variables", "workspace_writes"]
 OptInCapture = Literal["file_access"]
 CAPTURES: tuple[Capture, ...] = get_args(Capture)
 OPT_IN_CAPTURES: tuple[OptInCapture, ...] = get_args(OptInCapture)
@@ -86,9 +85,19 @@ class ScriptCaptures(_CaptureModel):
     file_access: FileAccess | NotCaptured
     workspace_writes: WorkspaceWrites | NotCaptured
 
+    @classmethod
+    def of(cls, captured: RunCaptures | None) -> ScriptCaptures | None:
+        if captured is None:
+            return None
+        return cls(
+            processes=captured.processes,
+            network=captured.network,
+            file_access=captured.file_access,
+            workspace_writes=captured.workspace_writes,
+        )
+
 
 class RunCaptures(_CaptureModel):
-    hardware: HardwareObservation | NotCaptured
     processes: ProcessesStarted | NotCaptured
     network: NetworkAccess | NotCaptured
     file_access: FileAccess | NotCaptured

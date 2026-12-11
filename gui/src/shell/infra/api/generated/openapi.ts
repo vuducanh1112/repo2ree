@@ -3895,7 +3895,7 @@ export interface components {
             /** Recorded Variables */
             recorded_variables?: string[] | null;
             /** Turned Off Captures */
-            turned_off_captures?: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[] | null;
+            turned_off_captures?: ("file_access" | "network" | "processes" | "variables" | "workspace_writes")[] | null;
             /**
              * Turned On Captures
              * @description The captures off by default that the author's runs take.
@@ -3927,7 +3927,7 @@ export interface components {
             /** Recorded Variables */
             recorded_variables?: string[] | null;
             /** Turned Off Captures */
-            turned_off_captures?: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[] | null;
+            turned_off_captures?: ("file_access" | "network" | "processes" | "variables" | "workspace_writes")[] | null;
             /**
              * Turned On Captures
              * @description The captures off by default that the author's runs take.
@@ -4245,7 +4245,7 @@ export interface components {
              * Turn Off Capture
              * @default []
              */
-            turn_off_capture: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[];
+            turn_off_capture: ("file_access" | "network" | "processes" | "variables" | "workspace_writes")[];
             /**
              * Turn On Capture
              * @default []
@@ -4336,18 +4336,30 @@ export interface components {
              * @constant
              */
             operation: "activate_experiment_environment";
-            /** Activate Experiment Environment Script Digest */
-            activate_experiment_environment_script_digest: string;
             /** Exit Code */
             exit_code?: number | null;
-            /** Experiment Environment Path */
-            experiment_environment_path: string;
-            /** Experiment Environment Digest */
-            experiment_environment_digest: string;
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
-            captured?: components["schemas"]["RunCaptures"] | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
+            activation: components["schemas"]["ReviewActivation"];
+            captured?: components["schemas"]["ScriptCaptures"] | null;
+        };
+        /** ReviewActivation */
+        ReviewActivation: {
+            /** Activate Experiment Environment Script Digest */
+            activate_experiment_environment_script_digest: string;
+            /** Experiment Environment Path */
+            experiment_environment_path?: string | null;
+            /** Experiment Environment Digest */
+            experiment_environment_digest?: string | null;
+            /** @description The environment the activation entered, observed from inside it. */
+            experiment_environment: components["schemas"]["EnvironmentObservation"];
+            /**
+             * Variables
+             * @description The variables inside the experiment environment, each told by whether the activation set it.
+             */
+            variables: components["schemas"]["ObservedVariables"] | components["schemas"]["NotCaptured"];
         };
         /** ReviewBuildExperimentEnvironmentPayload */
         ReviewBuildExperimentEnvironmentPayload: {
@@ -4402,7 +4414,21 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
+            /** @description Where the build ran, or where the author's check ran when the review took the bundled build. */
+            working_environment: components["schemas"]["EnvironmentObservation"];
             captured?: components["schemas"]["RunCaptures"] | null;
+        };
+        /** ReviewExperimentRun */
+        ReviewExperimentRun: {
+            /** Run Script Path */
+            run_script_path: string;
+            /** Run Script Digest */
+            run_script_digest: string;
+            /** Exit Code */
+            exit_code?: number | null;
+            /** Produced Output Digest */
+            produced_output_digest?: string | null;
+            captured?: components["schemas"]["ScriptCaptures"] | null;
         };
         /** ReviewLaunch */
         ReviewLaunch: {
@@ -4460,7 +4486,7 @@ export interface components {
              * Turned Off Captures
              * @default []
              */
-            turned_off_captures: ("file_access" | "hardware" | "network" | "processes" | "variables" | "workspace_writes")[];
+            turned_off_captures: ("file_access" | "network" | "processes" | "variables" | "workspace_writes")[];
             /**
              * Turned On Captures
              * @default []
@@ -4508,24 +4534,12 @@ export interface components {
             operation: "run_experiment";
             /** Experiment Name */
             experiment_name: string;
-            /** Activate Experiment Environment Script Digest */
-            activate_experiment_environment_script_digest: string;
-            /** Run Script Path */
-            run_script_path: string;
-            /** Run Script Digest */
-            run_script_digest: string;
-            /** Run Exit Code */
-            run_exit_code?: number | null;
-            /** Experiment Environment Path */
-            experiment_environment_path?: string | null;
-            /** Experiment Environment Digest */
-            experiment_environment_digest?: string | null;
-            /** Produced Output Digest */
-            produced_output_digest?: string | null;
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
-            captured?: components["schemas"]["RunCaptures"] | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
+            activation: components["schemas"]["ReviewActivation"];
+            run: components["schemas"]["ReviewExperimentRun"];
         };
         /** ReviewSet */
         ReviewSet: {
@@ -4626,12 +4640,11 @@ export interface components {
             /** Launch Script Digest */
             launch_script_digest?: string | null;
             launched?: components["schemas"]["Launched"] | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
             captured?: components["schemas"]["RunCaptures"] | null;
         };
         /** RunCaptures */
         RunCaptures: {
-            /** Hardware */
-            hardware: components["schemas"]["HardwareObservation"] | components["schemas"]["NotCaptured"];
             /** Processes */
             processes: components["schemas"]["ProcessesStarted"] | components["schemas"]["NotCaptured"];
             /** Network */

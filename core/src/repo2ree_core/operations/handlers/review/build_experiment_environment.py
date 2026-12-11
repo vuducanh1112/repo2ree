@@ -31,6 +31,14 @@ from repo2ree_core.operations.steps.review import (
     tell_traced,
     tell_variables,
 )
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING,
+    discard,
+    observed_environment,
+    prune_review_sboms,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.processes import CancelCheck
@@ -123,6 +131,8 @@ def handle_review_build_experiment_environment(
     except ReePreconditionError as exc:
         return stop("failed", f"cannot run the author's check: {exc}")
     log("system", "info", f"review {args.review_id}: checking the working environment with the author's check")
+    log("system", "info", OBSERVING)
+    excluded = scan_excludes(layout)
     checked = run_script(
         ScriptRun(
             workspace,
@@ -130,13 +140,17 @@ def handle_review_build_experiment_environment(
             script=str(check.check_working_environment_script_path),
             launch=check_launch,
             capture=review_capture(started, ree),
+            observed_environment=excluded,
         ),
         log=log,
         is_canceled=is_canceled,
     )
+    seen = checked.environment
     if checked.status == "canceled" or is_canceled():
+        discard(seen)
         return stop("canceled", "check canceled")
     if checked.status != "succeeded":
+        discard(seen)
         return stop("failed", f"the working environment does not pass the author's check (exit {checked.exit_code})")
 
     kept = review_layout.kept_environment(experiment_environment_path)
@@ -152,6 +166,7 @@ def handle_review_build_experiment_environment(
         try:
             shutil.copyfile(bundled_experiment_environment, kept)
         except OSError as exc:
+            discard(seen)
             return stop("failed", f"could not take the bundled experiment environment: {exc}")
         build_experiment_environment_script_digest = None
         launch, launched, captured = None, None, None
@@ -160,6 +175,7 @@ def handle_review_build_experiment_environment(
             workspace = lay_out_review(review_layout, started, run_id, after_build=False)
             launch = review_launch(started, ree, workspace)
         except ReePreconditionError as exc:
+            discard(seen)
             return stop("failed", f"cannot run the author's build: {exc}")
         log("system", "info", f"Build script: {RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT}")
         outcome = run_script(
@@ -169,14 +185,19 @@ def handle_review_build_experiment_environment(
                 script=RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
                 launch=launch,
                 capture=review_capture(started, ree),
+                observed_environment=excluded,
             ),
             log=log,
             is_canceled=is_canceled,
         )
+        discard(seen)
+        seen = outcome.environment
         launched, captured = outcome.launched, outcome.captured
         if outcome.status == "canceled" or is_canceled():
+            discard(seen)
             return stop("canceled", "build canceled")
         if outcome.status != "succeeded":
+            discard(seen)
             return stop("failed", f"build script exited {outcome.exit_code}")
         build_experiment_environment_script_digest = digest_file_if_exists(
             workspace / RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
@@ -190,6 +211,7 @@ def handle_review_build_experiment_environment(
 
     observed_artifact_digest = digest_file_if_exists(kept)
     if observed_artifact_digest is None:
+        discard(seen)
         return stop("failed", f"the build produced no experiment environment artifact at {experiment_environment_path}")
 
     comparison = _certify(
@@ -204,14 +226,23 @@ def handle_review_build_experiment_environment(
         is_canceled=is_canceled,
     )
     if comparison is None:
+        discard(seen)
         return stop("canceled", "certification canceled")
+    try:
+        working = observed_environment(seen, review_layout)
+    except OSError as exc:
+        discard(seen)
+        return stop("failed", f"failed to keep the working environment's SBOM: {exc}")
+    tell(working, log)
     author_build = ree.subject.receipts.build_experiment_environment
-    theirs = author_build.captured if author_build is not None else None
+    theirs = author_build.captures if author_build is not None else None
     if basis == "independent":
         comparison = comparison.model_copy(
             update={
                 "variables": compared_variables(observed_variables(theirs), observed_variables(captured)),
-                "hardware": compared_hardware_of(theirs, captured),
+                "hardware": compared_hardware_of(
+                    author_build.working_environment if author_build is not None else None, working
+                ),
                 "traced": compared_traces_of(theirs, captured),
             }
         )
@@ -228,6 +259,7 @@ def handle_review_build_experiment_environment(
         overlay_digest=overlay_digest,
         launch_script_digest=launch_digest(ree, launch),
         launched=launched,
+        working_environment=working,
         captured=captured,
     )
     write_review_build_evidence(review_layout, receipt, comparison)
@@ -236,18 +268,20 @@ def handle_review_build_experiment_environment(
         tell_variables(comparison.variables, log=log)
         tell_hardware(comparison.hardware, log=log)
         tell_traced(comparison.traced, log=log)
+    settled = started.model_copy(
+        update={
+            "receipts": started.receipts.model_copy(update={"build_experiment_environment": receipt}),
+            "experiment_environment_comparison": comparison,
+        }
+    )
     step.settle(
-        started.model_copy(
-            update={
-                "receipts": started.receipts.model_copy(update={"build_experiment_environment": receipt}),
-                "experiment_environment_comparison": comparison,
-            }
-        ),
+        settled,
         timing,
         verdict=comparison.verdict,
         experiment_environment_basis=comparison.basis,
         experiment_environment_digest=observed_artifact_digest,
     )
+    prune_review_sboms(review_layout, settled)
 
     outputs = ReviewBuildExperimentEnvironmentOutputs(
         review_id=args.review_id,

@@ -3396,7 +3396,6 @@
               "items": {
                 "enum": [
                   "file_access",
-                  "hardware",
                   "network",
                   "processes",
                   "variables",
@@ -3593,17 +3592,6 @@
     "RunCaptures": {
       "additionalProperties": false,
       "properties": {
-        "hardware": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/HardwareObservation"
-            },
-            {
-              "$ref": "#/$defs/NotCaptured"
-            }
-          ],
-          "title": "Hardware"
-        },
         "processes": {
           "anyOf": [
             {
@@ -3661,7 +3649,6 @@
         }
       },
       "required": [
-        "hardware",
         "processes",
         "network",
         "file_access",

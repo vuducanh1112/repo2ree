@@ -37,7 +37,6 @@ def test_listed_writes_are_ordered_and_within_their_counts() -> None:
 def test_every_capture_is_observed_or_says_why_not() -> None:
     captured = RunCaptures.model_validate(
         {
-            "hardware": {"reason": "turned_off"},
             "processes": {"reason": "turned_off"},
             "network": {"reason": "turned_off"},
             "file_access": {"reason": "turned_off"},

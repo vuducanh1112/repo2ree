@@ -16736,7 +16736,6 @@
                   "type": "string",
                   "enum": [
                     "file_access",
-                    "hardware",
                     "network",
                     "processes",
                     "variables",
@@ -16870,7 +16869,6 @@
                   "type": "string",
                   "enum": [
                     "file_access",
-                    "hardware",
                     "network",
                     "processes",
                     "variables",
@@ -17850,7 +17848,6 @@
               "type": "string",
               "enum": [
                 "file_access",
-                "hardware",
                 "network",
                 "processes",
                 "variables",
@@ -18081,10 +18078,6 @@
             "title": "Operation",
             "default": "activate_experiment_environment"
           },
-          "activate_experiment_environment_script_digest": {
-            "type": "string",
-            "title": "Activate Experiment Environment Script Digest"
-          },
           "exit_code": {
             "anyOf": [
               {
@@ -18095,17 +18088,6 @@
               }
             ],
             "title": "Exit Code"
-          },
-          "experiment_environment_path": {
-            "type": "string",
-            "title": "Experiment Environment Path",
-            "x-relative-to": [
-              "workspace"
-            ]
-          },
-          "experiment_environment_digest": {
-            "type": "string",
-            "title": "Experiment Environment Digest"
           },
           "launch_script_digest": {
             "anyOf": [
@@ -18128,10 +18110,16 @@
               }
             ]
           },
+          "working_environment": {
+            "$ref": "#/components/schemas/EnvironmentObservation"
+          },
+          "activation": {
+            "$ref": "#/components/schemas/ReviewActivation"
+          },
           "captured": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RunCaptures"
+                "$ref": "#/components/schemas/ScriptCaptures"
               },
               {
                 "type": "null"
@@ -18148,11 +18136,67 @@
           "duration_ms",
           "recorded_at",
           "status",
-          "activate_experiment_environment_script_digest",
-          "experiment_environment_path",
-          "experiment_environment_digest"
+          "working_environment",
+          "activation"
         ],
         "title": "ReviewActivateExperimentEnvironmentReceipt"
+      },
+      "ReviewActivation": {
+        "properties": {
+          "activate_experiment_environment_script_digest": {
+            "type": "string",
+            "title": "Activate Experiment Environment Script Digest"
+          },
+          "experiment_environment_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "x-relative-to": [
+                  "workspace"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Environment Path"
+          },
+          "experiment_environment_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Environment Digest"
+          },
+          "experiment_environment": {
+            "$ref": "#/components/schemas/EnvironmentObservation",
+            "description": "The environment the activation entered, observed from inside it."
+          },
+          "variables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedVariables"
+              },
+              {
+                "$ref": "#/components/schemas/NotCaptured"
+              }
+            ],
+            "title": "Variables",
+            "description": "The variables inside the experiment environment, each told by whether the activation set it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activate_experiment_environment_script_digest",
+          "experiment_environment",
+          "variables"
+        ],
+        "title": "ReviewActivation"
       },
       "ReviewBuildExperimentEnvironmentPayload": {
         "properties": {
@@ -18292,6 +18336,10 @@
               }
             ]
           },
+          "working_environment": {
+            "$ref": "#/components/schemas/EnvironmentObservation",
+            "description": "Where the build ran, or where the author's check ran when the review took the bundled build."
+          },
           "captured": {
             "anyOf": [
               {
@@ -18314,9 +18362,64 @@
           "status",
           "artifact_path",
           "produced_artifact_digest",
-          "overlay_digest"
+          "overlay_digest",
+          "working_environment"
         ],
         "title": "ReviewBuildExperimentEnvironmentReceipt"
+      },
+      "ReviewExperimentRun": {
+        "properties": {
+          "run_script_path": {
+            "type": "string",
+            "title": "Run Script Path",
+            "x-relative-to": [
+              "."
+            ]
+          },
+          "run_script_digest": {
+            "type": "string",
+            "title": "Run Script Digest"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "produced_output_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Produced Output Digest"
+          },
+          "captured": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScriptCaptures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_script_path",
+          "run_script_digest"
+        ],
+        "title": "ReviewExperimentRun"
       },
       "ReviewLaunch": {
         "properties": {
@@ -18460,7 +18563,6 @@
               "type": "string",
               "enum": [
                 "file_access",
-                "hardware",
                 "network",
                 "processes",
                 "variables",
@@ -18599,68 +18701,6 @@
             "minLength": 1,
             "title": "Experiment Name"
           },
-          "activate_experiment_environment_script_digest": {
-            "type": "string",
-            "title": "Activate Experiment Environment Script Digest"
-          },
-          "run_script_path": {
-            "type": "string",
-            "title": "Run Script Path",
-            "x-relative-to": [
-              "."
-            ]
-          },
-          "run_script_digest": {
-            "type": "string",
-            "title": "Run Script Digest"
-          },
-          "run_exit_code": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Run Exit Code"
-          },
-          "experiment_environment_path": {
-            "anyOf": [
-              {
-                "type": "string",
-                "x-relative-to": [
-                  "workspace"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Experiment Environment Path"
-          },
-          "experiment_environment_digest": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Experiment Environment Digest"
-          },
-          "produced_output_digest": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Produced Output Digest"
-          },
           "launch_script_digest": {
             "anyOf": [
               {
@@ -18682,15 +18722,14 @@
               }
             ]
           },
-          "captured": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RunCaptures"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "working_environment": {
+            "$ref": "#/components/schemas/EnvironmentObservation"
+          },
+          "activation": {
+            "$ref": "#/components/schemas/ReviewActivation"
+          },
+          "run": {
+            "$ref": "#/components/schemas/ReviewExperimentRun"
           }
         },
         "additionalProperties": false,
@@ -18703,9 +18742,9 @@
           "recorded_at",
           "status",
           "experiment_name",
-          "activate_experiment_environment_script_digest",
-          "run_script_path",
-          "run_script_digest"
+          "working_environment",
+          "activation",
+          "run"
         ],
         "title": "ReviewRunExperimentReceipt"
       },
@@ -18938,6 +18977,9 @@
               }
             ]
           },
+          "working_environment": {
+            "$ref": "#/components/schemas/EnvironmentObservation"
+          },
           "captured": {
             "anyOf": [
               {
@@ -18962,23 +19004,13 @@
           "outputs_basis",
           "verify_script_path",
           "verify_script_digest",
-          "verified_output_digest"
+          "verified_output_digest",
+          "working_environment"
         ],
         "title": "ReviewVerifyExperimentReceipt"
       },
       "RunCaptures": {
         "properties": {
-          "hardware": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/HardwareObservation"
-              },
-              {
-                "$ref": "#/components/schemas/NotCaptured"
-              }
-            ],
-            "title": "Hardware"
-          },
           "processes": {
             "anyOf": [
               {
@@ -19038,7 +19070,6 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "hardware",
           "processes",
           "network",
           "file_access",

@@ -13,9 +13,6 @@ from repo2ree_core.execution.environment import RECORD_PREFIX as ENVIRONMENT_REC
 from repo2ree_core.execution.environment import EnvironmentSeen, SeenEnvironment
 from repo2ree_core.execution.environment import new_record as new_environment_record
 from repo2ree_core.execution.hardware import RECORD_PREFIX as HARDWARE_RECORD_PREFIX
-from repo2ree_core.execution.hardware import described as described_hardware
-from repo2ree_core.execution.hardware import new_record as new_hardware_record
-from repo2ree_core.execution.hardware import read_hardware
 from repo2ree_core.execution.launch import RECORD_PREFIX as LAUNCHED_RECORD_PREFIX
 from repo2ree_core.execution.launch import Launch, launched_command, read_launched
 from repo2ree_core.execution.tools import TOOLS_DIR, InjectedTool, InjectedTools, inject_tools
@@ -35,12 +32,10 @@ from repo2ree_core.execution.variables import RECORD_PREFIX as VARIABLES_RECORD_
 from repo2ree_core.execution.variables import new_record, observed, read_snapshot, recording
 from repo2ree_core.execution.workspace_writes import WorkspaceState, workspace_state, workspace_writes
 from repo2ree_core.execution.workspace_writes import described as described_writes
-from repo2ree_core.hardware.recorded import recording as recording_hardware
 from repo2ree_core.processes import CancelCheck, format_argv, run_streaming_process
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
 from repo2ree_ree.capture import Capture, NotCaptured, RunCaptures, WorkspaceWrites
-from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.paths import resolve_within, validate_relative_path
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.receipt import Launched
@@ -63,7 +58,6 @@ REE_RECORDS = (
 )
 TURNED_OFF = NotCaptured(reason="turned_off")
 _NAMED: dict[Capture, str] = {
-    "hardware": "hardware",
     "processes": "processes",
     "network": "network",
     "file_access": "file access",
@@ -102,7 +96,6 @@ class ScriptRun:
 class Observations:
     launched: Launched | None = None
     variables: ObservedVariables | NotCaptured = TURNED_OFF
-    hardware: HardwareObservation | NotCaptured = TURNED_OFF
     processes: ProcessesStarted | NotCaptured = TURNED_OFF
     network: NetworkAccess | NotCaptured = TURNED_OFF
     file_access: FileAccess | NotCaptured = TURNED_OFF
@@ -211,20 +204,6 @@ class VariablesSeen:
 
 
 @dataclass(frozen=True)
-class HardwareSeen:
-    record: Path
-
-    def wrap(self, command: list[str]) -> list[str]:
-        return recording_hardware(self.record, command)
-
-    def described(self) -> str | None:
-        return None
-
-    def observe(self, observations: Observations) -> Observations:
-        return replace(observations, hardware=read_hardware(self.record))
-
-
-@dataclass(frozen=True)
 class Traced:
     record: TraceRecord
     root: tuple[str, ...] | None
@@ -277,8 +256,6 @@ def injected_for(run: ScriptRun) -> tuple[InjectedTool, ...]:
 def layers_of(run: ScriptRun, tools: InjectedTools) -> tuple[Layer, ...]:
     workspace = run.workspace.resolve()
     layers: list[Layer] = []
-    if run.capture.captures("hardware") and _observed_where(run) is None:
-        layers.append(HardwareSeen(new_hardware_record(workspace)))
     before_activation = None
     if run.capture.captures("variables"):
         before_activation = VariableSnapshot(new_record(workspace)) if run.activation is not None else None
@@ -341,7 +318,6 @@ def _run_with(
     observations = _observed(layers, log)
     _log_where(observations.launched, log)
     captured = RunCaptures(
-        hardware=_hardware(run, observations),
         processes=observations.processes,
         network=observations.network,
         file_access=observations.file_access,
@@ -363,22 +339,6 @@ def _run_with(
         observations.environment,
         observations.experiment_environment,
     )
-
-
-def _observed_where(run: ScriptRun) -> Literal["working", "experiment"] | None:
-    if run.observed_experiment_environment is not None:
-        return "experiment"
-    if run.observed_environment is not None:
-        return "working"
-    return None
-
-
-def _hardware(run: ScriptRun, observations: Observations) -> HardwareObservation | NotCaptured:
-    where = _observed_where(run)
-    if where is None or not run.capture.captures("hardware"):
-        return observations.hardware
-    seen = observations.experiment_environment if where == "experiment" else observations.environment
-    return seen.hardware if seen is not None else _failed("what the run observed could not be read")
 
 
 def _state_before(workspace: Path, capture: CapturePolicy) -> WorkspaceState | NotCaptured:
@@ -408,8 +368,6 @@ def _observed(layers: tuple[Layer, ...], log: LogSink) -> Observations:
             log("system", "warn", f"what the run recorded could not be read: {exc}")
             if isinstance(layer, VariablesSeen):
                 observations = replace(observations, variables=_failed(f"the snapshot could not be read: {exc}"))
-            if isinstance(layer, HardwareSeen):
-                observations = replace(observations, hardware=_failed(f"the record could not be read: {exc}"))
             if isinstance(layer, Traced):
                 observations = layer.failed(observations, f"the trace could not be read: {exc}")
     return observations
@@ -418,8 +376,6 @@ def _observed(layers: tuple[Layer, ...], log: LogSink) -> Observations:
 def _tell_captured(captured: RunCaptures, log: LogSink) -> None:
     for line in described_traces(captured):
         log("system", "info", line)
-    if isinstance(captured.hardware, HardwareObservation):
-        log("system", "info", f"ran on {described_hardware(captured.hardware)}")
     if isinstance(captured.workspace_writes, WorkspaceWrites):
         log("system", "info", described_writes(captured.workspace_writes))
     for capture in _NAMED:

@@ -3,10 +3,22 @@ from __future__ import annotations
 from repo2ree_protocol.command import ReviewVerifyExperimentArgs, ReviewVerifyExperimentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import ReviewVerifyExperimentOutputs
-from repo2ree_ree.layout import COMPARISONS, EXPERIMENTS, RECEIPTS, RESULTS, REVIEW_RECORD, RUNS, VERIFICATIONS
+from repo2ree_ree.layout import (
+    ARTIFACTS,
+    COMPARISONS,
+    ENVIRONMENT_SBOMS,
+    EXPERIMENTS,
+    RECEIPTS,
+    RESULTS,
+    REVIEW_RECORD,
+    RUNS,
+    VERIFICATIONS,
+)
 from repo2ree_ree.model import Ree
 from repo2ree_ree.reserved_paths import experiment_slug
 from repo2ree_ree.review import ExperimentComparison, ReviewRecord, ReviewStepState, ReviewVerifyExperimentReceipt
+
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 
 
 def a_check_is_refused_unless_the_outputs_asked_for_are_kept(
@@ -115,11 +127,13 @@ def changes_only_this_experiments_verification(
     )
 
 
-def changes_no_file_but_this_experiments_verification(
-    receipt: ReviewVerifyExperimentReceipt, changed: frozenset[str]
+def a_changed_file_is_this_experiments_verification_or_an_environment_sbom(
+    receipt: ReviewVerifyExperimentReceipt, path: str
 ) -> bool:
+    if path.startswith(ENVIRONMENT_SBOMS_DIR):
+        return True
     slug = experiment_slug(receipt.experiment_name)
-    return changed <= {
+    return path in {
         REVIEW_RECORD,
         f"{RECEIPTS}/{VERIFICATIONS}/{slug}.json",
         f"{COMPARISONS}/{EXPERIMENTS}/{slug}.json",
@@ -163,5 +177,6 @@ def check(
     assert the_review_expects_the_verification_the_author_kept(reviewed, receipt, comparison)
     assert a_check_changes_no_part_of_the_reproduction(before, comparison)
     assert changes_only_this_experiments_verification(before, after, receipt)
-    assert changes_no_file_but_this_experiments_verification(receipt, changed)
+    for path in changed:
+        assert a_changed_file_is_this_experiments_verification_or_an_environment_sbom(receipt, path)
     assert the_result_reports_the_receipt_and_the_comparison(after, receipt, comparison, outputs)

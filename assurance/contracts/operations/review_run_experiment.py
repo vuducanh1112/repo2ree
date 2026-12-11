@@ -3,10 +3,12 @@ from __future__ import annotations
 from repo2ree_protocol.command import ReviewRunExperimentArgs, ReviewRunExperimentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import ReviewRunExperimentOutputs
-from repo2ree_ree.layout import COMPARISONS, EXPERIMENTS, RECEIPTS, REVIEW_RECORD, RUNS
+from repo2ree_ree.layout import ARTIFACTS, COMPARISONS, ENVIRONMENT_SBOMS, EXPERIMENTS, RECEIPTS, REVIEW_RECORD, RUNS
 from repo2ree_ree.model import Ree
 from repo2ree_ree.reserved_paths import experiment_slug
 from repo2ree_ree.review import ExperimentComparison, ReviewRecord, ReviewRunExperimentReceipt, ReviewStepState
+
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 
 
 def a_reproduction_is_refused_unless_the_activation_passed_and_the_experiment_is_declared(
@@ -38,19 +40,19 @@ def the_run_runs_the_declared_scripts_in_the_certified_environment(
     certified = before.receipts.build_experiment_environment
     return (
         certified is not None
-        and (receipt.run_script_path, receipt.run_script_digest)
+        and (receipt.run.run_script_path, receipt.run.run_script_digest)
         == (experiment.run_script_path, experiment.run_script_digest)
-        and receipt.activate_experiment_environment_script_digest
+        and receipt.activation.activate_experiment_environment_script_digest
         == declared.activate_experiment_environment.activate_experiment_environment_script_digest
-        and receipt.experiment_environment_path == certified.artifact_path
-        and receipt.experiment_environment_digest == certified.produced_artifact_digest
+        and receipt.activation.experiment_environment_path == certified.artifact_path
+        and receipt.activation.experiment_environment_digest == certified.produced_artifact_digest
     )
 
 
 def a_run_keeps_outputs_only_when_it_succeeds_and_its_experiment_declares_them(
     reviewed: Ree, receipt: ReviewRunExperimentReceipt
 ) -> bool:
-    if receipt.produced_output_digest is None:
+    if receipt.run.produced_output_digest is None:
         return True
     experiment = next(e for e in reviewed.subject.definition.experiments if e.name == receipt.experiment_name)
     return receipt.status == "succeeded" and bool(experiment.output_paths)
@@ -83,10 +85,10 @@ def the_comparison_records_the_reproduction_on_the_reviews_bases(
         and environment is not None
         and (comparison.source_basis, comparison.experiment_environment_basis) == (source.basis, environment.basis)
         and comparison.activate_experiment_environment_script_digest
-        == receipt.activate_experiment_environment_script_digest
-        and comparison.run_exit_code == receipt.run_exit_code
-        and comparison.observed_output_digest == receipt.produced_output_digest
-        and comparison.experiment_environment_digest == receipt.experiment_environment_digest
+        == receipt.activation.activate_experiment_environment_script_digest
+        and comparison.run_exit_code == receipt.run.exit_code
+        and comparison.observed_output_digest == receipt.run.produced_output_digest
+        and comparison.experiment_environment_digest == receipt.activation.experiment_environment_digest
         and comparison.launch_script_digest == receipt.launch_script_digest
     )
 
@@ -121,11 +123,13 @@ def changes_only_this_experiments_reproduction(
     )
 
 
-def changes_no_file_but_this_experiments_reproduction(
-    receipt: ReviewRunExperimentReceipt, changed: frozenset[str]
+def a_changed_file_is_this_experiments_reproduction_or_an_environment_sbom(
+    receipt: ReviewRunExperimentReceipt, path: str
 ) -> bool:
+    if path.startswith(ENVIRONMENT_SBOMS_DIR):
+        return True
     slug = experiment_slug(receipt.experiment_name)
-    return changed <= {
+    return path in {
         REVIEW_RECORD,
         f"{RECEIPTS}/{EXPERIMENTS}/{slug}.json",
         f"{COMPARISONS}/{EXPERIMENTS}/{slug}.json",
@@ -171,5 +175,6 @@ def check(
     assert the_comparison_records_the_reproduction_on_the_reviews_bases(before, receipt, comparison)
     assert a_reproduction_keeps_only_a_check_of_the_authors_outputs(before, comparison)
     assert changes_only_this_experiments_reproduction(before, after, receipt)
-    assert changes_no_file_but_this_experiments_reproduction(receipt, changed)
+    for path in changed:
+        assert a_changed_file_is_this_experiments_reproduction_or_an_environment_sbom(receipt, path)
     assert the_result_reports_the_receipt_and_the_comparison(after, receipt, comparison, outputs)

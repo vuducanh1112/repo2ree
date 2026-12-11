@@ -219,7 +219,6 @@ def _captures(processes: object, network: object) -> RunCaptures:
     off = NotCaptured(reason="turned_off")
     return RunCaptures.model_validate(
         {
-            "hardware": off,
             "processes": processes,
             "network": network,
             "file_access": off,

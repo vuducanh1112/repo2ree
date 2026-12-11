@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:e147fe79be38d2daf146744b1cee0313224548dbf4fecab82be6c749ac4eae13",
+    "ree_digest": "sha256:3f075efd772748a091f215b311a8bb8af712183acb82adf8a07069e0aa046709",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -802,10 +802,6 @@
           }
         },
         "captured": {
-          "hardware": {
-            "reason": "failed",
-            "detail": "the recorder wrote nothing where the script ran"
-          },
           "processes": {
             "reason": "failed",
             "detail": "strace is not available where the script ran"
@@ -1467,125 +1463,6 @@
           }
         },
         "captured": {
-          "hardware": {
-            "host": {
-              "hostname": "gwdu-node-07",
-              "os": "Rocky Linux 9.4 (Blue Onyx)",
-              "kernel": "5.14.0-427.el9.x86_64",
-              "architecture": "x86_64",
-              "system_vendor": "Supermicro",
-              "system_product": "AS -8125GS-TNHR",
-              "hypervisor": false,
-              "container": "apptainer"
-            },
-            "cpu": {
-              "model": "AMD EPYC 9654 96-Core Processor",
-              "vendor": "AuthenticAMD",
-              "identification": "25/17/1",
-              "sockets": 2,
-              "cores": 192,
-              "logical_cpus": 384,
-              "numa_nodes": 2,
-              "max_frequency_khz": 3707000,
-              "microcode": "0xa101148",
-              "flags": [
-                "avx2",
-                "avx512f",
-                "fma",
-                "sha_ni"
-              ],
-              "caches": [
-                {
-                  "level": 1,
-                  "kind": "data",
-                  "size_bytes": 32768,
-                  "instances": 192
-                },
-                {
-                  "level": 3,
-                  "kind": "unified",
-                  "size_bytes": 33554432,
-                  "instances": 24
-                }
-              ]
-            },
-            "limits": {
-              "usable_cpus": 64,
-              "cpu_quota_millicpus": 64000,
-              "memory_limit_bytes": 549755813888
-            },
-            "memory": {
-              "total_bytes": 1649267441664,
-              "swap_bytes": 0,
-              "modules": [
-                {
-                  "locator": "P0 CHANNEL A",
-                  "size_bytes": 68719476736,
-                  "memory_type": "DDR5",
-                  "speed_mt_s": 4800,
-                  "manufacturer": "Samsung",
-                  "part_number": "M321R8GA0BB0-CQKZJ"
-                }
-              ]
-            },
-            "gpus": [
-              {
-                "pci_address": "0000:18:00.0",
-                "vendor_id": "10de",
-                "device_id": "2330",
-                "vendor": "NVIDIA Corporation",
-                "model": "NVIDIA H100 80GB HBM3",
-                "driver": "nvidia",
-                "memory_bytes": 85520809984,
-                "driver_version": "550.54.15",
-                "compute_capability": "9.0"
-              }
-            ],
-            "disks": [
-              {
-                "name": "nvme0n1",
-                "model": "SAMSUNG MZQL23T8HCLS-00A07",
-                "vendor": "Samsung",
-                "size_bytes": 3840755982336,
-                "rotational": false,
-                "transport": "nvme"
-              }
-            ],
-            "filesystem": {
-              "mount_point": "/scratch",
-              "filesystem_type": "lustre",
-              "total_bytes": 4398046511104000,
-              "available_bytes": 1099511627776000
-            },
-            "network": [
-              {
-                "name": "ib0",
-                "kind": "infiniband",
-                "speed_mbps": 400000,
-                "driver": "mlx5_core"
-              }
-            ],
-            "probes": [
-              {
-                "name": "memory_modules",
-                "status": "observed",
-                "source": "dmidecode --type 17",
-                "detail": "run as root"
-              },
-              {
-                "name": "gpus",
-                "status": "observed",
-                "source": "/sys",
-                "detail": ""
-              },
-              {
-                "name": "network",
-                "status": "observed",
-                "source": "/sys",
-                "detail": ""
-              }
-            ]
-          },
           "processes": {
             "reason": "turned_off"
           },
@@ -1784,125 +1661,6 @@
             "slurm_step_id": "0"
           },
           "captured": {
-            "hardware": {
-              "host": {
-                "hostname": "gwdu-node-07",
-                "os": "Rocky Linux 9.4 (Blue Onyx)",
-                "kernel": "5.14.0-427.el9.x86_64",
-                "architecture": "x86_64",
-                "system_vendor": "Supermicro",
-                "system_product": "AS -8125GS-TNHR",
-                "hypervisor": false,
-                "container": "apptainer"
-              },
-              "cpu": {
-                "model": "AMD EPYC 9654 96-Core Processor",
-                "vendor": "AuthenticAMD",
-                "identification": "25/17/1",
-                "sockets": 2,
-                "cores": 192,
-                "logical_cpus": 384,
-                "numa_nodes": 2,
-                "max_frequency_khz": 3707000,
-                "microcode": "0xa101148",
-                "flags": [
-                  "avx2",
-                  "avx512f",
-                  "fma",
-                  "sha_ni"
-                ],
-                "caches": [
-                  {
-                    "level": 1,
-                    "kind": "data",
-                    "size_bytes": 32768,
-                    "instances": 192
-                  },
-                  {
-                    "level": 3,
-                    "kind": "unified",
-                    "size_bytes": 33554432,
-                    "instances": 24
-                  }
-                ]
-              },
-              "limits": {
-                "usable_cpus": 64,
-                "cpu_quota_millicpus": 64000,
-                "memory_limit_bytes": 549755813888
-              },
-              "memory": {
-                "total_bytes": 1649267441664,
-                "swap_bytes": 0,
-                "modules": [
-                  {
-                    "locator": "P0 CHANNEL A",
-                    "size_bytes": 68719476736,
-                    "memory_type": "DDR5",
-                    "speed_mt_s": 4800,
-                    "manufacturer": "Samsung",
-                    "part_number": "M321R8GA0BB0-CQKZJ"
-                  }
-                ]
-              },
-              "gpus": [
-                {
-                  "pci_address": "0000:18:00.0",
-                  "vendor_id": "10de",
-                  "device_id": "2330",
-                  "vendor": "NVIDIA Corporation",
-                  "model": "NVIDIA H100 80GB HBM3",
-                  "driver": "nvidia",
-                  "memory_bytes": 85520809984,
-                  "driver_version": "550.54.15",
-                  "compute_capability": "9.0"
-                }
-              ],
-              "disks": [
-                {
-                  "name": "nvme0n1",
-                  "model": "SAMSUNG MZQL23T8HCLS-00A07",
-                  "vendor": "Samsung",
-                  "size_bytes": 3840755982336,
-                  "rotational": false,
-                  "transport": "nvme"
-                }
-              ],
-              "filesystem": {
-                "mount_point": "/scratch",
-                "filesystem_type": "lustre",
-                "total_bytes": 4398046511104000,
-                "available_bytes": 1099511627776000
-              },
-              "network": [
-                {
-                  "name": "ib0",
-                  "kind": "infiniband",
-                  "speed_mbps": 400000,
-                  "driver": "mlx5_core"
-                }
-              ],
-              "probes": [
-                {
-                  "name": "memory_modules",
-                  "status": "observed",
-                  "source": "dmidecode --type 17",
-                  "detail": "run as root"
-                },
-                {
-                  "name": "gpus",
-                  "status": "observed",
-                  "source": "/sys",
-                  "detail": ""
-                },
-                {
-                  "name": "network",
-                  "status": "observed",
-                  "source": "/sys",
-                  "detail": ""
-                }
-              ]
-            },
             "processes": {
               "reason": "turned_off"
             },

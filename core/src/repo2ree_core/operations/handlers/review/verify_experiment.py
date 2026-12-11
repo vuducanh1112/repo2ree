@@ -33,6 +33,14 @@ from repo2ree_core.operations.steps.review import (
     tell_traced,
     tell_variables,
 )
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING,
+    discard,
+    observed_environment,
+    prune_review_sboms,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.processes import CancelCheck
 from repo2ree_core.time_utils import OperationTimer
@@ -105,6 +113,7 @@ def handle_review_verify_experiment(
         return step.stop("failed", str(exc))
 
     log("system", "info", f"checking the outputs of {experiment.name!r}, {_OUTPUTS[args.outputs]}: {verified}")
+    log("system", "info", OBSERVING)
     script = str(experiment.verify_script_path)
     outcome = run_verification(
         workspace=workspace,
@@ -113,12 +122,21 @@ def handle_review_verify_experiment(
         capture=review_capture(step.record, ree),
         log=log,
         is_canceled=is_canceled,
+        observed_environment=scan_excludes(layout),
     )
     if outcome.status == "canceled" or is_canceled():
+        discard(outcome.environment)
         return step.stop("canceled", "the verification was canceled")
     script_digest = digest_file_if_exists(workspace / script)
     if script_digest is None:
+        discard(outcome.environment)
         return step.stop("failed", "the verify script disappeared after it ran")
+    try:
+        working = observed_environment(outcome.environment, review_layout)
+    except OSError as exc:
+        discard(outcome.environment)
+        return step.stop("failed", f"failed to keep the working environment's SBOM: {exc}")
+    tell(working, log)
 
     author = ree.subject.receipts.verifications.get(experiment.name)
     theirs = author.captured if author is not None else None
@@ -131,7 +149,7 @@ def handle_review_verify_experiment(
         verified_output_digest=verified,
         exit_code=outcome.exit_code,
         variables=compared_variables(observed_variables(theirs), observed_variables(outcome.captured)),
-        hardware=compared_hardware_of(theirs, outcome.captured),
+        hardware=compared_hardware_of(author.working_environment if author is not None else None, working),
         traced=compared_traces_of(theirs, outcome.captured),
     )
     comparison = _compared(ree, step.record, earlier, experiment.name, verification)
@@ -147,6 +165,7 @@ def handle_review_verify_experiment(
         verified_output_digest=verified,
         launch_script_digest=launch_digest(ree, launch),
         launched=outcome.launched,
+        working_environment=working,
         captured=outcome.captured,
     )
     write_review_verification_evidence(review_layout, receipt, comparison)
@@ -154,7 +173,9 @@ def handle_review_verify_experiment(
     tell_variables(verification.variables, log=log)
     tell_hardware(verification.hardware, log=log)
     tell_traced(verification.traced, log=log)
-    step.settle(with_verification(step.record, receipt, comparison), timing, verdict=verification.verdict)
+    settled = with_verification(step.record, receipt, comparison)
+    step.settle(settled, timing, verdict=verification.verdict)
+    prune_review_sboms(review_layout, settled)
     result = ReviewVerifyExperimentOutputs(
         review_id=args.review_id, experiment_name=experiment.name, receipt=receipt, comparison=comparison
     )

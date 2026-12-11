@@ -26,6 +26,7 @@ from repo2ree_core.operations.steps.review import (
     tell_traced,
     tell_variables,
 )
+from repo2ree_core.operations.steps.working_environment import prune_review_sboms
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.processes import CancelCheck
@@ -33,12 +34,20 @@ from repo2ree_protocol.command import ReviewRunExperimentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import ReviewRunExperimentOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.capture import RunCaptures, observed_variables
+from repo2ree_ree.capture import NotCaptured, RunCaptures, ScriptCaptures, observed_variables
 from repo2ree_ree.digest import Digest
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.hardware import requirements_verdict
 from repo2ree_ree.model import ReeDefinition
 from repo2ree_ree.primitives import ReePath, WorkspacePath
-from repo2ree_ree.review import ExperimentComparison, ExperimentVerification, ReviewRecord, ReviewRunExperimentReceipt
+from repo2ree_ree.review import (
+    ExperimentComparison,
+    ExperimentVerification,
+    ReviewActivation,
+    ReviewExperimentRun,
+    ReviewRecord,
+    ReviewRunExperimentReceipt,
+)
 
 
 def _admit(record: ReviewRecord, _certified: CertifiedExperimentEnvironment) -> str | None:
@@ -116,6 +125,7 @@ def handle_review_run_experiment(
         activate_experiment_environment_script_digest=activate_script_digest,
         launch_script_digest=opened.launch_script_digest,
         captured=outcome.captured,
+        experiment_environment=opened.experiment_environment,
         verification=_kept_verification(earlier),
     )
 
@@ -131,16 +141,23 @@ def handle_review_run_experiment(
             "succeeded" if outcome.status == "succeeded" else "failed",
         ),
         experiment_name=opened.label,
-        activate_experiment_environment_script_digest=activate_script_digest,
-        run_script_path=ReePath(experiment.run_script),
-        run_script_digest=run_script_digest,
-        run_exit_code=outcome.run_outputs.exit_code,
-        experiment_environment_path=WorkspacePath(certified.experiment_environment_path),
-        experiment_environment_digest=certified.experiment_environment_digest,
-        produced_output_digest=Digest(observed_output_digest) if observed_output_digest else None,
         launch_script_digest=opened.launch_script_digest,
         launched=outcome.launched,
-        captured=outcome.captured,
+        working_environment=opened.working_environment,
+        activation=ReviewActivation(
+            activate_experiment_environment_script_digest=activate_script_digest,
+            experiment_environment_path=WorkspacePath(certified.experiment_environment_path),
+            experiment_environment_digest=certified.experiment_environment_digest,
+            experiment_environment=opened.experiment_environment,
+            variables=outcome.captured.variables if outcome.captured is not None else NotCaptured(reason="turned_off"),
+        ),
+        run=ReviewExperimentRun(
+            run_script_path=ReePath(experiment.run_script),
+            run_script_digest=run_script_digest,
+            exit_code=outcome.run_outputs.exit_code,
+            produced_output_digest=Digest(observed_output_digest) if observed_output_digest else None,
+            captured=ScriptCaptures.of(outcome.captured),
+        ),
     )
     write_review_experiment_evidence(review_layout, receipt, comparison)
     _log_verdict(comparison, log=log)
@@ -148,14 +165,16 @@ def handle_review_run_experiment(
     tell_hardware(comparison.hardware, log=log)
     tell_traced(comparison.traced, log=log)
     tell_checks(comparison.requirement_checks, log=log, whose="the reviewer's")
+    settled = with_experiment(opened.step.record, receipt, comparison)
     opened.step.settle(
-        with_experiment(opened.step.record, receipt, comparison),
+        settled,
         timing,
         verdict=comparison.verdict,
         source_basis=certified.bases.source,
         experiment_environment_basis=certified.bases.experiment_environment,
         experiment_environment_digest=certified.experiment_environment_digest,
     )
+    prune_review_sboms(review_layout, settled)
 
     outputs = ReviewRunExperimentOutputs(
         review_id=args.review_id,
@@ -183,6 +202,7 @@ def _certify(
     activate_experiment_environment_script_digest: str | None,
     launch_script_digest: str | None,
     captured: RunCaptures | None,
+    experiment_environment: EnvironmentObservation,
     verification: ExperimentVerification | None,
 ) -> ExperimentComparison:
     ree = ReeDirectory(ree_layout).read_ree()
@@ -204,11 +224,13 @@ def _certify(
         verification=verification,
     )
     theirs = author.captures if author is not None else None
-    checks = run_checks(ree.subject.definition.hardware_requirements, captured)
+    checks = run_checks(ree.subject.definition.hardware_requirements, experiment_environment)
     return comparison.model_copy(
         update={
             "variables": compared_variables(observed_variables(theirs), observed_variables(captured)),
-            "hardware": compared_hardware_of(theirs, captured),
+            "hardware": compared_hardware_of(
+                author.activation.experiment_environment if author is not None else None, experiment_environment
+            ),
             "traced": compared_traces_of(theirs, captured),
             "requirement_checks": checks,
             "requirements_verdict": requirements_verdict(checks),

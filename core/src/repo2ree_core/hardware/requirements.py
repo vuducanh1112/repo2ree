@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from repo2ree_protocol.frames import LogSink
-from repo2ree_ree.capture import RunCaptures
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.hardware import (
     Architecture,
     ArchitectureCheck,
@@ -219,10 +219,12 @@ def _size(size: int) -> str:
     return f"{size} bytes"
 
 
-def run_checks(requirements: HardwareRequirements | None, captured: RunCaptures | None) -> tuple[RequirementCheck, ...]:
-    if requirements is None or captured is None or not isinstance(captured.hardware, HardwareObservation):
+def run_checks(
+    requirements: HardwareRequirements | None, environment: EnvironmentObservation | None
+) -> tuple[RequirementCheck, ...]:
+    if requirements is None or environment is None or not isinstance(environment.hardware, HardwareObservation):
         return ()
-    return check_requirements(requirements, captured.hardware)
+    return check_requirements(requirements, environment.hardware)
 
 
 def tell_checks(checks: tuple[RequirementCheck, ...], *, log: LogSink, whose: str) -> None:

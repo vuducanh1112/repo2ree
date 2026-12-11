@@ -6,7 +6,6 @@ from typing import Any, get_args
 
 from repo2ree_cli.models import Updated
 from repo2ree_core.evidence.review.comparison import missing_sbom
-from repo2ree_core.execution.hardware import described as described_hardware
 from repo2ree_core.execution.hardware import described_comparison
 from repo2ree_core.execution.tracing import described_traced
 from repo2ree_core.execution.variables import described
@@ -259,11 +258,7 @@ def document(doc: WorkbenchReeDocument) -> str:
 
 
 def _captured(captured: RunCaptures) -> list[str]:
-    hardware = captured.hardware
-    lines = [
-        f"hardware: {_not_captured(hardware) if isinstance(hardware, NotCaptured) else described_hardware(hardware)}"
-    ]
-    lines += _traced(captured)
+    lines = _traced(captured)
     variables = captured.variables
     if isinstance(variables, NotCaptured):
         lines.append(f"variables: {_not_captured(variables)}")
