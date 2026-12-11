@@ -119,5 +119,5 @@ def test_activation_and_experiment_scripts_commit_successful_receipts(
     assert persisted.activate_experiment_environment.run_id == "activation-local"
     experiment = persisted.experiments[name]
     assert experiment.run_id == "experiment-local"
-    assert experiment.produced_output_digest is not None
+    assert experiment.run.produced_output_digest is not None
     assert (layout.results_dir(name) / "outputs/result.txt").read_bytes() == b"result yes"

@@ -80,6 +80,13 @@ class WorkspaceWrites(_CaptureModel):
         return self.created + self.modified + self.deleted
 
 
+class ScriptCaptures(_CaptureModel):
+    processes: ProcessesStarted | NotCaptured
+    network: NetworkAccess | NotCaptured
+    file_access: FileAccess | NotCaptured
+    workspace_writes: WorkspaceWrites | NotCaptured
+
+
 class RunCaptures(_CaptureModel):
     hardware: HardwareObservation | NotCaptured
     processes: ProcessesStarted | NotCaptured

@@ -13,10 +13,17 @@ from repo2ree_core.execution.experiment.outputs import keep_outputs
 from repo2ree_core.execution.experiment.run import ExperimentRunOutcome, run_runnable
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch, declared_launch
-from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.hardware.requirements import run_checks, tell_checks
 from repo2ree_core.operations.steps.source_repository import lay_out_run
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING_BOTH,
+    discard,
+    observed_environment,
+    prune_sboms,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
@@ -25,16 +32,22 @@ from repo2ree_core.time_utils import OperationTimer, OperationTiming, format_dur
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import RunnableOperationOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.capture import RunCaptures
+from repo2ree_ree.capture import NotCaptured, RunCaptures, ScriptCaptures
 from repo2ree_ree.digest import Digest
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
     ExperimentDefinition,
     Ree,
 )
 from repo2ree_ree.primitives import ExperimentEnvironmentPath
-from repo2ree_ree.receipt import ActivateExperimentEnvironmentReceipt, Launched, RunExperimentReceipt
-from repo2ree_ree.working_environment import WorkingEnvironmentObservation
+from repo2ree_ree.receipt import (
+    ActivateExperimentEnvironmentReceipt,
+    Activation,
+    ExperimentRun,
+    Launched,
+    RunExperimentReceipt,
+)
 
 RunnableKind = Literal["activate_experiment_environment", "run_experiment"]
 RunnableDefinition = ActivateExperimentEnvironmentDefinition | ExperimentDefinition
@@ -73,9 +86,15 @@ def handle_runnable_operation(
         return failed_from_exception(exc, f"failed to load {kind} inputs: {exc}")
 
     before_revision = revision_of(ree)
-    runnable = replace(_as_runnable(definition, activation, launch), capture=author_capture(ree))
+    runnable = replace(
+        _as_runnable(definition, activation, launch),
+        capture=author_capture(ree),
+        observed_environment=scan_excludes(layout),
+        observed_experiment_environment=scan_excludes(layout),
+    )
     label = definition.name if isinstance(definition, ExperimentDefinition) else "activation"
     timer = OperationTimer.start()
+    log("system", "info", OBSERVING_BOTH)
     outcome = run_runnable(
         workspace=workspace,
         runnable=runnable,
@@ -85,6 +104,8 @@ def handle_runnable_operation(
         is_canceled=is_canceled,
     )
     outputs = _outputs(outcome, experiment_environment_path)
+    if outcome.status != "succeeded" or outcome.run_outputs.exit_code != 0:
+        discard(outcome.environment, outcome.experiment_environment)
     if outcome.status == "canceled":
         log("system", "warn", f"{kind} canceled")
         return ActionResult(status="canceled", outputs=outputs.model_dump(mode="json", exclude_none=True))
@@ -111,6 +132,7 @@ def handle_runnable_operation(
                 "workspace root, where the scripts run; correct the script, or the outputs with "
                 "ree patch-ree-definition --experiment NAME --output PATH"
             )
+            discard(outcome.environment, outcome.experiment_environment)
             log("system", "error", message)
             return ActionResult.failed("execution", message, outputs=outputs.model_dump(mode="json", exclude_none=True))
         try:
@@ -121,8 +143,17 @@ def handle_runnable_operation(
                 log,
             )
         except Exception as exc:
+            discard(outcome.environment, outcome.experiment_environment)
             return failed_from_exception(exc, f"failed to capture experiment outputs: {exc}")
 
+    try:
+        observed = observed_environment(outcome.environment, layout)
+        entered = observed_environment(outcome.experiment_environment, layout)
+    except OSError as exc:
+        discard(outcome.environment, outcome.experiment_environment)
+        return failed_from_exception(exc, f"failed to keep the working environment's SBOM: {exc}")
+    tell(observed, log)
+    tell(entered, log, where="the experiment environment")
     timing = timer.finish()
     receipt = _successful_receipt(
         definition,
@@ -133,19 +164,17 @@ def handle_runnable_operation(
         experiment_environment_digest=experiment_environment_digest,
         produced_output_digest=produced_output_digest,
         activate_experiment_environment_script_digest=activation.activate_experiment_environment_script_digest,
-        working_environment=observe_working_environment(),
+        working_environment=observed,
+        experiment_environment=entered,
         launch_script_digest=_launch_digest(ree),
         extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
         captured=outcome.captured,
     )
+    committed = commit_receipt(ree, receipt)
     try:
-        save_ree(
-            layout,
-            store,
-            commit_receipt(ree, receipt),
-            expected_revision=before_revision,
-        )
+        save_ree(layout, store, committed, expected_revision=before_revision)
+        prune_sboms(layout, committed)
     except ReeRevisionConflictError as exc:
         log("system", "error", str(exc))
         return ActionResult.failed("conflict", str(exc), retryable=True)
@@ -307,40 +336,59 @@ def _successful_receipt(
     experiment_environment_digest: Digest | None,
     produced_output_digest: Digest | None,
     activate_experiment_environment_script_digest: Digest,
-    working_environment: WorkingEnvironmentObservation,
+    working_environment: EnvironmentObservation,
+    experiment_environment: EnvironmentObservation,
     launch_script_digest: Digest,
     extra_files_digest: Digest,
     launched: Launched | None,
     captured: RunCaptures | None,
 ) -> ActivateExperimentEnvironmentReceipt | RunExperimentReceipt:
     envelope = receipt_envelope(run_id, timing)
+    activation = Activation(
+        activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
+        experiment_environment_path=experiment_environment_path,
+        experiment_environment_digest=experiment_environment_digest,
+        experiment_environment=experiment_environment,
+        variables=captured.variables if captured is not None else NotCaptured(reason="turned_off"),
+    )
+    script = _script_captures(captured)
     if not isinstance(definition, ExperimentDefinition):
         return ActivateExperimentEnvironmentReceipt(
             **envelope,
             snapshot_digest=snapshot_digest,
-            experiment_environment_path=experiment_environment_path,
-            experiment_environment_digest=experiment_environment_digest,
-            activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
-            exit_code=0,
-            working_environment=working_environment,
-            launch_script_digest=launch_script_digest,
             extra_files_digest=extra_files_digest,
+            exit_code=0,
+            launch_script_digest=launch_script_digest,
             launched=launched,
-            captured=captured,
+            working_environment=working_environment,
+            activation=activation,
+            captured=script,
         )
     return RunExperimentReceipt(
         **envelope,
         experiment_name=definition.name,
         snapshot_digest=snapshot_digest,
-        experiment_environment_digest=experiment_environment_digest,
-        activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
-        run_script_digest=definition.run_script_digest,
-        output_paths=definition.output_paths,
-        run_exit_code=0,
-        produced_output_digest=produced_output_digest,
-        working_environment=working_environment,
-        launch_script_digest=launch_script_digest,
         extra_files_digest=extra_files_digest,
+        launch_script_digest=launch_script_digest,
         launched=launched,
-        captured=captured,
+        working_environment=working_environment,
+        activation=activation,
+        run=ExperimentRun(
+            run_script_digest=definition.run_script_digest,
+            output_paths=definition.output_paths,
+            exit_code=0,
+            produced_output_digest=produced_output_digest,
+            captured=script,
+        ),
+    )
+
+
+def _script_captures(captured: RunCaptures | None) -> ScriptCaptures | None:
+    if captured is None:
+        return None
+    return ScriptCaptures(
+        processes=captured.processes,
+        network=captured.network,
+        file_access=captured.file_access,
+        workspace_writes=captured.workspace_writes,
     )

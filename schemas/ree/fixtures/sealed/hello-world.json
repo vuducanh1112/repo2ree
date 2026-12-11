@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:6b117ced5b5e08fd3cdbcac943f96fc3857520461497e8cd3847398419b6061a",
+    "ree_digest": "sha256:ea9146dedda784013c5c1aff69bf5f7c8a7b1b0c6305633994210eb18d7c62cb",
     "sealed_at": "2026-11-18T12:13:29.017411Z"
   },
   "subject": {
@@ -182,11 +182,8 @@
         "started_at": "2026-11-18T12:12:13.513283Z"
       },
       "activate_experiment_environment": {
-        "activate_experiment_environment_script_digest": "sha256:fdfbd3d23ff84b07fa2efd4021747201bc4f577023fcbb79f7f858ff955d962a",
         "duration_ms": 604,
         "exit_code": 0,
-        "experiment_environment_digest": "sha256:d3b19eb5c067d339a1c1f2c0e5b2bb7d9b64df639b64bbd6fc0c9be133e63d8b",
-        "experiment_environment_path": "source/runtime.tar",
         "finished_at": "2026-11-18T12:13:10.241820Z",
         "launch_script_digest": "sha256:075a3ccf75277e5270a9e861fcab80cadf911e02f07b872268b2a51fd6d047fa",
         "launched": {
@@ -199,14 +196,38 @@
         "snapshot_digest": "sha256:ac107509546e6d8e051849ba56bc7a3724721b6c5ac2b657b82189bf858d65c1",
         "started_at": "2026-11-18T12:13:09.636863Z",
         "working_environment": {
-          "container": true,
-          "host": {
-            "arch": "x86_64",
-            "kernel": "6.12.113+deb13-amd64",
-            "os": "Debian GNU/Linux 13 (trixie)"
+          "hardware": {
+            "reason": "turned_off"
+          },
+          "kernel": {
+            "release": "6.12.113+deb13-amd64"
+          },
+          "software": {
+            "reason": "failed",
+            "detail": "syft is not available where the script ran"
           }
         },
-        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "activation": {
+          "activate_experiment_environment_script_digest": "sha256:fdfbd3d23ff84b07fa2efd4021747201bc4f577023fcbb79f7f858ff955d962a",
+          "experiment_environment_path": "source/runtime.tar",
+          "experiment_environment_digest": "sha256:d3b19eb5c067d339a1c1f2c0e5b2bb7d9b64df639b64bbd6fc0c9be133e63d8b",
+          "experiment_environment": {
+            "hardware": {
+              "reason": "turned_off"
+            },
+            "kernel": {
+              "release": "6.12.113+deb13-amd64"
+            },
+            "software": {
+              "reason": "failed",
+              "detail": "syft is not available where the script ran"
+            }
+          },
+          "variables": {
+            "reason": "turned_off"
+          }
+        }
       },
       "build_experiment_environment": {
         "artifact_path": "source/runtime.tar",
@@ -226,11 +247,15 @@
         "snapshot_digest": "sha256:ac107509546e6d8e051849ba56bc7a3724721b6c5ac2b657b82189bf858d65c1",
         "started_at": "2026-11-18T12:12:29.335343Z",
         "working_environment": {
-          "container": true,
-          "host": {
-            "arch": "x86_64",
-            "kernel": "6.12.113+deb13-amd64",
-            "os": "Debian GNU/Linux 13 (trixie)"
+          "hardware": {
+            "reason": "turned_off"
+          },
+          "kernel": {
+            "release": "6.12.113+deb13-amd64"
+          },
+          "software": {
+            "reason": "failed",
+            "detail": "syft is not available where the script ran"
           }
         },
         "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -250,11 +275,15 @@
         "schema_version": 1,
         "started_at": "2026-11-18T12:12:22.612705Z",
         "working_environment": {
-          "container": true,
-          "host": {
-            "arch": "x86_64",
-            "kernel": "6.12.113+deb13-amd64",
-            "os": "Debian GNU/Linux 13 (trixie)"
+          "hardware": {
+            "reason": "turned_off"
+          },
+          "kernel": {
+            "release": "6.12.113+deb13-amd64"
+          },
+          "software": {
+            "reason": "failed",
+            "detail": "syft is not available where the script ran"
           }
         }
       },
@@ -296,9 +325,7 @@
       },
       "experiments": {
         "python-hello": {
-          "activate_experiment_environment_script_digest": "sha256:fdfbd3d23ff84b07fa2efd4021747201bc4f577023fcbb79f7f858ff955d962a",
           "duration_ms": 808,
-          "experiment_environment_digest": "sha256:d3b19eb5c067d339a1c1f2c0e5b2bb7d9b64df639b64bbd6fc0c9be133e63d8b",
           "experiment_name": "python-hello",
           "finished_at": "2026-11-18T12:13:27.230325Z",
           "launch_script_digest": "sha256:075a3ccf75277e5270a9e861fcab80cadf911e02f07b872268b2a51fd6d047fa",
@@ -306,26 +333,51 @@
             "node": "docker"
           },
           "operation": "run_experiment",
-          "produced_output_digest": "sha256:8413a8c8bd8aaf94d7404d59c4c62734fcd0cd5577e22efc5c19b43c4bc32e14",
           "recorded_at": "2026-11-18T12:13:27.230325Z",
-          "run_exit_code": 0,
           "run_id": "run_experiment-aef303e50d5f45e0bbe20a89be0b9610",
-          "run_script_digest": "sha256:fdf3dc4a13f4d5ad6ce47890ffbefbca330f806bbf5724aabf4169ef2e291c6f",
           "schema_version": 1,
           "snapshot_digest": "sha256:ac107509546e6d8e051849ba56bc7a3724721b6c5ac2b657b82189bf858d65c1",
           "started_at": "2026-11-18T12:13:26.422306Z",
           "working_environment": {
-            "container": true,
-            "host": {
-              "arch": "x86_64",
-              "kernel": "6.12.113+deb13-amd64",
-              "os": "Debian GNU/Linux 13 (trixie)"
+            "hardware": {
+              "reason": "turned_off"
+            },
+            "kernel": {
+              "release": "6.12.113+deb13-amd64"
+            },
+            "software": {
+              "reason": "failed",
+              "detail": "syft is not available where the script ran"
             }
           },
           "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "output_paths": [
-            "result.txt"
-          ]
+          "activation": {
+            "activate_experiment_environment_script_digest": "sha256:fdfbd3d23ff84b07fa2efd4021747201bc4f577023fcbb79f7f858ff955d962a",
+            "experiment_environment_digest": "sha256:d3b19eb5c067d339a1c1f2c0e5b2bb7d9b64df639b64bbd6fc0c9be133e63d8b",
+            "experiment_environment": {
+              "hardware": {
+                "reason": "turned_off"
+              },
+              "kernel": {
+                "release": "6.12.113+deb13-amd64"
+              },
+              "software": {
+                "reason": "failed",
+                "detail": "syft is not available where the script ran"
+              }
+            },
+            "variables": {
+              "reason": "turned_off"
+            }
+          },
+          "run": {
+            "run_script_digest": "sha256:fdf3dc4a13f4d5ad6ce47890ffbefbca330f806bbf5724aabf4169ef2e291c6f",
+            "output_paths": [
+              "result.txt"
+            ],
+            "exit_code": 0,
+            "produced_output_digest": "sha256:8413a8c8bd8aaf94d7404d59c4c62734fcd0cd5577e22efc5c19b43c4bc32e14"
+          }
         }
       },
       "generate_sbom": {
@@ -360,11 +412,15 @@
           "verified_output_digest": "sha256:8413a8c8bd8aaf94d7404d59c4c62734fcd0cd5577e22efc5c19b43c4bc32e14",
           "exit_code": 0,
           "working_environment": {
-            "container": true,
-            "host": {
-              "arch": "x86_64",
-              "kernel": "6.12.113+deb13-amd64",
-              "os": "Debian GNU/Linux 13 (trixie)"
+            "hardware": {
+              "reason": "turned_off"
+            },
+            "kernel": {
+              "release": "6.12.113+deb13-amd64"
+            },
+            "software": {
+              "reason": "failed",
+              "detail": "syft is not available where the script ran"
             }
           },
           "launched": {

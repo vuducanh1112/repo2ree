@@ -186,7 +186,7 @@ def anatomy(schema: Schema, layout: Layout, tree_source: str = "") -> Anatomy:
     subject = schema.of(schema.properties["subject"])
     definition = schema.of(subject.properties["definition"])
     receipts = schema.of(subject.properties["receipts"])
-    receipt_fields = {name: schema.of(prop).properties for name, prop in receipts.properties.items()}
+    receipt_fields = {name: parted(schema, schema.of(prop).properties) for name, prop in receipts.properties.items()}
     shared = tuple(
         name for name in next(iter(receipt_fields.values())) if all(name in f for f in receipt_fields.values())
     )
@@ -200,7 +200,7 @@ def anatomy(schema: Schema, layout: Layout, tree_source: str = "") -> Anatomy:
             title = f"{name}[*]" if found[1] == "list" else name
             boxes.append(Box(name, "definition", prop.text(), schema.of(prop).properties, title=title))
     for name, prop in receipts.properties.items():
-        fields = schema.of(prop).properties
+        fields = receipt_fields[name]
         operation = fields.get("operation")
         note = f"by {operation.const}" if operation and operation.const is not None else ""
         kept = {field: p for field, p in fields.items() if field not in shared}
@@ -223,6 +223,18 @@ def expanded(schema: Schema, fields: dict[str, Property]) -> dict[str, Property]
         shown[name] = prop
         if (found := prop.target()) and found[1] == "list":
             shown |= {f"{name}[*].{inner}": item for inner, item in schema.of(prop).properties.items()}
+    return shown
+
+
+def parted(schema: Schema, fields: dict[str, Property]) -> dict[str, Property]:
+    shown: dict[str, Property] = {}
+    for name, prop in fields.items():
+        found = prop.target()
+        inner = schema.of(prop).properties if found and found[1] == "one" else {}
+        if any(item.annotated().digest_of for item in inner.values()):
+            shown |= {f"{name}.{field}": item for field, item in inner.items()}
+        else:
+            shown[name] = prop
     return shown
 
 

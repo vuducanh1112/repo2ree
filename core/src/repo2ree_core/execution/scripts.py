@@ -6,13 +6,19 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, Protocol
 
+from opentelemetry.trace import Span
+
 from repo2ree_core.execution.capture import CapturePolicy
+from repo2ree_core.execution.environment import RECORD_PREFIX as ENVIRONMENT_RECORD_PREFIX
+from repo2ree_core.execution.environment import EnvironmentSeen, SeenEnvironment
+from repo2ree_core.execution.environment import new_record as new_environment_record
 from repo2ree_core.execution.hardware import RECORD_PREFIX as HARDWARE_RECORD_PREFIX
 from repo2ree_core.execution.hardware import described as described_hardware
 from repo2ree_core.execution.hardware import new_record as new_hardware_record
 from repo2ree_core.execution.hardware import read_hardware
 from repo2ree_core.execution.launch import RECORD_PREFIX as LAUNCHED_RECORD_PREFIX
 from repo2ree_core.execution.launch import Launch, launched_command, read_launched
+from repo2ree_core.execution.tools import TOOLS_DIR, InjectedTool, InjectedTools, inject_tools
 from repo2ree_core.execution.tracing import RECORD_PREFIX as TRACE_RECORD_PREFIX
 from repo2ree_core.execution.tracing import (
     TraceRecord,
@@ -47,7 +53,14 @@ tracer = get_tracer(__name__)
 
 ScriptEnvironment = Literal["working", "experiment"]
 NOTHING = ("true",)
-REE_RECORDS = (LAUNCHED_RECORD_PREFIX, VARIABLES_RECORD_PREFIX, HARDWARE_RECORD_PREFIX, TRACE_RECORD_PREFIX)
+REE_RECORDS = (
+    LAUNCHED_RECORD_PREFIX,
+    VARIABLES_RECORD_PREFIX,
+    HARDWARE_RECORD_PREFIX,
+    TRACE_RECORD_PREFIX,
+    ENVIRONMENT_RECORD_PREFIX,
+    TOOLS_DIR,
+)
 TURNED_OFF = NotCaptured(reason="turned_off")
 _NAMED: dict[Capture, str] = {
     "hardware": "hardware",
@@ -68,12 +81,16 @@ class ScriptRun:
     activation: str | None = None
     launch: Launch | None = None
     capture: CapturePolicy = field(default_factory=CapturePolicy)
+    observed_environment: tuple[str, ...] | None = None
+    observed_experiment_environment: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         if self.environment == "experiment" and self.activation is None:
             raise ValueError("a run in the experiment environment enters it through its activation")
         if self.environment == "working" and self.activation is not None:
             raise ValueError("a run in the working environment has no activation")
+        if self.observed_experiment_environment is not None and self.activation is None:
+            raise ValueError("only a run in the experiment environment observes it")
         if self.environment == "working" and self.script is None:
             raise ValueError("nothing to run: no script and no activation")
         for path in (self.script, self.activation):
@@ -89,6 +106,8 @@ class Observations:
     processes: ProcessesStarted | NotCaptured = TURNED_OFF
     network: NetworkAccess | NotCaptured = TURNED_OFF
     file_access: FileAccess | NotCaptured = TURNED_OFF
+    environment: SeenEnvironment | None = None
+    experiment_environment: SeenEnvironment | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +118,8 @@ class ScriptOutcome:
     captured_stderr: str = ""
     launched: Launched | None = None
     captured: RunCaptures | None = None
+    environment: SeenEnvironment | None = None
+    experiment_environment: SeenEnvironment | None = None
 
     @property
     def variables(self) -> ObservedVariables | None:
@@ -247,15 +268,24 @@ def _failed(detail: str) -> NotCaptured:
     return NotCaptured(reason="failed", detail=detail)
 
 
-def layers_of(run: ScriptRun) -> tuple[Layer, ...]:
+def injected_for(run: ScriptRun) -> tuple[InjectedTool, ...]:
+    observes = run.observed_environment is not None or run.observed_experiment_environment is not None
+    traces = any(run.capture.captures(capture) for capture in _TRACED)
+    return (*(("syft",) if observes else ()), *(("strace",) if traces else ()))
+
+
+def layers_of(run: ScriptRun, tools: InjectedTools) -> tuple[Layer, ...]:
     workspace = run.workspace.resolve()
     layers: list[Layer] = []
-    if run.capture.captures("hardware"):
+    if run.capture.captures("hardware") and _observed_where(run) is None:
         layers.append(HardwareSeen(new_hardware_record(workspace)))
     before_activation = None
     if run.capture.captures("variables"):
         before_activation = VariableSnapshot(new_record(workspace)) if run.activation is not None else None
         layers.append(VariablesSeen(new_record(workspace), before_activation, run.capture.recorded_variables))
+    if run.observed_experiment_environment is not None:
+        record = new_environment_record(workspace)
+        layers.append(EnvironmentSeen(record, run.observed_experiment_environment, tools, place="experiment"))
     if run.activation is not None:
         layers.append(Activation(run.activation, alone=run.script is None))
     if any(run.capture.captures(capture) for capture in _TRACED):
@@ -263,6 +293,8 @@ def layers_of(run: ScriptRun) -> tuple[Layer, ...]:
         layers.append(Traced(new_trace_record(workspace), root, run.capture))
     if before_activation is not None:
         layers.append(before_activation)
+    if run.observed_environment is not None:
+        layers.append(EnvironmentSeen(new_environment_record(workspace), run.observed_environment, tools))
     if run.launch is not None:
         layers.append(Launching(run.launch, workspace))
     return tuple(layers)
@@ -283,29 +315,70 @@ def run_script(run: ScriptRun, *, log: LogSink, is_canceled: CancelCheck = lambd
             log("system", "info", "  in the working environment")
         elif run.script is None:
             log("system", "info", "  the activation alone: it enters the experiment environment and runs nothing there")
-        layers = layers_of(run)
-        for layer in layers:
-            command = layer.wrap(command)
-            if (line := layer.described()) is not None:
-                log("system", "info", f"  {line}")
-        before = _state_before(workspace, run.capture)
-        result = run_streaming_process(command, log=log, cwd=workspace, is_canceled=is_canceled)
-        observations = _observed(layers, log)
-        _log_where(observations.launched, log)
-        captured = RunCaptures(
-            hardware=observations.hardware,
-            processes=observations.processes,
-            network=observations.network,
-            file_access=observations.file_access,
-            variables=observations.variables,
-            workspace_writes=_writes_after(before, workspace),
-        )
-        _tell_captured(captured, log)
-        status: ActionStatus = (
-            "canceled" if result.canceled or is_canceled() else "succeeded" if result.returncode == 0 else "failed"
-        )
-        record_command_status(span, status)
-        return ScriptOutcome(status, result.returncode, result.stdout, result.stderr, observations.launched, captured)
+        tools = inject_tools(workspace, injected_for(run))
+        try:
+            return _run_with(run, workspace, tools, command, span, log, is_canceled)
+        finally:
+            tools.remove()
+
+
+def _run_with(
+    run: ScriptRun,
+    workspace: Path,
+    tools: InjectedTools,
+    command: list[str],
+    span: Span,
+    log: LogSink,
+    is_canceled: CancelCheck,
+) -> ScriptOutcome:
+    layers = layers_of(run, tools)
+    for layer in layers:
+        command = layer.wrap(command)
+        if (line := layer.described()) is not None:
+            log("system", "info", f"  {line}")
+    before = _state_before(workspace, run.capture)
+    result = run_streaming_process(command, log=log, cwd=workspace, is_canceled=is_canceled)
+    observations = _observed(layers, log)
+    _log_where(observations.launched, log)
+    captured = RunCaptures(
+        hardware=_hardware(run, observations),
+        processes=observations.processes,
+        network=observations.network,
+        file_access=observations.file_access,
+        variables=observations.variables,
+        workspace_writes=_writes_after(before, workspace),
+    )
+    _tell_captured(captured, log)
+    status: ActionStatus = (
+        "canceled" if result.canceled or is_canceled() else "succeeded" if result.returncode == 0 else "failed"
+    )
+    record_command_status(span, status)
+    return ScriptOutcome(
+        status,
+        result.returncode,
+        result.stdout,
+        result.stderr,
+        observations.launched,
+        captured,
+        observations.environment,
+        observations.experiment_environment,
+    )
+
+
+def _observed_where(run: ScriptRun) -> Literal["working", "experiment"] | None:
+    if run.observed_experiment_environment is not None:
+        return "experiment"
+    if run.observed_environment is not None:
+        return "working"
+    return None
+
+
+def _hardware(run: ScriptRun, observations: Observations) -> HardwareObservation | NotCaptured:
+    where = _observed_where(run)
+    if where is None or not run.capture.captures("hardware"):
+        return observations.hardware
+    seen = observations.experiment_environment if where == "experiment" else observations.environment
+    return seen.hardware if seen is not None else _failed("what the run observed could not be read")
 
 
 def _state_before(workspace: Path, capture: CapturePolicy) -> WorkspaceState | NotCaptured:

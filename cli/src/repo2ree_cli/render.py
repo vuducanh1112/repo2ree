@@ -237,16 +237,16 @@ def document(doc: WorkbenchReeDocument) -> str:
         *((f"experiment {name}", receipt) for name, receipt in receipts.experiments.items()),
         *((f"verification of {name}", receipt) for name, receipt in receipts.verifications.items()),
     )
-    told = [(name, receipt.captured) for name, receipt in ran if receipt is not None and receipt.captured is not None]
+    told = [(name, receipt.captures) for name, receipt in ran if receipt is not None and receipt.captures is not None]
     if told:
         lines += ["", "captured by each run:"]
         for name, captured in told:
             lines.append(f"  {name}:")
             lines += [f"    {line}" for line in _captured(captured)]
     machines = [
-        (name, receipt.captured.hardware)
+        (name, receipt.activation.experiment_environment.hardware)
         for name, receipt in receipts.experiments.items()
-        if receipt.captured is not None and isinstance(receipt.captured.hardware, HardwareObservation)
+        if isinstance(receipt.activation.experiment_environment.hardware, HardwareObservation)
     ]
     for name, observed in machines:
         lines += ["", f"the machine experiment {name} ran on:"]
@@ -650,7 +650,7 @@ def ran(outputs: RunnableOperationOutputs) -> str:
     if outputs.exit_code is not None:
         parts.append(f"exit {outputs.exit_code}")
     shown = f"{outputs.subject_name}: {', '.join(parts) or 'ran'}{_took(outputs.receipt)}"
-    if isinstance(outputs.receipt, RunExperimentReceipt) and outputs.receipt.output_paths:
+    if isinstance(outputs.receipt, RunExperimentReceipt) and outputs.receipt.run.output_paths:
         shown += f"\n  its outputs are kept in results/{outputs.receipt.experiment_name}/, as the workspace has them"
     return shown
 

@@ -10,7 +10,9 @@ from repo2ree_core.operations.handlers.author.generate_sbom import handle_genera
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.digest import Digest, digest_bytes
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.model import ExperimentEnvironmentDefinition, Ree, ReeSubject
 from repo2ree_ree.primitives import (
     ExperimentEnvironmentPath,
@@ -22,6 +24,12 @@ from repo2ree_ree.receipt import AcquireSourceReceipt, BuildExperimentEnvironmen
 from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
 
 _NOW = parse_utc_instant("2026-08-03T00:00:00Z")
+
+NOT_OBSERVED = EnvironmentObservation(
+    hardware=NotCaptured(reason="turned_off"),
+    kernel=NotCaptured(reason="turned_off"),
+    software=NotCaptured(reason="turned_off"),
+)
 
 
 def test_scanner_process_publishes_sbom_and_commits_receipt(
@@ -63,6 +71,7 @@ def test_scanner_process_publishes_sbom_and_commits_receipt(
     ree = commit_receipt(
         ree,
         BuildExperimentEnvironmentReceipt(
+            working_environment=NOT_OBSERVED,
             extra_files_digest=Digest("sha256:" + hashlib.sha256(b"").hexdigest()),
             run_id=RunId("build-1"),
             started_at=_NOW,

@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+import json
+from contextlib import suppress
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import TYPE_CHECKING, Literal
+from uuid import uuid4
+
+from repo2ree_core.execution.hardware import read_hardware
+from repo2ree_core.execution.tools import InjectedTools, picked
+from repo2ree_core.hardware.recorded import recording as recording_hardware
+from repo2ree_ree.capture import NotCaptured
+from repo2ree_ree.digest import Digest
+from repo2ree_ree.environment import ObservedKernel
+from repo2ree_ree.hardware import HardwareObservation
+
+if TYPE_CHECKING:
+    from repo2ree_core.execution.scripts import Observations
+
+RECORD_PREFIX = ".workspace-environment-"
+EnvironmentPlace = Literal["working", "experiment"]
+ALWAYS_EXCLUDED = ("/dev", "/proc", "/run", "/sys", "/tmp", "/var/lib/containers", "/var/lib/docker")  # noqa: S108
+LARGEST_KERNEL_RECORD = 64 * 1024
+
+PROBE = rf"""
+r=$0; n=$1; shift
+{{ uname -r; printf '\0'; cat /proc/version; printf '\0'; cat /proc/cmdline; }} > "$r.kernel" 2>/dev/null
+a=$(uname -m); s={picked("syft")}
+{{ printf '%s\n' "$a" > "$r.arch"; }} 2>/dev/null
+if [ ! -x "$s" ]; then
+  {{ printf 'syft is not available for %s where the script ran\n' "$a" > "$r.unavailable"; }} 2>/dev/null
+else (
+  i=0
+  for p do
+    shift
+    if [ "$i" -lt "$n" ]; then set -- "$@" --exclude ".$p/**"; fi
+    i=$((i + 1))
+  done
+  "$s" scan dir:/ -q "$@" -o "syft-json=$r.sbom" </dev/null >/dev/null 2>"$r.stderr" || {{
+    {{ printf 'syft exited with %s\n' "$?" > "$r.unavailable"; }} 2>/dev/null; }}
+) fi
+shift "$n"
+exec "$@"
+"""
+
+_UNWRITTEN = (
+    "the record was not written: the workspace may not be writable where the script ran, or the launch did not "
+    'hand over with exec "$@"'
+)
+
+
+@dataclass(frozen=True)
+class SeenSoftware:
+    document: Path
+    tool_version: str
+    tool_digest: Digest
+    packages: int
+    excluded: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SeenEnvironment:
+    hardware: HardwareObservation | NotCaptured
+    kernel: ObservedKernel | NotCaptured
+    software: SeenSoftware | NotCaptured
+
+
+@dataclass(frozen=True)
+class EnvironmentRecord:
+    path: Path
+
+    def part(self, suffix: str) -> Path:
+        return self.path.with_name(f"{self.path.name}.{suffix}")
+
+    def remove(self, *, keep_sbom: bool = False) -> None:
+        for suffix in ("kernel", "hardware", "arch", "unavailable", "stderr", *(() if keep_sbom else ("sbom",))):
+            with suppress(OSError):
+                self.part(suffix).unlink(missing_ok=True)
+
+
+def new_record(workspace: Path) -> EnvironmentRecord:
+    return EnvironmentRecord(workspace / f"{RECORD_PREFIX}{uuid4().hex}")
+
+
+def excluded_from_scan(*kept_out: Path) -> tuple[str, ...]:
+    return tuple(sorted({*ALWAYS_EXCLUDED, *(str(path.resolve()) for path in kept_out)}))
+
+
+@dataclass(frozen=True)
+class EnvironmentSeen:
+    record: EnvironmentRecord
+    excluded: tuple[str, ...]
+    tools: InjectedTools
+    place: EnvironmentPlace = "working"
+
+    def wrap(self, command: list[str]) -> list[str]:
+        hardware = recording_hardware(self.record.part("hardware"), command)
+        probe = [self.record.path.name, str(len(self.excluded)), *self.excluded]
+        return ["sh", "-c", PROBE, *probe, *hardware]
+
+    def described(self) -> str | None:
+        return None
+
+    def observe(self, observations: Observations) -> Observations:
+        seen = read_environment(self.record, self.excluded, self.tools)
+        if self.place == "experiment":
+            return replace(observations, experiment_environment=seen)
+        return replace(observations, environment=seen)
+
+
+def read_environment(record: EnvironmentRecord, excluded: tuple[str, ...], tools: InjectedTools) -> SeenEnvironment:
+    try:
+        return SeenEnvironment(
+            hardware=read_hardware(record.part("hardware")),
+            kernel=_kernel(record),
+            software=_software(record, excluded, tools),
+        )
+    finally:
+        record.remove(keep_sbom=True)
+
+
+def _kernel(record: EnvironmentRecord) -> ObservedKernel | NotCaptured:
+    try:
+        with record.part("kernel").open("rb") as handle:
+            raw = handle.read(LARGEST_KERNEL_RECORD)
+    except OSError:
+        return NotCaptured(reason="failed", detail=_UNWRITTEN)
+    release, version, command_line = (*(field.decode(errors="replace").strip() for field in raw.split(b"\0")), "", "")[
+        :3
+    ]
+    if not release:
+        return NotCaptured(reason="failed", detail="uname -r reported no release where the script ran")
+    return ObservedKernel(release=release, version=version or None, command_line=command_line or None)
+
+
+def _software(record: EnvironmentRecord, excluded: tuple[str, ...], tools: InjectedTools) -> SeenSoftware | NotCaptured:
+    unavailable = record.part("unavailable")
+    if unavailable.exists():
+        told = unavailable.read_text(errors="replace").strip()
+        complaint = _last_line(record.part("stderr"))
+        record.part("sbom").unlink(missing_ok=True)
+        return NotCaptured(reason="failed", detail=f"{told}: {complaint}" if complaint else told)
+    document = record.part("sbom")
+    try:
+        with document.open("rb") as handle:
+            parsed = json.load(handle)
+    except FileNotFoundError:
+        return NotCaptured(reason="failed", detail=_UNWRITTEN)
+    except (OSError, ValueError) as exc:
+        document.unlink(missing_ok=True)
+        return NotCaptured(reason="failed", detail=f"the SBOM could not be read: {exc}")
+    version = (parsed.get("descriptor") or {}).get("version") if isinstance(parsed, dict) else None
+    artifacts = parsed.get("artifacts") if isinstance(parsed, dict) else None
+    if not isinstance(version, str) or not version.strip() or not isinstance(artifacts, list):
+        document.unlink(missing_ok=True)
+        return NotCaptured(reason="failed", detail="the SBOM is not a syft-json document")
+    injected = tools.chosen("syft", _last_line(record.part("arch")))
+    if injected is None:
+        document.unlink(missing_ok=True)
+        return NotCaptured(reason="failed", detail="ree put no syft for the architecture where the script ran")
+    return SeenSoftware(
+        document=document,
+        tool_version=version.strip(),
+        tool_digest=injected.digest,
+        packages=len(artifacts),
+        excluded=excluded,
+    )
+
+
+def _last_line(path: Path) -> str:
+    try:
+        lines = path.read_text(errors="replace").strip().splitlines()
+    except OSError:
+        return ""
+    return lines[-1].strip() if lines else ""

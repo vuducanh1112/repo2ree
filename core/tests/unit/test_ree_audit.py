@@ -3,11 +3,12 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, PLACEHOLDER, ree_definition
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, NOT_OBSERVED, PLACEHOLDER, ree_definition
 
 from repo2ree_core.domain.ree.audit import _evidence_standing, _Subject, audit
 from repo2ree_core.domain.ree.transitions import commit_receipt, replace_definition
 from repo2ree_protocol.audit import _STEP_FIELDS, ReeAudit
+from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.digest import digest_bytes
 from repo2ree_ree.hardware import HardwareRequirements
 from repo2ree_ree.hbom import HBOM
@@ -32,9 +33,11 @@ from repo2ree_ree.primitives import (
 from repo2ree_ree.receipt import (
     AcquireSourceReceipt,
     ActivateExperimentEnvironmentReceipt,
+    Activation,
     BuildExperimentEnvironmentReceipt,
     CrossCheckSbomReceipt,
     EvaluateReproducibilityReceipt,
+    ExperimentRun,
     GenerateSbomReceipt,
     RunExperimentReceipt,
 )
@@ -70,6 +73,7 @@ def _source_receipt(snapshot_digest: Digest = _DIGEST) -> AcquireSourceReceipt:
 
 def _build_receipt(script_digest: Digest = _DIGEST) -> BuildExperimentEnvironmentReceipt:
     return BuildExperimentEnvironmentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("build-1"),
         started_at=_NOW,
@@ -99,6 +103,7 @@ def _experiment(name: str = _EXPERIMENT_NAME, *, run_script_digest: Digest = _DI
 
 def _experiment_receipt(name: str = _EXPERIMENT_NAME) -> RunExperimentReceipt:
     return RunExperimentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("experiment-1"),
         started_at=_NOW,
@@ -107,10 +112,16 @@ def _experiment_receipt(name: str = _EXPERIMENT_NAME) -> RunExperimentReceipt:
         recorded_at=_NOW,
         experiment_name=name,
         snapshot_digest=_DIGEST,
-        experiment_environment_digest=_EXPERIMENT_ENVIRONMENT_DIGEST,
-        activate_experiment_environment_script_digest=_DIGEST,
-        run_script_digest=_DIGEST,
         launch_script_digest=LAUNCH,
+        activation=Activation(
+            experiment_environment=NOT_OBSERVED,
+            experiment_environment_digest=_EXPERIMENT_ENVIRONMENT_DIGEST,
+            activate_experiment_environment_script_digest=_DIGEST,
+            variables=NotCaptured(reason="turned_off"),
+        ),
+        run=ExperimentRun(
+            run_script_digest=_DIGEST,
+        ),
     )
 
 
@@ -405,6 +416,7 @@ def _activation_receipt(
     path: ExperimentEnvironmentPath | None, digest: Digest | None
 ) -> ActivateExperimentEnvironmentReceipt:
     return ActivateExperimentEnvironmentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("activation-1"),
         started_at=_NOW,
@@ -412,10 +424,14 @@ def _activation_receipt(
         duration_ms=0,
         recorded_at=_NOW,
         snapshot_digest=_DIGEST,
-        experiment_environment_path=path,
-        experiment_environment_digest=digest,
-        activate_experiment_environment_script_digest=_DIGEST,
         launch_script_digest=LAUNCH,
+        activation=Activation(
+            experiment_environment=NOT_OBSERVED,
+            experiment_environment_path=path,
+            experiment_environment_digest=digest,
+            activate_experiment_environment_script_digest=_DIGEST,
+            variables=NotCaptured(reason="turned_off"),
+        ),
     )
 
 
@@ -452,7 +468,13 @@ def test_what_runs_without_a_declared_environment_is_current_beside_a_build_left
         )
     )
     ree = commit_receipt(ree, _activation_receipt(None, None))
-    ree = commit_receipt(ree, _experiment_receipt().model_copy(update={"experiment_environment_digest": None}))
+    ran = _experiment_receipt()
+    ree = commit_receipt(
+        ree,
+        ran.model_copy(
+            update={"activation": ran.activation.model_copy(update={"experiment_environment_digest": None})}
+        ),
+    )
 
     result = audit(ree)
 

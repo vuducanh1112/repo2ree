@@ -3,7 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts, write_snapshot
+from ree_definitions import (
+    LAUNCH,
+    NO_EXTRA_FILES,
+    NOT_OBSERVED,
+    SNAPSHOT_DIGEST,
+    ree_definition,
+    with_fixed_scripts,
+    write_snapshot,
+)
 
 from repo2ree_core.digests import digest_output_paths
 from repo2ree_core.domain.ree.audit import audit
@@ -20,6 +28,7 @@ from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError
 from repo2ree_protocol.command import ActivateExperimentEnvironmentArgs, RunExperimentArgs, VerifyExperimentArgs
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.digest import digest_bytes
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
@@ -38,6 +47,7 @@ from repo2ree_ree.primitives import (
 from repo2ree_ree.receipt import (
     AcquireSourceReceipt,
     ActivateExperimentEnvironmentReceipt,
+    Activation,
     BuildExperimentEnvironmentReceipt,
 )
 from repo2ree_ree.reserved_paths import (
@@ -73,6 +83,7 @@ def _source_receipt() -> AcquireSourceReceipt:
 
 def _build_receipt() -> BuildExperimentEnvironmentReceipt:
     return BuildExperimentEnvironmentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("build-1"),
         started_at=_NOW,
@@ -92,6 +103,7 @@ def _activation_receipt(
     *, experiment_environment: bool = True, script: bytes = _ACTIVATE_SCRIPT
 ) -> ActivateExperimentEnvironmentReceipt:
     return ActivateExperimentEnvironmentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("activation-0"),
         started_at=_NOW,
@@ -99,10 +111,14 @@ def _activation_receipt(
         duration_ms=0,
         recorded_at=_NOW,
         snapshot_digest=_SNAPSHOT,
-        experiment_environment_path=ExperimentEnvironmentPath("runtime.tar") if experiment_environment else None,
-        experiment_environment_digest=digest_bytes(_EXPERIMENT_ENVIRONMENT) if experiment_environment else None,
-        activate_experiment_environment_script_digest=digest_bytes(script),
         launch_script_digest=LAUNCH,
+        activation=Activation(
+            experiment_environment=NOT_OBSERVED,
+            experiment_environment_path=ExperimentEnvironmentPath("runtime.tar") if experiment_environment else None,
+            experiment_environment_digest=digest_bytes(_EXPERIMENT_ENVIRONMENT) if experiment_environment else None,
+            activate_experiment_environment_script_digest=digest_bytes(script),
+            variables=NotCaptured(reason="turned_off"),
+        ),
     )
 
 
@@ -210,9 +226,9 @@ def test_activation_runs_alone_and_commits_exact_input_receipt(
     assert receipt is not None
     assert receipt.run_id == "activation-1"
     assert receipt.snapshot_digest == _SNAPSHOT
-    assert receipt.experiment_environment_path == "runtime.tar"
-    assert receipt.experiment_environment_digest == digest_bytes(_EXPERIMENT_ENVIRONMENT)
-    assert receipt.activate_experiment_environment_script_digest == digest_bytes(_ACTIVATE_SCRIPT)
+    assert receipt.activation.experiment_environment_path == "runtime.tar"
+    assert receipt.activation.experiment_environment_digest == digest_bytes(_EXPERIMENT_ENVIRONMENT)
+    assert receipt.activation.activate_experiment_environment_script_digest == digest_bytes(_ACTIVATE_SCRIPT)
     assert receipt.exit_code == 0
 
 
@@ -233,8 +249,8 @@ def test_native_activation_has_no_experiment_environment_binding(
     receipt = store.read_ree().subject.receipts.activate_experiment_environment
     assert result.status == "succeeded"
     assert receipt is not None
-    assert receipt.experiment_environment_path is None
-    assert receipt.experiment_environment_digest is None
+    assert receipt.activation.experiment_environment_path is None
+    assert receipt.activation.experiment_environment_digest is None
 
 
 def test_experiment_success_captures_outputs_and_commits_named_receipt(
@@ -267,13 +283,13 @@ def test_experiment_success_captures_outputs_and_commits_named_receipt(
     assert result.status == "succeeded"
     assert receipt is not None
     assert receipt.run_id == "experiment-1"
-    assert receipt.experiment_environment_digest == digest_bytes(_EXPERIMENT_ENVIRONMENT)
-    assert receipt.activate_experiment_environment_script_digest == digest_bytes(_ACTIVATE_SCRIPT)
-    assert receipt.run_script_digest == digest_bytes(_EXPERIMENT_SCRIPT)
-    assert receipt.working_environment is not None
-    assert receipt.working_environment.host.arch
+    assert receipt.activation.experiment_environment_digest == digest_bytes(_EXPERIMENT_ENVIRONMENT)
+    assert receipt.activation.activate_experiment_environment_script_digest == digest_bytes(_ACTIVATE_SCRIPT)
+    assert receipt.run.run_script_digest == digest_bytes(_EXPERIMENT_SCRIPT)
+    unread = NotCaptured(reason="failed", detail="what the run observed could not be read")
+    assert (receipt.working_environment.kernel, receipt.working_environment.software) == (unread, unread)
     assert (layout.results_dir(_EXPERIMENT_NAME) / "outputs/result.txt").read_bytes() == b"result"
-    assert receipt.produced_output_digest == digest_output_paths(
+    assert receipt.run.produced_output_digest == digest_output_paths(
         layout.results_dir(_EXPERIMENT_NAME),
         ["outputs/result.txt"],
     )
@@ -612,7 +628,7 @@ def test_a_verification_checks_the_outputs_the_run_kept_in_a_workspace_of_their_
     assert verification is not None
     assert (verification.verified_run_id, verification.verified_output_digest) == (
         run.run_id,
-        run.produced_output_digest,
+        run.run.produced_output_digest,
     )
     assert verification.verify_script_digest == digest_bytes(_EXPERIMENT_VERIFY)
     assert audit(ree).experiments[0].verify.evidence == "current"

@@ -6,6 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from repo2ree_core.execution.capture import CapturePolicy
+from repo2ree_core.execution.environment import SeenEnvironment
 from repo2ree_core.execution.experiment.spec import RunnableSpec
 from repo2ree_core.execution.launch import Launch
 from repo2ree_core.execution.scripts import ScriptOutcome, ScriptRun, run_script
@@ -33,6 +34,8 @@ class ExperimentRunOutcome:
     run_outputs: RunnableRunOutputs
     launched: Launched | None = None
     captured: RunCaptures | None = None
+    environment: SeenEnvironment | None = None
+    experiment_environment: SeenEnvironment | None = None
 
 
 def run_runnable(
@@ -58,6 +61,8 @@ def run_runnable(
                     activation=runnable.activate_script,
                     launch=runnable.launch,
                     capture=runnable.capture,
+                    observed_environment=runnable.observed_environment,
+                    observed_experiment_environment=runnable.observed_experiment_environment,
                 ),
                 log=log,
                 is_canceled=is_canceled,
@@ -74,7 +79,12 @@ def run_runnable(
     )
     outputs.exit_code = outcome.exit_code
     return ExperimentRunOutcome(
-        status=outcome.status, run_outputs=outputs, launched=outcome.launched, captured=outcome.captured
+        status=outcome.status,
+        run_outputs=outputs,
+        launched=outcome.launched,
+        captured=outcome.captured,
+        environment=outcome.environment,
+        experiment_environment=outcome.experiment_environment,
     )
 
 
@@ -86,11 +96,19 @@ def run_verification(
     capture: CapturePolicy,
     log: LogSink,
     is_canceled: CancelCheck,
+    observed_environment: tuple[str, ...] | None = None,
 ) -> ScriptOutcome:
     with tracer.start_as_current_span("runnable.verify") as span:
         ScriptSpanAttrs(path=verify_script).apply(span)
         outcome = run_script(
-            ScriptRun(workspace.resolve(), "working", script=verify_script, launch=launch, capture=capture),
+            ScriptRun(
+                workspace.resolve(),
+                "working",
+                script=verify_script,
+                launch=launch,
+                capture=capture,
+                observed_environment=observed_environment,
+            ),
             log=log,
             is_canceled=is_canceled,
         )

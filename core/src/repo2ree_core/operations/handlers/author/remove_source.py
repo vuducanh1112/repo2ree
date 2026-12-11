@@ -34,7 +34,7 @@ def handle_remove_source(
     log("system", "info", "remove_source: clearing acquired and source-derived content")
     try:
         store.upstream.clear()
-        store.artifacts.clear()
+        store.artifacts.clear(keep=frozenset({layout.environment_sboms.name}))
         shutil.rmtree(layout.results, ignore_errors=True)
         layout.results.mkdir(parents=True, exist_ok=True)
         for path in (

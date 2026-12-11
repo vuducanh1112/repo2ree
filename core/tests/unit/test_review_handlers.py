@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, ree_definition, with_fixed_scripts
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, NOT_OBSERVED, ree_definition, with_fixed_scripts
 
 from repo2ree_authoring.templates import reserved_script_template
 from repo2ree_core.digests import digest_output_paths, digest_tree
@@ -40,7 +40,7 @@ from repo2ree_protocol.command import (
     ReviewRunExperimentArgs,
     ReviewVerifyExperimentArgs,
 )
-from repo2ree_ree.capture import NotCaptured, RunCaptures
+from repo2ree_ree.capture import NotCaptured, ScriptCaptures
 from repo2ree_ree.digest import Digest, digest_bytes
 from repo2ree_ree.hardware import HardwareObservation, HardwareRequirements, ObservedHost, ObservedLimits
 from repo2ree_ree.instant import parse_utc_instant
@@ -67,7 +67,13 @@ from repo2ree_ree.primitives import (
     VariableName,
     WorkspacePath,
 )
-from repo2ree_ree.receipt import AcquireSourceReceipt, RunExperimentReceipt, VerifyExperimentReceipt
+from repo2ree_ree.receipt import (
+    AcquireSourceReceipt,
+    Activation,
+    ExperimentRun,
+    RunExperimentReceipt,
+    VerifyExperimentReceipt,
+)
 from repo2ree_ree.reserved_paths import (
     RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
     RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
@@ -140,6 +146,7 @@ def _author_ree(launch: bytes = _DIRECT, outputs: Digest | None = None) -> Ree:
         output_paths=(WorkspacePath("outputs/result.txt"),),
     )
     author_experiment = RunExperimentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("author-experiment"),
         started_at=_NOW,
@@ -148,15 +155,22 @@ def _author_ree(launch: bytes = _DIRECT, outputs: Digest | None = None) -> Ree:
         recorded_at=_NOW,
         experiment_name=_EXPERIMENT_NAME,
         snapshot_digest=digest_bytes(b"snapshot"),
-        experiment_environment_digest=digest_bytes(_EXPERIMENT_ENVIRONMENT),
-        activate_experiment_environment_script_digest=digest_bytes(_ACTIVATE),
-        run_script_digest=digest_bytes(_EXPERIMENT),
         launch_script_digest=LAUNCH,
-        produced_output_digest=outputs,
+        activation=Activation(
+            experiment_environment=NOT_OBSERVED,
+            experiment_environment_digest=digest_bytes(_EXPERIMENT_ENVIRONMENT),
+            activate_experiment_environment_script_digest=digest_bytes(_ACTIVATE),
+            variables=NotCaptured(reason="turned_off"),
+        ),
+        run=ExperimentRun(
+            run_script_digest=digest_bytes(_EXPERIMENT),
+            produced_output_digest=outputs,
+        ),
     )
     verifications = (
         {
             _EXPERIMENT_NAME: VerifyExperimentReceipt(
+                working_environment=NOT_OBSERVED,
                 extra_files_digest=NO_EXTRA_FILES,
                 run_id=RunId("author-verification"),
                 started_at=_NOW,
@@ -986,11 +1000,14 @@ def test_a_reviewed_run_reports_how_its_machine_differs_from_the_authors_and_che
         probes=(),
     )
     off = NotCaptured(reason="turned_off")
-    receipt = ree.subject.receipts.experiments[_EXPERIMENT_NAME].model_copy(
+    ran = ree.subject.receipts.experiments[_EXPERIMENT_NAME]
+    entered = ran.activation.experiment_environment.model_copy(update={"hardware": authors})
+    receipt = ran.model_copy(
         update={
-            "captured": RunCaptures(
-                hardware=authors, processes=off, network=off, file_access=off, variables=off, workspace_writes=off
-            )
+            "activation": ran.activation.model_copy(update={"experiment_environment": entered}),
+            "run": ran.run.model_copy(
+                update={"captured": ScriptCaptures(processes=off, network=off, file_access=off, workspace_writes=off)}
+            ),
         }
     )
     needs = HardwareRequirements(architectures=("riscv64",))

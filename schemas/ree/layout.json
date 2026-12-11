@@ -156,6 +156,23 @@
             "description": "The software bill of materials of the experiment environment."
           },
           {
+            "name": "environment-sboms",
+            "kind": "directory",
+            "origin": "produced",
+            "capture": "git",
+            "description": "The software bills of materials of the working and the experiment environments, as the steps that observed them saw them, one per digest: a receipt names its own by digest, and one no receipt names is not kept.",
+            "children": [
+              {
+                "name": "{sbom}.json",
+                "kind": "file",
+                "origin": "produced",
+                "capture": "git",
+                "description": "One SBOM in syft-json, named by its sha256.",
+                "key": "sbom"
+              }
+            ]
+          },
+          {
             "name": "reproducibility-report.json",
             "kind": "file",
             "origin": "produced",

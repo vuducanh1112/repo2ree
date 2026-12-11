@@ -45,7 +45,7 @@ def test_a_declaration_and_the_receipts_that_ran_it_meet_at_the_file_they_are_di
     links = set(drawn().links)
     script = "overlay/.ree/experiments/{experiment_slug}.sh"
     assert Link("definition:experiments", "run_script_digest", "definition", script) in links
-    assert Link("receipt:experiments", "run_script_digest", "receipt", script) in links
+    assert Link("receipt:experiments", "run.run_script_digest", "receipt", script) in links
     assert {link.node for link in links if link.entry == "snapshot.tar.gz"} == {
         "receipt:acquire_source",
         "receipt:evaluate_reproducibility",

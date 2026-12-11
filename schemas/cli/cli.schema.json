@@ -2401,6 +2401,89 @@
             ]
           }
         },
+        "extra_files_digest": {
+          "title": "Extra Files Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "tree",
+            "entries": [
+              "overlay/.ree"
+            ]
+          }
+        },
+        "exit_code": {
+          "const": 0,
+          "default": 0,
+          "title": "Exit Code",
+          "type": "integer"
+        },
+        "launch_script_digest": {
+          "title": "Launch Script Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "overlay/.ree/launch.sh"
+            ]
+          }
+        },
+        "launched": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Launched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "working_environment": {
+          "$ref": "#/$defs/EnvironmentObservation"
+        },
+        "activation": {
+          "$ref": "#/$defs/Activation"
+        },
+        "captured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScriptCaptures"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "run_id",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "recorded_at",
+        "snapshot_digest",
+        "extra_files_digest",
+        "launch_script_digest",
+        "working_environment",
+        "activation"
+      ],
+      "title": "ActivateExperimentEnvironmentReceipt",
+      "type": "object"
+    },
+    "Activation": {
+      "additionalProperties": false,
+      "properties": {
+        "activate_experiment_environment_script_digest": {
+          "title": "Activate Experiment Environment Script Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "overlay/.ree/activate_experiment_environment.sh"
+            ]
+          }
+        },
         "experiment_environment_path": {
           "anyOf": [
             {
@@ -2438,88 +2521,29 @@
             "named_by": "definition.experiment_environment.artifact_path"
           }
         },
-        "activate_experiment_environment_script_digest": {
-          "title": "Activate Experiment Environment Script Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "overlay/.ree/activate_experiment_environment.sh"
-            ]
-          }
+        "experiment_environment": {
+          "$ref": "#/$defs/EnvironmentObservation",
+          "description": "The environment the activation entered, observed from inside it."
         },
-        "extra_files_digest": {
-          "title": "Extra Files Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "tree",
-            "entries": [
-              "overlay/.ree"
-            ]
-          }
-        },
-        "exit_code": {
-          "const": 0,
-          "default": 0,
-          "title": "Exit Code",
-          "type": "integer"
-        },
-        "working_environment": {
+        "variables": {
           "anyOf": [
             {
-              "$ref": "#/$defs/WorkingEnvironmentObservation"
+              "$ref": "#/$defs/ObservedVariables"
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/NotCaptured"
             }
           ],
-          "default": null
-        },
-        "launch_script_digest": {
-          "title": "Launch Script Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "overlay/.ree/launch.sh"
-            ]
-          }
-        },
-        "launched": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Launched"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "captured": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunCaptures"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "description": "The variables inside the experiment environment, each told by whether the activation set it.",
+          "title": "Variables"
         }
       },
       "required": [
-        "run_id",
-        "started_at",
-        "finished_at",
-        "duration_ms",
-        "recorded_at",
-        "snapshot_digest",
         "activate_experiment_environment_script_digest",
-        "extra_files_digest",
-        "launch_script_digest"
+        "experiment_environment",
+        "variables"
       ],
-      "title": "ActivateExperimentEnvironmentReceipt",
+      "title": "Activation",
       "type": "object"
     },
     "ActivationOutcome": {
@@ -2849,15 +2873,7 @@
           }
         },
         "working_environment": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WorkingEnvironmentObservation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "$ref": "#/$defs/EnvironmentObservation"
         },
         "launch_script_digest": {
           "title": "Launch Script Digest",
@@ -2904,6 +2920,7 @@
         "extra_files_digest",
         "artifact_path",
         "produced_artifact_digest",
+        "working_environment",
         "launch_script_digest"
       ],
       "title": "BuildExperimentEnvironmentReceipt",
@@ -3280,7 +3297,7 @@
           "type": "integer"
         },
         "working_environment": {
-          "$ref": "#/$defs/WorkingEnvironmentObservation"
+          "$ref": "#/$defs/EnvironmentObservation"
         },
         "launch_script_digest": {
           "title": "Launch Script Digest",
@@ -4305,6 +4322,51 @@
         "state"
       ],
       "title": "EngineObservation",
+      "type": "object"
+    },
+    "EnvironmentObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "hardware": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HardwareObservation"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Hardware"
+        },
+        "kernel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedKernel"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Kernel"
+        },
+        "software": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedSoftware"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Software"
+        }
+      },
+      "required": [
+        "hardware",
+        "kernel",
+        "software"
+      ],
+      "title": "EnvironmentObservation",
       "type": "object"
     },
     "EvaluateOutputs": {
@@ -5365,6 +5427,74 @@
         "result"
       ],
       "title": "ExperimentGateObservation",
+      "type": "object"
+    },
+    "ExperimentRun": {
+      "additionalProperties": false,
+      "properties": {
+        "run_script_digest": {
+          "title": "Run Script Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "overlay/.ree/experiments/{experiment_slug}.sh"
+            ]
+          }
+        },
+        "output_paths": {
+          "default": [],
+          "description": "The outputs the experiment declared when it ran.",
+          "items": {
+            "type": "string",
+            "x-relative-to": [
+              "workspace"
+            ]
+          },
+          "title": "Output Paths",
+          "type": "array"
+        },
+        "exit_code": {
+          "const": 0,
+          "default": 0,
+          "title": "Exit Code",
+          "type": "integer"
+        },
+        "produced_output_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Produced Output Digest",
+          "x-digest-of": {
+            "covers": "paths",
+            "entries": [
+              "workspace"
+            ],
+            "named_by": "definition.experiments[*].output_paths"
+          }
+        },
+        "captured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScriptCaptures"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "run_script_digest"
+      ],
+      "title": "ExperimentRun",
       "type": "object"
     },
     "ExperimentScriptTemplates": {
@@ -6624,32 +6754,6 @@
         "operation_status"
       ],
       "title": "HistoryReference",
-      "type": "object"
-    },
-    "HostFingerprint": {
-      "additionalProperties": false,
-      "properties": {
-        "os": {
-          "minLength": 1,
-          "title": "Os",
-          "type": "string"
-        },
-        "arch": {
-          "minLength": 1,
-          "title": "Arch",
-          "type": "string"
-        },
-        "kernel": {
-          "default": "",
-          "title": "Kernel",
-          "type": "string"
-        }
-      },
-      "required": [
-        "os",
-        "arch"
-      ],
-      "title": "HostFingerprint",
       "type": "object"
     },
     "ImageCommandBinding": {
@@ -8052,6 +8156,50 @@
       "title": "ObservedHost",
       "type": "object"
     },
+    "ObservedKernel": {
+      "additionalProperties": false,
+      "properties": {
+        "release": {
+          "description": "The kernel's release, as uname -r gives it.",
+          "minLength": 1,
+          "title": "Release",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "/proc/version: the build, its compiler and its date.",
+          "title": "Version"
+        },
+        "command_line": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "/proc/cmdline: the options the kernel booted with.",
+          "title": "Command Line"
+        }
+      },
+      "required": [
+        "release"
+      ],
+      "title": "ObservedKernel",
+      "type": "object"
+    },
     "ObservedLimits": {
       "additionalProperties": false,
       "properties": {
@@ -8282,6 +8430,65 @@
         "kind"
       ],
       "title": "ObservedNetworkInterface",
+      "type": "object"
+    },
+    "ObservedSoftware": {
+      "additionalProperties": false,
+      "properties": {
+        "sbom_digest": {
+          "title": "Sbom Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "artifacts/environment-sboms"
+            ]
+          }
+        },
+        "sbom_format": {
+          "const": "syft-json",
+          "default": "syft-json",
+          "title": "Sbom Format",
+          "type": "string"
+        },
+        "tool_version": {
+          "description": "The version of the tool that wrote the SBOM.",
+          "minLength": 1,
+          "title": "Tool Version",
+          "type": "string"
+        },
+        "tool_digest": {
+          "description": "The sha256 of the tool binary that wrote the SBOM, as ree put it there.",
+          "title": "Tool Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "outside"
+          }
+        },
+        "packages": {
+          "description": "The packages the SBOM lists.",
+          "minimum": 0,
+          "title": "Packages",
+          "type": "integer"
+        },
+        "excluded": {
+          "default": [],
+          "description": "What the scan left out, in path order.",
+          "items": {
+            "pattern": "^/",
+            "type": "string"
+          },
+          "title": "Excluded",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sbom_digest",
+        "tool_version",
+        "tool_digest",
+        "packages"
+      ],
+      "title": "ObservedSoftware",
       "type": "object"
     },
     "ObservedVariable": {
@@ -11051,46 +11258,6 @@
             ]
           }
         },
-        "experiment_environment_digest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Experiment Environment Digest",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "workspace/{experiment_environment}",
-              "artifacts/{experiment_environment}"
-            ],
-            "named_by": "definition.experiment_environment.artifact_path"
-          }
-        },
-        "activate_experiment_environment_script_digest": {
-          "title": "Activate Experiment Environment Script Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "overlay/.ree/activate_experiment_environment.sh"
-            ]
-          }
-        },
-        "run_script_digest": {
-          "title": "Run Script Digest",
-          "type": "string",
-          "x-digest-of": {
-            "covers": "file",
-            "entries": [
-              "overlay/.ree/experiments/{experiment_slug}.sh"
-            ]
-          }
-        },
         "extra_files_digest": {
           "title": "Extra Files Digest",
           "type": "string",
@@ -11100,35 +11267,6 @@
               "overlay/.ree"
             ]
           }
-        },
-        "output_paths": {
-          "default": [],
-          "description": "The outputs the experiment declared when it ran.",
-          "items": {
-            "type": "string",
-            "x-relative-to": [
-              "workspace"
-            ]
-          },
-          "title": "Output Paths",
-          "type": "array"
-        },
-        "run_exit_code": {
-          "const": 0,
-          "default": 0,
-          "title": "Run Exit Code",
-          "type": "integer"
-        },
-        "working_environment": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WorkingEnvironmentObservation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         },
         "launch_script_digest": {
           "title": "Launch Script Digest",
@@ -11151,35 +11289,14 @@
           ],
           "default": null
         },
-        "captured": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunCaptures"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+        "working_environment": {
+          "$ref": "#/$defs/EnvironmentObservation"
         },
-        "produced_output_digest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Produced Output Digest",
-          "x-digest-of": {
-            "covers": "paths",
-            "entries": [
-              "workspace"
-            ],
-            "named_by": "definition.experiments[*].output_paths"
-          }
+        "activation": {
+          "$ref": "#/$defs/Activation"
+        },
+        "run": {
+          "$ref": "#/$defs/ExperimentRun"
         }
       },
       "required": [
@@ -11190,10 +11307,11 @@
         "recorded_at",
         "experiment_name",
         "snapshot_digest",
-        "activate_experiment_environment_script_digest",
-        "run_script_digest",
         "extra_files_digest",
-        "launch_script_digest"
+        "launch_script_digest",
+        "working_environment",
+        "activation",
+        "run"
       ],
       "title": "RunExperimentReceipt",
       "type": "object"
@@ -11335,6 +11453,63 @@
         "validation"
       ],
       "title": "ScriptCandidate",
+      "type": "object"
+    },
+    "ScriptCaptures": {
+      "additionalProperties": false,
+      "properties": {
+        "processes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessesStarted"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Processes"
+        },
+        "network": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NetworkAccess"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Network"
+        },
+        "file_access": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileAccess"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "File Access"
+        },
+        "workspace_writes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceWrites"
+            },
+            {
+              "$ref": "#/$defs/NotCaptured"
+            }
+          ],
+          "title": "Workspace Writes"
+        }
+      },
+      "required": [
+        "processes",
+        "network",
+        "file_access",
+        "workspace_writes"
+      ],
+      "title": "ScriptCaptures",
       "type": "object"
     },
     "ScriptState": {
@@ -12870,15 +13045,7 @@
           "type": "integer"
         },
         "working_environment": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WorkingEnvironmentObservation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "$ref": "#/$defs/EnvironmentObservation"
         },
         "launch_script_digest": {
           "title": "Launch Script Digest",
@@ -12925,6 +13092,7 @@
         "extra_files_digest",
         "verified_run_id",
         "verified_output_digest",
+        "working_environment",
         "launch_script_digest"
       ],
       "title": "VerifyExperimentReceipt",
@@ -13035,24 +13203,6 @@
         "steps"
       ],
       "title": "WorkbenchReeDocument",
-      "type": "object"
-    },
-    "WorkingEnvironmentObservation": {
-      "additionalProperties": false,
-      "properties": {
-        "host": {
-          "$ref": "#/$defs/HostFingerprint"
-        },
-        "container": {
-          "default": false,
-          "title": "Container",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "host"
-      ],
-      "title": "WorkingEnvironmentObservation",
       "type": "object"
     },
     "WorkspaceFile": {

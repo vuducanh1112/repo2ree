@@ -1227,12 +1227,6 @@ export interface components {
             operation: "activate_experiment_environment";
             /** Snapshot Digest */
             snapshot_digest: string;
-            /** Experiment Environment Path */
-            experiment_environment_path?: string | null;
-            /** Experiment Environment Digest */
-            experiment_environment_digest?: string | null;
-            /** Activate Experiment Environment Script Digest */
-            activate_experiment_environment_script_digest: string;
             /** Extra Files Digest */
             extra_files_digest: string;
             /**
@@ -1241,11 +1235,28 @@ export interface components {
              * @constant
              */
             exit_code: 0;
-            working_environment?: components["schemas"]["WorkingEnvironmentObservation"] | null;
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
-            captured?: components["schemas"]["RunCaptures"] | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
+            activation: components["schemas"]["Activation"];
+            captured?: components["schemas"]["ScriptCaptures"] | null;
+        };
+        /** Activation */
+        Activation: {
+            /** Activate Experiment Environment Script Digest */
+            activate_experiment_environment_script_digest: string;
+            /** Experiment Environment Path */
+            experiment_environment_path?: string | null;
+            /** Experiment Environment Digest */
+            experiment_environment_digest?: string | null;
+            /** @description The environment the activation entered, observed from inside it. */
+            experiment_environment: components["schemas"]["EnvironmentObservation"];
+            /**
+             * Variables
+             * @description The variables inside the experiment environment, each told by whether the activation set it.
+             */
+            variables: components["schemas"]["ObservedVariables"] | components["schemas"]["NotCaptured"];
         };
         /** ActivationOutcome */
         ActivationOutcome: {
@@ -1492,7 +1503,7 @@ export interface components {
             artifact_path: string;
             /** Produced Artifact Digest */
             produced_artifact_digest: string;
-            working_environment?: components["schemas"]["WorkingEnvironmentObservation"] | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
@@ -1669,7 +1680,7 @@ export interface components {
              * @constant
              */
             exit_code: 0;
-            working_environment: components["schemas"]["WorkingEnvironmentObservation"];
+            working_environment: components["schemas"]["EnvironmentObservation"];
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
@@ -2033,6 +2044,15 @@ export interface components {
          * @enum {integer}
          */
         EnvironmentLevel: 0 | 1 | 2;
+        /** EnvironmentObservation */
+        EnvironmentObservation: {
+            /** Hardware */
+            hardware: components["schemas"]["HardwareObservation"] | components["schemas"]["NotCaptured"];
+            /** Kernel */
+            kernel: components["schemas"]["ObservedKernel"] | components["schemas"]["NotCaptured"];
+            /** Software */
+            software: components["schemas"]["ObservedSoftware"] | components["schemas"]["NotCaptured"];
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -2441,6 +2461,26 @@ export interface components {
              * @default false
              */
             declared: boolean;
+        };
+        /** ExperimentRun */
+        ExperimentRun: {
+            /** Run Script Digest */
+            run_script_digest: string;
+            /**
+             * Output Paths
+             * @description The outputs the experiment declared when it ran.
+             * @default []
+             */
+            output_paths: string[];
+            /**
+             * Exit Code
+             * @default 0
+             * @constant
+             */
+            exit_code: 0;
+            /** Produced Output Digest */
+            produced_output_digest?: string | null;
+            captured?: components["schemas"]["ScriptCaptures"] | null;
         };
         /** ExperimentScriptTemplates */
         ExperimentScriptTemplates: {
@@ -2925,18 +2965,6 @@ export interface components {
             record_digest?: string | null;
             /** Drift After */
             drift_after?: components["schemas"]["DriftedFile"][];
-        };
-        /** HostFingerprint */
-        HostFingerprint: {
-            /** Os */
-            os: string;
-            /** Arch */
-            arch: string;
-            /**
-             * Kernel
-             * @default
-             */
-            kernel: string;
         };
         /** ImageCommandBinding */
         ImageCommandBinding: {
@@ -3458,6 +3486,24 @@ export interface components {
              */
             container?: ("docker" | "podman" | "apptainer") | null;
         };
+        /** ObservedKernel */
+        ObservedKernel: {
+            /**
+             * Release
+             * @description The kernel's release, as uname -r gives it.
+             */
+            release: string;
+            /**
+             * Version
+             * @description /proc/version: the build, its compiler and its date.
+             */
+            version?: string | null;
+            /**
+             * Command Line
+             * @description /proc/cmdline: the options the kernel booted with.
+             */
+            command_line?: string | null;
+        };
         /** ObservedLimits */
         ObservedLimits: {
             /**
@@ -3520,6 +3566,38 @@ export interface components {
             speed_mbps?: number | null;
             /** Driver */
             driver?: string | null;
+        };
+        /** ObservedSoftware */
+        ObservedSoftware: {
+            /** Sbom Digest */
+            sbom_digest: string;
+            /**
+             * Sbom Format
+             * @default syft-json
+             * @constant
+             */
+            sbom_format: "syft-json";
+            /**
+             * Tool Version
+             * @description The version of the tool that wrote the SBOM.
+             */
+            tool_version: string;
+            /**
+             * Tool Digest
+             * @description The sha256 of the tool binary that wrote the SBOM, as ree put it there.
+             */
+            tool_digest: string;
+            /**
+             * Packages
+             * @description The packages the SBOM lists.
+             */
+            packages: number;
+            /**
+             * Excluded
+             * @description What the scan left out, in path order.
+             * @default []
+             */
+            excluded: string[];
         };
         /** ObservedVariable */
         ObservedVariable: {
@@ -4598,33 +4676,14 @@ export interface components {
             experiment_name: string;
             /** Snapshot Digest */
             snapshot_digest: string;
-            /** Experiment Environment Digest */
-            experiment_environment_digest?: string | null;
-            /** Activate Experiment Environment Script Digest */
-            activate_experiment_environment_script_digest: string;
-            /** Run Script Digest */
-            run_script_digest: string;
             /** Extra Files Digest */
             extra_files_digest: string;
-            /**
-             * Output Paths
-             * @description The outputs the experiment declared when it ran.
-             * @default []
-             */
-            output_paths: string[];
-            /**
-             * Run Exit Code
-             * @default 0
-             * @constant
-             */
-            run_exit_code: 0;
-            working_environment?: components["schemas"]["WorkingEnvironmentObservation"] | null;
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
-            captured?: components["schemas"]["RunCaptures"] | null;
-            /** Produced Output Digest */
-            produced_output_digest?: string | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
+            activation: components["schemas"]["Activation"];
+            run: components["schemas"]["ExperimentRun"];
         };
         /** RunList */
         RunList: {
@@ -4773,6 +4832,17 @@ export interface components {
             /** Decision Leaf */
             decision_leaf: string;
             validation: components["schemas"]["ScriptValidation"];
+        };
+        /** ScriptCaptures */
+        ScriptCaptures: {
+            /** Processes */
+            processes: components["schemas"]["ProcessesStarted"] | components["schemas"]["NotCaptured"];
+            /** Network */
+            network: components["schemas"]["NetworkAccess"] | components["schemas"]["NotCaptured"];
+            /** File Access */
+            file_access: components["schemas"]["FileAccess"] | components["schemas"]["NotCaptured"];
+            /** Workspace Writes */
+            workspace_writes: components["schemas"]["WorkspaceWrites"] | components["schemas"]["NotCaptured"];
         };
         /** ScriptDeclarations */
         ScriptDeclarations: {
@@ -5354,7 +5424,7 @@ export interface components {
              * @constant
              */
             exit_code: 0;
-            working_environment?: components["schemas"]["WorkingEnvironmentObservation"] | null;
+            working_environment: components["schemas"]["EnvironmentObservation"];
             /** Launch Script Digest */
             launch_script_digest: string;
             launched?: components["schemas"]["Launched"] | null;
@@ -5393,15 +5463,6 @@ export interface components {
              * @default connected
              */
             status: string;
-        };
-        /** WorkingEnvironmentObservation */
-        WorkingEnvironmentObservation: {
-            host: components["schemas"]["HostFingerprint"];
-            /**
-             * Container
-             * @default false
-             */
-            container: boolean;
         };
         /** WorkspaceFile */
         WorkspaceFile: {

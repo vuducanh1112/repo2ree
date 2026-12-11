@@ -104,7 +104,7 @@ def _hardware_known(ree: Ree, _audit: ReeAudit) -> bool:
     )
     needed = requirements is not None and _declares_something(requirements.model_dump(mode="json"))
     recorded = any(
-        receipt.captured is not None and isinstance(receipt.captured.hardware, HardwareObservation)
+        isinstance(receipt.activation.experiment_environment.hardware, HardwareObservation)
         for receipt in receipts.experiments.values()
     )
     return described or needed or recorded

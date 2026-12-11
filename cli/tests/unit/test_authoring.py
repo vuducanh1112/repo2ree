@@ -16,7 +16,11 @@ from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.document import ReeStatusReport
 from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.digest import digest_bytes
-from repo2ree_ree.reserved_paths import RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
+from repo2ree_ree.environment import ObservedSoftware
+from repo2ree_ree.reserved_paths import (
+    RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
+    RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT,
+)
 
 BUILD_SCRIPT = RESERVED_BUILD_EXPERIMENT_ENVIRONMENT_SCRIPT
 PROJECT = Path(__file__).resolve().parents[3] / "examples/projects/instant/source"
@@ -406,3 +410,49 @@ def test_the_author_turns_on_file_access_and_cannot_also_turn_it_off(root: Path)
     contradicting = ree(root, "patch-ree-definition", "--turn-off-capture", "file_access")
     assert contradicting.exit_code != 0
     assert "turned both on and off: file_access" in contradicting.output
+
+
+def test_every_author_run_on_one_machine_shares_the_sbom_of_the_working_environment_it_observed(
+    acquired: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    syft = tmp_path / "syft"
+    syft.write_text(
+        "#!/bin/sh\n"
+        "for a do case $a in syft-json=*) out=${a#syft-json=};; esac; done\n"
+        """printf '{"descriptor":{"name":"syft","version":"9.9.9"},"artifacts":[]}' > "$out"\n""",
+        encoding="utf-8",
+    )
+    syft.chmod(0o755)
+    monkeypatch.setenv("REPO2REE_TOOL_SYFT", str(syft))
+    layout = ReeLayout(root=acquired)
+    layout.overlay_file(BUILD_SCRIPT).write_text("echo built > runtime.tar\n")
+    assert ree(acquired, "patch-ree-definition", "--artifact-path", "runtime.tar").exit_code == 0
+
+    assert ree(acquired, "check-working-environment").exit_code == 0
+    built = ree(acquired, "build-experiment-environment")
+    assert built.exit_code == 0, built.output
+
+    layout.overlay_file(RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT).write_text('exec "$@"\n')
+    assert ree(acquired, "patch-ree-definition", "--experiment", "fig", "--output", "out.txt").exit_code == 0
+    layout.overlay_file(".ree/experiments/fig.sh").write_text("echo hi > out.txt\n")
+    layout.overlay_file(".ree/experiments/fig.verify.sh").write_text("test -s out.txt\n")
+    assert ree(acquired, "activate-experiment-environment").exit_code == 0
+    ran = ree(acquired, "run-experiment", "fig")
+    assert ran.exit_code == 0, ran.output
+
+    receipts = ReeDirectory(layout).read_ree().subject.receipts
+    assert receipts.check_working_environment is not None
+    checked = receipts.check_working_environment.working_environment.software
+    assert isinstance(checked, ObservedSoftware)
+    others = (
+        receipts.build_experiment_environment,
+        receipts.activate_experiment_environment,
+        receipts.experiments["fig"],
+        receipts.verifications["fig"],
+    )
+    assert [receipt.working_environment.software for receipt in others if receipt is not None] == [checked] * 4
+    entered = (receipts.activate_experiment_environment, receipts.experiments["fig"])
+    assert [receipt.activation.experiment_environment.software for receipt in entered if receipt is not None] == [
+        checked
+    ] * 2
+    assert sorted(layout.environment_sboms.iterdir()) == [layout.environment_sbom(checked.sbom_digest)]

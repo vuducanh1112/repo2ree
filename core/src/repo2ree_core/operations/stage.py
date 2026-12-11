@@ -11,7 +11,7 @@ from repo2ree_core.persistence.layout import REVIEWS_DIRNAME, RUNS_DIRNAME, WORK
 from repo2ree_core.workspace.attempt import WORKSPACE_SUFFIX
 from repo2ree_core.workspace.integrity import reviews_of
 from repo2ree_protocol.tools import find_tool
-from repo2ree_ree.layout import OVERLAY
+from repo2ree_ree.layout import OVERLAY, STAGES
 
 _HISTORY = ".git"
 type _Identity = tuple[int, int]
@@ -54,6 +54,11 @@ class Stage:
 
     def history(self, relative: str) -> GitHistory:
         return GitHistory(self.scope(relative), _git())
+
+
+def live_root(layout: ReeLayout) -> Path:
+    staged = layout.root.parent
+    return staged.parent if staged.name == STAGES else layout.root
 
 
 def lay_out(live: ReeLayout, attempt_id: str) -> Stage:

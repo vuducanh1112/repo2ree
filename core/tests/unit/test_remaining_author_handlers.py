@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, ree_definition, with_fixed_scripts
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, NOT_OBSERVED, ree_definition, with_fixed_scripts
 
 from repo2ree_core.domain.ree.envelope import ReceiptEnvelopeFields
 from repo2ree_core.domain.ree.transitions import commit_receipt, revision_of
@@ -277,6 +277,7 @@ def _cross_check_ree(
     ree = commit_receipt(
         ree,
         BuildExperimentEnvironmentReceipt(
+            working_environment=NOT_OBSERVED,
             extra_files_digest=NO_EXTRA_FILES,
             **_envelope("build-1"),
             snapshot_digest=_SNAPSHOT,

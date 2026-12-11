@@ -65,10 +65,12 @@ class SubtreeStore:
             target.unlink()
         return True
 
-    def clear(self) -> None:
+    def clear(self, *, keep: frozenset[str] = frozenset()) -> None:
         if not self.root.is_dir():
             return
         for child in self.root.iterdir():
+            if child.name in keep:
+                continue
             if child.is_dir():
                 shutil.rmtree(child)
             else:

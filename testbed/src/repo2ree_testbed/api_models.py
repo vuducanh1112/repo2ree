@@ -154,20 +154,36 @@ class ObservedLimits(_Response):
     usable_cpus: int
 
 
+class ObservedHost(_Response):
+    container: str | None = None
+
+
 class ObservedHardware(_Response):
+    host: ObservedHost
     limits: ObservedLimits
 
 
-class WorkingEnvironment(_Response):
-    container: bool
+class ObservedKernel(_Response):
+    release: str
+
+
+class ObservedSoftware(_Response):
+    tool_version: str
+    packages: int
+
+
+class EnvironmentObservation(_Response):
+    hardware: NotCaptured | ObservedHardware
+    kernel: NotCaptured | ObservedKernel
+    software: NotCaptured | ObservedSoftware
 
 
 class CheckWorkingEnvironmentReceipt(_Response):
-    working_environment: WorkingEnvironment
+    working_environment: EnvironmentObservation
 
 
 class BuildExperimentEnvironmentReceipt(_Response):
-    working_environment: WorkingEnvironment | None = None
+    working_environment: EnvironmentObservation
 
 
 class ObservedVariable(_Response):
@@ -209,17 +225,25 @@ class ProcessesStarted(_Response):
     programs: list[ExecutedProgram] = Field(default_factory=list)
 
 
-class RunCaptures(_Response):
-    hardware: NotCaptured | ObservedHardware
+class ScriptCaptures(_Response):
     processes: NotCaptured | ProcessesStarted
-    variables: NotCaptured | ObservedVariables
     workspace_writes: NotCaptured | WorkspaceWrites
+
+
+class Activation(_Response):
+    experiment_environment: EnvironmentObservation
+    variables: NotCaptured | ObservedVariables
+
+
+class ExperimentRun(_Response):
+    captured: ScriptCaptures | None = None
 
 
 class RunExperimentReceipt(_Response):
     launched: Launched | None = None
-    working_environment: WorkingEnvironment | None = None
-    captured: RunCaptures | None = None
+    working_environment: EnvironmentObservation
+    activation: Activation
+    run: ExperimentRun
 
 
 class Receipts(_Response):

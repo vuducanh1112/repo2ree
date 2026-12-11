@@ -192,18 +192,18 @@ def _certify(
         source_basis=bases.source,
         experiment_environment_basis=bases.experiment_environment,
         expected_activate_experiment_environment_script_digest=(
-            author.activate_experiment_environment_script_digest if author is not None else None
+            author.activation.activate_experiment_environment_script_digest if author is not None else None
         ),
         activate_experiment_environment_script_digest=activate_experiment_environment_script_digest,
         run_exit_code=run_exit_code,
-        expected_output_digest=author.produced_output_digest if author is not None else None,
+        expected_output_digest=author.run.produced_output_digest if author is not None else None,
         observed_output_digest=observed_output_digest,
         experiment_environment_digest=experiment_environment_digest,
         expected_launch_script_digest=author.launch_script_digest if author is not None else None,
         launch_script_digest=launch_script_digest,
         verification=verification,
     )
-    theirs = author.captured if author is not None else None
+    theirs = author.captures if author is not None else None
     checks = run_checks(ree.subject.definition.hardware_requirements, captured)
     return comparison.model_copy(
         update={

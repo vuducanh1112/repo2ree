@@ -12,7 +12,9 @@ from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import WORKSPACE_DIRNAME, ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError
 from repo2ree_protocol.command import BuildExperimentEnvironmentArgs
+from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.model import ExperimentEnvironmentDefinition, Ree, ReeSubject, SourceDefinition
 from repo2ree_ree.primitives import ExperimentEnvironmentPath, RunId, parse_utc_instant
 from repo2ree_ree.receipt import AcquireSourceReceipt
@@ -94,8 +96,8 @@ def test_successful_build_commits_one_inline_receipt(
     assert layout.kept_environment("runtime.tar").read_bytes() == b"experiment_environment"
     assert (layout.runs / "build-1.workspace" / "runtime.tar").read_bytes() == b"experiment_environment"
     assert not (layout.root / WORKSPACE_DIRNAME).exists()
-    assert receipt.working_environment is not None
-    assert receipt.working_environment.host.arch
+    unread = NotCaptured(reason="failed", detail="what the run observed could not be read")
+    assert receipt.working_environment == EnvironmentObservation(hardware=unread, kernel=unread, software=unread)
 
 
 def test_failed_build_process_commits_no_receipt(

@@ -8,8 +8,10 @@ from pathlib import PurePosixPath
 from pydantic import BaseModel, ConfigDict
 
 from repo2ree_ree.digest import DIGEST_PREFIX, Digest, digest_bytes
+from repo2ree_ree.environment import ObservedSoftware
 from repo2ree_ree.layout import (
     ARTIFACTS,
+    ENVIRONMENT_SBOMS,
     OVERLAY,
     REE_MANIFEST,
     REPRODUCIBILITY_REPORT,
@@ -26,6 +28,7 @@ from repo2ree_ree.signature import PREDICATE_TYPES, signature_path, signed_state
 
 REPORT = f"{ARTIFACTS}/{REPRODUCIBILITY_REPORT}"
 SBOM_FILE = f"{ARTIFACTS}/{SBOM}"
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 LFS_POINTER = re.compile(rb"version https://git-lfs.github.com/spec/v1\noid sha256:([0-9a-f]{64})\nsize ([0-9]+)\n")
 
 
@@ -91,6 +94,43 @@ def the_sbom_held_is_the_one_generated(ree: Ree, files: Mapping[str, Held]) -> b
     return sbom is not None and sbom.digest == receipt.sbom_digest
 
 
+def environment_sboms_named(ree: Ree) -> frozenset[Digest]:
+    receipts = ree.subject.receipts
+    working = (
+        receipt.working_environment
+        for receipt in (
+            receipts.check_working_environment,
+            receipts.build_experiment_environment,
+            receipts.activate_experiment_environment,
+            *receipts.experiments.values(),
+            *receipts.verifications.values(),
+        )
+        if receipt is not None
+    )
+    experiment = (
+        receipt.activation.experiment_environment
+        for receipt in (receipts.activate_experiment_environment, *receipts.experiments.values())
+        if receipt is not None
+    )
+    observed = (environment.software for environment in (*working, *experiment))
+    return frozenset(software.sbom_digest for software in observed if isinstance(software, ObservedSoftware))
+
+
+def sbom_file(digest: Digest) -> str:
+    return f"{ENVIRONMENT_SBOMS_DIR}{digest.removeprefix(DIGEST_PREFIX)}.json"
+
+
+def the_environment_sbom_observed_is_held(digest: Digest, files: Mapping[str, Held]) -> bool:
+    sbom = files.get(sbom_file(digest))
+    return sbom is not None and sbom.digest == digest
+
+
+def an_environment_sbom_held_is_one_observed(ree: Ree, path: str) -> bool:
+    if not path.startswith(ENVIRONMENT_SBOMS_DIR):
+        return True
+    return path in {sbom_file(digest) for digest in environment_sboms_named(ree)}
+
+
 def the_environment_held_is_the_one_built(ree: Ree, files: Mapping[str, Held]) -> bool:
     receipt = ree.subject.receipts.build_experiment_environment
     if receipt is None:
@@ -122,7 +162,7 @@ def the_results_held_are_what_the_run_kept(ree: Ree, run: RunExperimentReceipt, 
     results = outputs_held(files, f"{RESULTS}/{experiment_slug(run.experiment_name)}/", experiment.output_paths)
     if results is None:
         return True
-    return results == run.produced_output_digest
+    return results == run.run.produced_output_digest
 
 
 def a_signature_is_committed_to_git(signature: Held) -> bool:
@@ -145,6 +185,10 @@ def check_evidence(ree: Ree, files: Mapping[str, Held]) -> None:
     assert the_source_history_held_is_the_one_acquired(ree, files)
     assert the_report_held_is_the_one_evaluated(ree, files)
     assert the_sbom_held_is_the_one_generated(ree, files)
+    for digest in environment_sboms_named(ree):
+        assert the_environment_sbom_observed_is_held(digest, files)
+    for path in files:
+        assert an_environment_sbom_held_is_one_observed(ree, path)
     assert the_environment_held_is_the_one_built(ree, files)
     environment, activation = definition.experiment_environment, definition.activate_experiment_environment
     check, launch = definition.check_working_environment, definition.launch

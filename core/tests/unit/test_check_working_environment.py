@@ -1,14 +1,23 @@
 from __future__ import annotations
 
+import json
+import platform
 from pathlib import Path
+
+import pytest
 
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.steps import ree_steps
+from repo2ree_core.execution.environment import SeenSoftware
+from repo2ree_core.execution.scripts import ScriptRun, run_script
+from repo2ree_core.execution.tools import TOOLS_DIR, Arch
 from repo2ree_core.operations.dispatch import run_command
 from repo2ree_core.operations.initialize import initialize_ree
+from repo2ree_core.persistence.capture_policy import capture_plan
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_protocol.command import (
+    CheckWorkingEnvironmentArgs,
     CheckWorkingEnvironmentCommand,
     Command,
     PatchReeDefinitionArgs,
@@ -18,10 +27,35 @@ from repo2ree_protocol.command import (
     WriteScriptCommand,
 )
 from repo2ree_protocol.result import ActionResult
+from repo2ree_protocol.tools import tool_env_var
+from repo2ree_ree.capture import NotCaptured
+from repo2ree_ree.digest import digest_bytes
+from repo2ree_ree.environment import ObservedKernel, ObservedSoftware
+from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.reserved_paths import RESERVED_CHECK_WORKING_ENVIRONMENT_SCRIPT
 
 PASSES = '#!/usr/bin/env sh\nset -eu\necho "checked in $(pwd)"\n'
 FAILS = '#!/usr/bin/env sh\nset -eu\necho "cuda is missing" >&2\nexit 1\n'
+FAKE_SYFT = """#!/bin/sh
+printf '%s\\n' "$@" > "$FAKE_SYFT_ARGS"
+for a do case $a in syft-json=*) out=${a#syft-json=};; esac; done
+printf '{"descriptor":{"name":"syft","version":"9.9.9"},"artifacts":[{"name":"a"},{"name":"b"}]}' > "$out"
+"""
+BROKEN_SYFT = "#!/bin/sh\necho 'could not read the root' >&2\nexit 3\n"
+
+
+@pytest.fixture(autouse=True)
+def _no_syft(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("REPO2REE_TOOL_SYFT", str(tmp_path / "no-syft-here"))
+
+
+def _syft(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str) -> Path:
+    syft = tmp_path / "syft"
+    syft.write_text(body, encoding="utf-8")
+    syft.chmod(0o755)
+    monkeypatch.setenv("REPO2REE_TOOL_SYFT", str(syft))
+    monkeypatch.setenv("FAKE_SYFT_ARGS", str(tmp_path / "syft-args"))
+    return tmp_path / "syft-args"
 
 
 def _run(layout: ReeLayout, command: Command) -> ActionResult:
@@ -42,8 +76,13 @@ def _declared(tmp_path: Path, body: str = PASSES) -> ReeLayout:
     return layout
 
 
-def _check(layout: ReeLayout) -> ActionResult:
-    return _run(layout, CheckWorkingEnvironmentCommand())
+def _check(layout: ReeLayout, *, again: bool = False) -> ActionResult:
+    return _run(layout, CheckWorkingEnvironmentCommand(args=CheckWorkingEnvironmentArgs(again=again)))
+
+
+def _sboms(layout: ReeLayout) -> list[Path]:
+    kept = layout.environment_sboms
+    return sorted(kept.iterdir()) if kept.is_dir() else []
 
 
 def test_a_passing_check_is_recorded_where_it_ran_and_completes_its_step(tmp_path: Path) -> None:
@@ -57,7 +96,11 @@ def test_a_passing_check_is_recorded_where_it_ran_and_completes_its_step(tmp_pat
     ree = ReeDirectory(layout).read_ree()
     receipt = ree.subject.receipts.check_working_environment
     assert receipt is not None
-    assert receipt.working_environment.host.arch
+    observed = receipt.working_environment
+    assert isinstance(observed.hardware, HardwareObservation)
+    assert isinstance(observed.kernel, ObservedKernel)
+    assert observed.kernel.release == platform.release()
+    assert observed.kernel.version
     assert receipt.check_working_environment_script_digest == (
         ree.subject.definition.check_working_environment.check_working_environment_script_digest
     )
@@ -118,3 +161,112 @@ def test_the_declared_check_cannot_be_undeclared(tmp_path: Path) -> None:
     assert result.failure is not None
     assert "every REE declares check_working_environment" in result.failure.message
     assert ReeDirectory(layout).read_ree().subject.definition.check_working_environment is not None
+
+
+def test_without_syft_where_the_check_runs_the_software_is_not_observed_and_says_why(tmp_path: Path) -> None:
+    layout = _declared(tmp_path)
+
+    assert _check(layout).status == "succeeded"
+
+    receipt = ReeDirectory(layout).read_ree().subject.receipts.check_working_environment
+    assert receipt is not None
+    assert receipt.working_environment.software == NotCaptured(
+        reason="failed", detail=f"syft is not available for {platform.machine()} where the script ran"
+    )
+    assert not _sboms(layout)
+
+
+def test_the_sbom_of_the_working_environment_is_kept_by_its_digest_with_what_the_scan_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _declared(tmp_path)
+    arguments = _syft(monkeypatch, tmp_path, FAKE_SYFT)
+
+    assert _check(layout).status == "succeeded"
+
+    receipt = ReeDirectory(layout).read_ree().subject.receipts.check_working_environment
+    assert receipt is not None
+    software = receipt.working_environment.software
+    assert isinstance(software, ObservedSoftware)
+    assert software.tool_version == "9.9.9"
+    assert software.tool_digest == digest_bytes(FAKE_SYFT.encode())
+    assert software.packages == 2
+    kept = layout.environment_sbom(software.sbom_digest)
+    assert _sboms(layout) == [kept]
+    assert software.sbom_digest == digest_bytes(kept.read_bytes())
+    assert json.loads(kept.read_text())["descriptor"]["version"] == "9.9.9"
+    root = str(layout.root.resolve())
+    assert root in software.excluded
+    assert not any(path.startswith(f"{root}/") for path in software.excluded)
+    assert "/proc" in software.excluded
+    assert list(software.excluded) == sorted(software.excluded)
+    given = arguments.read_text().splitlines()
+    assert given[:3] == ["scan", "dir:/", "-q"]
+    assert f".{root}/**" in given
+    assert not list(layout.root.rglob(".workspace-environment-*"))
+    committed = {entry.path for entry in capture_plan(layout, frozenset()).entries}
+    assert kept.relative_to(layout.root).as_posix() in committed
+
+
+def test_a_scan_that_fails_leaves_the_check_passing_and_says_what_syft_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _declared(tmp_path)
+    _syft(monkeypatch, tmp_path, BROKEN_SYFT)
+
+    assert _check(layout).status == "succeeded"
+
+    receipt = ReeDirectory(layout).read_ree().subject.receipts.check_working_environment
+    assert receipt is not None
+    software = receipt.working_environment.software
+    assert software == NotCaptured(reason="failed", detail="syft exited with 3: could not read the root")
+
+
+def test_a_failing_check_keeps_no_sbom(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    layout = _declared(tmp_path, FAILS)
+    _syft(monkeypatch, tmp_path, FAKE_SYFT)
+
+    assert _check(layout).status == "failed"
+
+    assert not _sboms(layout)
+    assert not list(layout.root.rglob(".workspace-environment-*"))
+
+
+def test_a_check_again_without_syft_keeps_no_sbom_its_receipt_no_longer_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = _declared(tmp_path)
+    _syft(monkeypatch, tmp_path, FAKE_SYFT)
+    assert _check(layout).status == "succeeded"
+    assert len(_sboms(layout)) == 1
+
+    monkeypatch.setenv("REPO2REE_TOOL_SYFT", str(tmp_path / "no-syft-here"))
+    assert _check(layout, again=True).status == "succeeded"
+
+    assert not _sboms(layout)
+
+
+def test_ree_puts_a_syft_for_each_architecture_next_to_the_script_and_the_probe_takes_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _syft(monkeypatch, tmp_path, FAKE_SYFT)
+    other: Arch = "aarch64" if platform.machine() == "x86_64" else "x86_64"
+    foreign = tmp_path / "foreign-syft"
+    foreign.write_text("#!/bin/sh\nexit 9\n", encoding="utf-8")
+    foreign.chmod(0o755)
+    monkeypatch.setenv(tool_env_var(f"syft_{other}"), str(foreign))
+    workspace = tmp_path / "workspace"
+    (workspace / ".ree").mkdir(parents=True)
+    (workspace / ".ree" / "step.sh").write_text(f"ls {TOOLS_DIR} > arches.txt\n", encoding="utf-8")
+
+    outcome = run_script(
+        ScriptRun(workspace, "working", script=".ree/step.sh", observed_environment=()), log=lambda *_: None
+    )
+
+    assert outcome.status == "succeeded"
+    assert sorted((workspace / "arches.txt").read_text().split()) == sorted([platform.machine(), other])
+    assert outcome.environment is not None
+    software = outcome.environment.software
+    assert isinstance(software, SeenSoftware)
+    assert software.tool_digest == digest_bytes(FAKE_SYFT.encode())
+    assert not (workspace / TOOLS_DIR).exists(), "ree takes back the tools it put next to the script"

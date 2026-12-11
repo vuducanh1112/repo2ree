@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-from repo2ree_ree.capture import RunCaptures
+from repo2ree_ree.capture import NotCaptured, RunCaptures, ScriptCaptures
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
     ArtifactPath,
@@ -19,7 +20,7 @@ from repo2ree_ree.primitives import (
     UtcInstant,
     WorkspacePath,
 )
-from repo2ree_ree.working_environment import WorkingEnvironmentObservation
+from repo2ree_ree.variables import ObservedVariables
 
 RECEIPT_SCHEMA_VERSION: Literal[1] = 1
 
@@ -132,20 +133,28 @@ class BuildExperimentEnvironmentReceipt(ReceiptEnvelope):
     extra_files_digest: ExtraFilesDigest
     artifact_path: ExperimentEnvironmentPath
     produced_artifact_digest: EnvironmentDigest
-    working_environment: WorkingEnvironmentObservation | None = None
+    working_environment: EnvironmentObservation
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
     captured: RunCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return self.captured
 
 
 class CheckWorkingEnvironmentReceipt(ReceiptEnvelope):
     operation: Literal["check_working_environment"] = "check_working_environment"
     check_working_environment_script_digest: CheckScriptDigest
     exit_code: Literal[0] = 0
-    working_environment: WorkingEnvironmentObservation
+    working_environment: EnvironmentObservation
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
     captured: RunCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return self.captured
 
 
 class GenerateSbomReceipt(ReceiptEnvelope):
@@ -169,37 +178,71 @@ class CrossCheckSbomReceipt(ReceiptEnvelope):
     observed_total: int = Field(ge=0)
 
 
+class Activation(_ReceiptModel):
+    activate_experiment_environment_script_digest: ActivateScriptDigest
+    experiment_environment_path: ExperimentEnvironmentPath | None = None
+    experiment_environment_digest: OptionalEnvironmentDigest = None
+    experiment_environment: EnvironmentObservation = Field(
+        description="The environment the activation entered, observed from inside it."
+    )
+    variables: ObservedVariables | NotCaptured = Field(
+        description="The variables inside the experiment environment, each told by whether the activation set it."
+    )
+
+
+class ExperimentRun(_ReceiptModel):
+    run_script_digest: RunScriptDigest
+    output_paths: tuple[WorkspacePath, ...] = Field(
+        default=(), description="The outputs the experiment declared when it ran."
+    )
+    exit_code: Literal[0] = 0
+    produced_output_digest: OutputDigest = None
+    captured: ScriptCaptures | None = None
+
+
 class ActivateExperimentEnvironmentReceipt(ReceiptEnvelope):
     operation: Literal["activate_experiment_environment"] = "activate_experiment_environment"
     snapshot_digest: SnapshotDigest
-    experiment_environment_path: ExperimentEnvironmentPath | None = None
-    experiment_environment_digest: OptionalEnvironmentDigest = None
-    activate_experiment_environment_script_digest: ActivateScriptDigest
     extra_files_digest: ExtraFilesDigest
     exit_code: Literal[0] = 0
-    working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
-    captured: RunCaptures | None = None
+    working_environment: EnvironmentObservation
+    activation: Activation
+    captured: ScriptCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return entered(self.activation, self.captured)
 
 
 class RunExperimentReceipt(ReceiptEnvelope):
     operation: Literal["run_experiment"] = "run_experiment"
     experiment_name: str = Field(min_length=1)
     snapshot_digest: SnapshotDigest
-    experiment_environment_digest: OptionalEnvironmentDigest = None
-    activate_experiment_environment_script_digest: ActivateScriptDigest
-    run_script_digest: RunScriptDigest
     extra_files_digest: ExtraFilesDigest
-    output_paths: tuple[WorkspacePath, ...] = Field(
-        default=(), description="The outputs the experiment declared when it ran."
-    )
-    run_exit_code: Literal[0] = 0
-    working_environment: WorkingEnvironmentObservation | None = None
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
-    captured: RunCaptures | None = None
-    produced_output_digest: OutputDigest = None
+    working_environment: EnvironmentObservation
+    activation: Activation
+    run: ExperimentRun
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return entered(self.activation, self.run.captured)
+
+
+def entered(activation: Activation, captured: ScriptCaptures | None) -> RunCaptures | None:
+    if captured is None:
+        return None
+    return RunCaptures(
+        hardware=activation.experiment_environment.hardware,
+        processes=captured.processes,
+        network=captured.network,
+        file_access=captured.file_access,
+        variables=activation.variables,
+        workspace_writes=captured.workspace_writes,
+    )
 
 
 class VerifyExperimentReceipt(ReceiptEnvelope):
@@ -211,10 +254,14 @@ class VerifyExperimentReceipt(ReceiptEnvelope):
     verified_run_id: RunId
     verified_output_digest: VerifiedOutputDigest
     exit_code: Literal[0] = 0
-    working_environment: WorkingEnvironmentObservation | None = None
+    working_environment: EnvironmentObservation
     launch_script_digest: LaunchScriptDigest
     launched: Launched | None = None
     captured: RunCaptures | None = None
+
+    @property
+    def captures(self) -> RunCaptures | None:
+        return self.captured
 
 
 RunReceipt = Annotated[

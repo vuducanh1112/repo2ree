@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-import shutil
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import suppress
@@ -9,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
-from repo2ree_protocol.tools import find_tool
+from repo2ree_core.execution.tools import picked
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.tracing import (
     AccessedFile,
@@ -47,9 +46,10 @@ FILE_CALLS = (
 PROBE = "-f --seccomp-bpf -qq -o /dev/null -e trace=connect true"
 
 TRACER = rf"""
-r=$0; s=; for c in "$1" "$2"; do if [ -n "$c" ] && [ -x "$c" ]; then s=$c; break; fi; done; t=$3; shift 3
+r=$0; t=$1; shift; s={picked("strace")}
 if ! ( : > "$r" && : > "$r.stderr" ) 2>/dev/null; then exec "$@"; fi
-if [ -z "$s" ]; then {{ printf 'strace is not available where the script ran\n' > "$r.unavailable"; }} 2>/dev/null
+if [ ! -x "$s" ]; then
+  {{ printf 'strace is not available for %s where the script ran\n' "$(uname -m)" > "$r.unavailable"; }} 2>/dev/null
   exec "$@"; fi
 p=$("$s" {PROBE} 2>&1) && [ -z "$p" ] || {{
   {{ printf '%s\n' "${{p:-the trial trace failed}}" > "$r.unavailable"; }} 2>/dev/null; exec "$@"; }}
@@ -90,12 +90,8 @@ class TraceRecord:
     def stderr(self) -> Path:
         return self.path.with_name(f"{self.path.name}.stderr")
 
-    @property
-    def tracer(self) -> Path:
-        return self.path.with_name(f"{self.path.name}.strace")
-
     def remove(self) -> None:
-        for path in (self.path, self.unavailable, self.stderr, self.tracer):
+        for path in (self.path, self.unavailable, self.stderr):
             with suppress(OSError):
                 path.unlink(missing_ok=True)
 
@@ -110,14 +106,7 @@ def traced_calls(*, network: bool, file_access: bool) -> str:
 
 
 def tracing(record: TraceRecord, calls: str, command: list[str]) -> list[str]:
-    found = find_tool("strace")
-    copied = ""
-    if found is not None:
-        with suppress(OSError):
-            shutil.copyfile(found, record.tracer)
-            record.tracer.chmod(0o755)
-            copied = record.tracer.name
-    return ["sh", "-c", TRACER, record.path.name, found or "", copied, calls, *command]
+    return ["sh", "-c", TRACER, record.path.name, calls, *command]
 
 
 def failed(detail: str) -> NotCaptured:

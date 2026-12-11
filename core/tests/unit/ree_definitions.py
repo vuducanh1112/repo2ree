@@ -9,7 +9,9 @@ from typing import Any
 from repo2ree_authoring.templates import reserved_script_template
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
+from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.digest import Digest, digest_bytes
+from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.model import (
     ActivateExperimentEnvironmentDefinition,
     CheckWorkingEnvironmentDefinition,
@@ -28,6 +30,11 @@ from repo2ree_ree.reserved_paths import (
 
 PLACEHOLDER = Digest("sha256:" + "0" * 64)
 NO_EXTRA_FILES = Digest("sha256:" + hashlib.sha256(b"").hexdigest())
+NOT_OBSERVED = EnvironmentObservation(
+    hardware=NotCaptured(reason="turned_off"),
+    kernel=NotCaptured(reason="turned_off"),
+    software=NotCaptured(reason="turned_off"),
+)
 
 
 def _empty_snapshot() -> bytes:

@@ -150,4 +150,4 @@ def _log_outcome(outcome: ActivationOutcome, *, log: LogSink) -> None:
 
 def _author_captured(ree_layout: ReeLayout) -> RunCaptures | None:
     author = ReeDirectory(ree_layout).read_ree().subject.receipts.activate_experiment_environment
-    return author.captured if author is not None else None
+    return author.captures if author is not None else None

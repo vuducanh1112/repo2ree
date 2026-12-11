@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, NOT_OBSERVED, SNAPSHOT_DIGEST, ree_definition, with_fixed_scripts
 
 from repo2ree_core.analysis.sbom.scan import ScanOutcome
 from repo2ree_core.domain.ree.envelope import ReceiptEnvelopeFields
@@ -71,6 +71,7 @@ def _ree(
     return commit_receipt(
         ree,
         BuildExperimentEnvironmentReceipt(
+            working_environment=NOT_OBSERVED,
             extra_files_digest=NO_EXTRA_FILES,
             **_envelope("build-1"),
             snapshot_digest=_SNAPSHOT,

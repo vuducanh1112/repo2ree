@@ -10,9 +10,16 @@ from repo2ree_core.execution.capture import author_capture
 from repo2ree_core.execution.experiment.outputs import lay_back_outputs
 from repo2ree_core.execution.experiment.run import run_verification
 from repo2ree_core.execution.launch import declared_launch
-from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING,
+    discard,
+    observed_environment,
+    prune_sboms,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
@@ -57,6 +64,7 @@ def handle_verify_experiment(
     log("system", "info", f"checking the outputs of run {run.run_id}: {outputs_digest}")
     before_revision = revision_of(ree)
     timer = OperationTimer.start()
+    log("system", "info", OBSERVING)
     outcome = run_verification(
         workspace=workspace,
         verify_script=str(experiment.verify_script_path),
@@ -64,7 +72,10 @@ def handle_verify_experiment(
         capture=author_capture(ree),
         log=log,
         is_canceled=is_canceled,
+        observed_environment=scan_excludes(layout),
     )
+    if outcome.status != "succeeded":
+        discard(outcome.environment)
     if outcome.status == "canceled":
         return ActionResult(status="canceled")
     if outcome.status != "succeeded":
@@ -76,6 +87,12 @@ def handle_verify_experiment(
             outputs=failed.model_dump(mode="json", exclude_none=True),
         )
 
+    try:
+        observed = observed_environment(outcome.environment, layout)
+    except OSError as exc:
+        discard(outcome.environment)
+        return failed_from_exception(exc, f"failed to keep the working environment's SBOM: {exc}")
+    tell(observed, log)
     timing = timer.finish()
     receipt = VerifyExperimentReceipt(
         **receipt_envelope(run_id, timing),
@@ -84,14 +101,16 @@ def handle_verify_experiment(
         verify_script_digest=experiment.verify_script_digest,
         verified_run_id=run.run_id,
         verified_output_digest=outputs_digest,
-        working_environment=observe_working_environment(),
+        working_environment=observed,
         launch_script_digest=ree.subject.definition.launch.launch_script_digest,
         extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
         captured=outcome.captured,
     )
+    committed = commit_receipt(ree, receipt)
     try:
-        save_ree(layout, store, commit_receipt(ree, receipt), expected_revision=before_revision)
+        save_ree(layout, store, committed, expected_revision=before_revision)
+        prune_sboms(layout, committed)
     except ReeRevisionConflictError as exc:
         log("system", "error", str(exc))
         return ActionResult.failed("conflict", str(exc), retryable=True)
@@ -118,7 +137,7 @@ def verified_run(ree: Ree, experiment_name: str) -> tuple[ExperimentDefinition, 
             f"kept: declare them (patch-ree-definition --experiment {experiment.name} --output PATH) and run it again"
         )
     run = ree.subject.receipts.experiments.get(experiment.name)
-    if run is None or run.produced_output_digest is None:
+    if run is None or run.run.produced_output_digest is None:
         raise ReePreconditionError(f"experiment {experiment.name!r} has kept no outputs yet: run it first")
     return experiment, run
 
@@ -143,7 +162,7 @@ def _laid_back(
     laid = lay_back_outputs(
         layout.results_dir(experiment.name), workspace, [str(path) for path in experiment.output_paths]
     )
-    if laid is None or laid != run.produced_output_digest:
+    if laid is None or laid != run.run.produced_output_digest:
         raise ReePreconditionError(
             f"the outputs kept of run {run.run_id} are not the ones it recorded, or the experiment now declares "
             "others: run it again"

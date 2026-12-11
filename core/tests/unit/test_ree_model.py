@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, PLACEHOLDER, bare_ree, ree_definition
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, NOT_OBSERVED, PLACEHOLDER, bare_ree, ree_definition
 
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.transitions import (
@@ -96,6 +96,7 @@ def test_committed_receipt_is_audited_and_contributes_to_subject_identity() -> N
     ree = Ree(subject=ReeSubject(definition=ree_definition()))
     before = canonical_subject_digest(ree.subject)
     receipt = BuildExperimentEnvironmentReceipt(
+        working_environment=NOT_OBSERVED,
         extra_files_digest=NO_EXTRA_FILES,
         run_id=RunId("run-1"),
         started_at=_NOW,

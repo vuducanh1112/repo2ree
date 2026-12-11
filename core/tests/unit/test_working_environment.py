@@ -10,12 +10,8 @@ from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_ree.reserved_paths import RESERVED_LAUNCH_SCRIPT
 
 
-def test_a_step_records_the_host_and_the_machine_its_architecture(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(we, "in_container", lambda: True)
-    observed = we.observe_working_environment()
-    assert observed.host.arch
-    assert observed.container
-    assert we.machine_facts().arch == observed.host.arch
+def test_the_machine_facts_name_its_architecture() -> None:
+    assert we.machine_facts().arch
 
 
 def test_a_step_knows_it_runs_in_a_container_as_the_engine_marks_one(monkeypatch: pytest.MonkeyPatch) -> None:

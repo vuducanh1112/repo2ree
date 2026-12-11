@@ -14,6 +14,8 @@ class RunnableSpec:
     output_paths: tuple[str, ...] = ()
     launch: Launch | None = None
     capture: CapturePolicy = field(default_factory=CapturePolicy)
+    observed_environment: tuple[str, ...] | None = None
+    observed_experiment_environment: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         if self.run_script:

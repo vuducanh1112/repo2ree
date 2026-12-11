@@ -9,9 +9,16 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_re
 from repo2ree_core.execution.capture import author_capture
 from repo2ree_core.execution.launch import declared_launch
 from repo2ree_core.execution.scripts import ScriptRun, run_script
-from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING,
+    discard,
+    observed_environment,
+    prune_sboms,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
@@ -68,6 +75,7 @@ def handle_build_experiment_environment(
     log("system", "info", f"Starting build run {run_id}")
     log("system", "info", f"REE revision: {before_revision}")
     log("system", "info", f"Build script: {build.build_experiment_environment_script_path}")
+    log("system", "info", OBSERVING)
     outcome = run_script(
         ScriptRun(
             workspace,
@@ -75,10 +83,13 @@ def handle_build_experiment_environment(
             script=str(build.build_experiment_environment_script_path),
             launch=launch,
             capture=author_capture(ree),
+            observed_environment=scan_excludes(layout),
         ),
         log=log,
         is_canceled=is_canceled,
     )
+    if outcome.status != "succeeded":
+        discard(outcome.environment)
     if outcome.status == "canceled":
         log("system", "warn", "build_experiment_environment canceled")
         return ActionResult(status="canceled")
@@ -98,6 +109,7 @@ def handle_build_experiment_environment(
     produced_artifact_digest = digest_file_if_exists(kept) if kept is not None else None
     if produced_artifact_digest is None:
         message = f"build script succeeded but did not produce {experiment_environment_path}"
+        discard(outcome.environment)
         log("system", "error", message)
         return ActionResult.failed("execution", message)
     if kept is not None and (outside := links_outside(kept)):
@@ -109,6 +121,12 @@ def handle_build_experiment_environment(
             "it runs only on a machine that has them",
         )
 
+    try:
+        observed = observed_environment(outcome.environment, layout)
+    except OSError as exc:
+        discard(outcome.environment)
+        return failed_from_exception(exc, f"failed to keep the working environment's SBOM: {exc}")
+    tell(observed, log)
     timing = timer.finish()
     source = ree.subject.receipts.acquire_source
     if source is None:
@@ -120,19 +138,16 @@ def handle_build_experiment_environment(
         build_experiment_environment_script_digest=build.build_experiment_environment_script_digest,
         artifact_path=experiment_environment_path,
         produced_artifact_digest=produced_artifact_digest,
-        working_environment=observe_working_environment(),
+        working_environment=observed,
         launch_script_digest=_launch_digest(ree),
         extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
         captured=outcome.captured,
     )
+    committed = commit_receipt(ree, receipt)
     try:
-        save_ree(
-            layout,
-            store,
-            commit_receipt(ree, receipt),
-            expected_revision=before_revision,
-        )
+        save_ree(layout, store, committed, expected_revision=before_revision)
+        prune_sboms(layout, committed)
     except ReeRevisionConflictError as exc:
         log("system", "error", str(exc))
         return ActionResult.failed("conflict", str(exc), retryable=True)

@@ -9,6 +9,7 @@ from repo2ree_testbed.api_models import (
     InferenceDag,
     InferenceRule,
     ObservedHardware,
+    ObservedKernel,
     ObservedVariables,
     ProcessesStarted,
     WorkspaceWrites,
@@ -33,7 +34,14 @@ def test_a_pip_venv_is_inferred_built_run_sealed_and_released(client: Client, ne
     assert run.status == "succeeded", client.logs(ree_id, run)
     checked = client.ree(ree_id).subject.receipts.check_working_environment
     assert checked is not None
-    assert checked.working_environment.container, "the check ran on the showcase's machine, a container"
+    hardware = checked.working_environment.hardware
+    assert isinstance(hardware, ObservedHardware), f"the check records the hardware it ran on: {hardware}"
+    assert hardware.host.container, "the check ran on the showcase's machine, a container"
+    assert isinstance(checked.working_environment.kernel, ObservedKernel), checked.working_environment.kernel
+    built = client.ree(ree_id).subject.receipts.build_experiment_environment
+    assert built is not None
+    assert isinstance(built.working_environment.kernel, ObservedKernel), built.working_environment.kernel
+    assert built.working_environment.software == checked.working_environment.software, "one machine, one SBOM"
 
     activate = client.infer(ree_id, "activate_experiment_environment").first_body()
     assert "tar -xzf" in activate
@@ -47,14 +55,15 @@ def test_a_pip_venv_is_inferred_built_run_sealed_and_released(client: Client, ne
     logs = client.logs(ree_id, run)
     assert run.status == "succeeded", logs
     assert "Pandas Hello World" in logs
-    captured = client.ree(ree_id).subject.receipts.experiments[F.experiment].captured
+    ran = client.ree(ree_id).subject.receipts.experiments[F.experiment]
+    captured = ran.run.captured
     assert captured is not None, "the run records what it captured"
-    seen = captured.variables
+    seen = ran.activation.variables
     assert isinstance(seen, ObservedVariables), f"the run records the variables its script saw: {seen}"
     writes = captured.workspace_writes
     assert isinstance(writes, WorkspaceWrites), f"the run records what it wrote in the workspace: {writes}"
     assert writes.created + writes.modified > 0, "the experiment writes its output in the workspace"
-    hardware = captured.hardware
+    hardware = ran.activation.experiment_environment.hardware
     assert isinstance(hardware, ObservedHardware), f"the run records the hardware it ran on: {hardware}"
     assert hardware.limits.usable_cpus >= 1
     processes = captured.processes

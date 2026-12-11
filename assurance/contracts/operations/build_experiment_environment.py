@@ -5,8 +5,11 @@ from basis import build_basis_now, build_basis_of
 from repo2ree_protocol.command import BuildExperimentEnvironmentArgs, BuildExperimentEnvironmentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import BuildExperimentEnvironmentFailureOutputs, BuildExperimentEnvironmentOutputs
+from repo2ree_ree.layout import ARTIFACTS, ENVIRONMENT_SBOMS
 from repo2ree_ree.model import Ree
 from repo2ree_ree.receipt import BuildExperimentEnvironmentReceipt
+
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 
 
 def a_build_is_refused_unless_a_draft_has_its_source_and_declares_an_environment(
@@ -50,8 +53,14 @@ def the_receipt_is_this_attempts(receipt: BuildExperimentEnvironmentReceipt, att
     return receipt.run_id == attempt.run_id
 
 
-def changes_no_file_but_ree_json(changed: frozenset[str]) -> bool:
-    return changed == {"ree.json"}
+def changes_ree_json(changed: frozenset[str]) -> bool:
+    return "ree.json" in changed
+
+
+def a_changed_file_is_ree_json_or_an_environment_sbom(path: str) -> bool:
+    if path == "ree.json":
+        return True
+    return path.startswith(ENVIRONMENT_SBOMS_DIR)
 
 
 def changes_only_the_build_receipt(before: Ree, after: Ree) -> bool:
@@ -84,7 +93,9 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert a_build_is_left_as_it_is_only_when_current_and_not_asked_again(before, args)
     else:
         assert the_receipt_is_this_attempts(receipt, attempt)
-        assert changes_no_file_but_ree_json(changed)
+        assert changes_ree_json(changed)
+        for path in changed:
+            assert a_changed_file_is_ree_json_or_an_environment_sbom(path)
         assert changes_only_the_build_receipt(before, after)
     assert the_build_is_current(after)
     assert the_result_reports_the_receipt(after, receipt, outputs)

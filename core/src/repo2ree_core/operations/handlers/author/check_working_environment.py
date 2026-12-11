@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import platform
+import socket
 from pathlib import Path
 
 from repo2ree_core.digests import digest_file
@@ -9,9 +11,16 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_re
 from repo2ree_core.execution.capture import author_capture
 from repo2ree_core.execution.launch import declared_launch
 from repo2ree_core.execution.scripts import ScriptRun, run_script
-from repo2ree_core.execution.working_environment import observe_working_environment
 from repo2ree_core.failures import failed_from_exception
 from repo2ree_core.operations.steps.source_repository import lay_out_run
+from repo2ree_core.operations.steps.working_environment import (
+    OBSERVING,
+    discard,
+    observed_environment,
+    prune_sboms,
+    scan_excludes,
+    tell,
+)
 from repo2ree_core.persistence.directory import ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import ReeRevisionConflictError, load_ree, save_ree
@@ -21,6 +30,8 @@ from repo2ree_protocol.command import CheckWorkingEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import RunnableOperationOutputs
 from repo2ree_protocol.result import ActionResult
+from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel
+from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.model import CheckWorkingEnvironmentDefinition, Ree
 from repo2ree_ree.receipt import CheckWorkingEnvironmentReceipt
 
@@ -41,7 +52,17 @@ def _current_receipt(ree: Ree) -> CheckWorkingEnvironmentReceipt | None:
     receipt = ree.subject.receipts.check_working_environment
     if receipt is None or audit(ree).check_working_environment.evidence != "current":
         return None
-    return receipt if receipt.working_environment == observe_working_environment() else None
+    return receipt if _observed_here(receipt.working_environment) else None
+
+
+def _observed_here(observed: EnvironmentObservation) -> bool:
+    hardware, kernel = observed.hardware, observed.kernel
+    return (
+        isinstance(hardware, HardwareObservation)
+        and isinstance(kernel, ObservedKernel)
+        and hardware.host.hostname == socket.gethostname()
+        and kernel.release == platform.release()
+    )
 
 
 def handle_check_working_environment(
@@ -77,12 +98,23 @@ def handle_check_working_environment(
     before_revision = revision_of(ree)
     script = str(declared.check_working_environment_script_path)
     timer = OperationTimer.start()
+    excluded = scan_excludes(layout)
+    log("system", "info", OBSERVING)
     outcome = run_script(
-        ScriptRun(workspace, "working", script=script, launch=launch, capture=author_capture(ree)),
+        ScriptRun(
+            workspace,
+            "working",
+            script=script,
+            launch=launch,
+            capture=author_capture(ree),
+            observed_environment=excluded,
+        ),
         log=log,
         is_canceled=is_canceled,
     )
     outputs = RunnableOperationOutputs(subject_name="working environment", exit_code=outcome.exit_code)
+    if outcome.status != "succeeded":
+        discard(outcome.environment)
     if outcome.status == "canceled":
         log("system", "warn", f"{_LABEL} canceled")
         return ActionResult(status="canceled", outputs=outputs.model_dump(mode="json", exclude_none=True))
@@ -95,7 +127,12 @@ def handle_check_working_environment(
             exit_code=exit_code,
             outputs=outputs.model_dump(mode="json", exclude_none=True),
         )
-    observed = observe_working_environment()
+    try:
+        observed = observed_environment(outcome.environment, layout)
+    except OSError as exc:
+        discard(outcome.environment)
+        return failed_from_exception(exc, f"failed to keep the working environment's SBOM: {exc}")
+    tell(observed, log)
     timing = timer.finish()
     receipt = CheckWorkingEnvironmentReceipt(
         **receipt_envelope(run_id, timing),
@@ -106,8 +143,10 @@ def handle_check_working_environment(
         launched=outcome.launched,
         captured=outcome.captured,
     )
+    committed = commit_receipt(ree, receipt)
     try:
-        save_ree(layout, store, commit_receipt(ree, receipt), expected_revision=before_revision)
+        save_ree(layout, store, committed, expected_revision=before_revision)
+        prune_sboms(layout, committed)
     except ReeRevisionConflictError as exc:
         log("system", "error", str(exc))
         return ActionResult.failed("conflict", str(exc), retryable=True)

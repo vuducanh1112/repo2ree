@@ -26,9 +26,16 @@ let
   # Tool name -> package + advertised binary. The name keys become the
   # REPO2REE_TOOL_<NAME> env vars the workbench sets on injected benches.
   toolPkgs = {
-    # generate-sbom scans the workspace/runtime image natively.
+    # generate-sbom scans the workspace/runtime image natively. The environment
+    # observations scan where a script runs too, inside an activation's
+    # container among them: built without cgo, so it is static and ree can
+    # copy it next to the workspace, as it does strace.
     syft = {
-      pkg = pkgs.syft;
+      pkg = pkgs.syft.overrideAttrs (old: {
+        env = (old.env or { }) // {
+          CGO_ENABLED = "0";
+        };
+      });
       bin = "syft";
     };
     # Source acquisition: acquire_source.sh clones/fetches/extracts.

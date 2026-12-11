@@ -5,8 +5,11 @@ from basis import verification_basis_now, verification_basis_of
 from repo2ree_protocol.command import VerifyExperimentArgs, VerifyExperimentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import VerifyExperimentOutputs
+from repo2ree_ree.layout import ARTIFACTS, ENVIRONMENT_SBOMS
 from repo2ree_ree.model import Ree
 from repo2ree_ree.receipt import VerifyExperimentReceipt
+
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 
 
 def a_verification_is_refused_unless_a_draft_has_outputs_kept_by_a_run(
@@ -19,7 +22,7 @@ def a_verification_is_refused_unless_a_draft_has_outputs_kept_by_a_run(
         or experiment is None
         or not experiment.output_paths
         or run is None
-        or run.produced_output_digest is None
+        or run.run.produced_output_digest is None
     )
     if not unmet:
         return True
@@ -59,8 +62,14 @@ def the_receipt_is_this_attempts(receipt: VerifyExperimentReceipt, attempt: Comp
     return receipt.run_id == attempt.run_id
 
 
-def changes_no_file_but_ree_json(changed: frozenset[str]) -> bool:
-    return changed == {"ree.json"}
+def changes_ree_json(changed: frozenset[str]) -> bool:
+    return "ree.json" in changed
+
+
+def a_changed_file_is_ree_json_or_an_environment_sbom(path: str) -> bool:
+    if path == "ree.json":
+        return True
+    return path.startswith(ENVIRONMENT_SBOMS_DIR)
 
 
 def changes_only_this_experiments_verification(before: Ree, after: Ree, args: VerifyExperimentArgs) -> bool:
@@ -90,7 +99,9 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert a_verification_is_left_as_it_is_only_when_current_and_not_asked_again(before, args)
     else:
         assert the_receipt_is_this_attempts(receipt, attempt)
-        assert changes_no_file_but_ree_json(changed)
+        assert changes_ree_json(changed)
+        for path in changed:
+            assert a_changed_file_is_ree_json_or_an_environment_sbom(path)
         assert changes_only_this_experiments_verification(before, after, args)
     assert the_verification_is_current(after, args.experiment_name)
     assert the_result_reports_a_pass_and_the_receipt(receipt, outputs)

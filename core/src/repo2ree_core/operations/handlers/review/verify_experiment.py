@@ -216,11 +216,11 @@ def _compared(
         source_basis=source,
         experiment_environment_basis=built.basis if built is not None else "bundled",
         expected_activate_experiment_environment_script_digest=(
-            author.activate_experiment_environment_script_digest if author is not None else None
+            author.activation.activate_experiment_environment_script_digest if author is not None else None
         ),
         activate_experiment_environment_script_digest=None,
         run_exit_code=None,
-        expected_output_digest=author.produced_output_digest if author is not None else None,
+        expected_output_digest=author.run.produced_output_digest if author is not None else None,
         expected_launch_script_digest=author.launch_script_digest if author is not None else None,
         verification=verification,
     )

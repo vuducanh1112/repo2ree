@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+from repo2ree_ree.digest import Digest
 from repo2ree_ree.model import Ree, canonical_subject_digest
 from repo2ree_ree.receipt import (
     ActivateExperimentEnvironmentReceipt,
     BuildExperimentEnvironmentReceipt,
     CheckWorkingEnvironmentReceipt,
-    GenerateSbomReceipt,
     RunExperimentReceipt,
     VerifyExperimentReceipt,
 )
@@ -18,7 +18,6 @@ RanUnderTheLaunch = (
     | VerifyExperimentReceipt
 )
 RanTheActivation = ActivateExperimentEnvironmentReceipt | RunExperimentReceipt
-UsedTheEnvironment = GenerateSbomReceipt | ActivateExperimentEnvironmentReceipt | RunExperimentReceipt
 
 
 def a_sealed_ree_lists_its_contents(ree: Ree) -> bool:
@@ -71,13 +70,14 @@ def the_declared_environment_was_built_with_the_declared_script(ree: Ree) -> boo
 def the_step_ran_the_declared_activate_script(ree: Ree, receipt: RanTheActivation) -> bool:
     declared = ree.subject.definition.activate_experiment_environment
     return (
-        receipt.activate_experiment_environment_script_digest == declared.activate_experiment_environment_script_digest
+        receipt.activation.activate_experiment_environment_script_digest
+        == declared.activate_experiment_environment_script_digest
     )
 
 
 def the_experiment_ran_its_declared_run_script(ree: Ree, receipt: RunExperimentReceipt) -> bool:
     declared = next((e for e in ree.subject.definition.experiments if e.name == receipt.experiment_name), None)
-    return declared is not None and receipt.run_script_digest == declared.run_script_digest
+    return declared is not None and receipt.run.run_script_digest == declared.run_script_digest
 
 
 def the_verification_ran_its_declared_verify_script(ree: Ree, receipt: VerifyExperimentReceipt) -> bool:
@@ -85,26 +85,29 @@ def the_verification_ran_its_declared_verify_script(ree: Ree, receipt: VerifyExp
     return declared is not None and receipt.verify_script_digest == declared.verify_script_digest
 
 
-def the_step_used_the_environment_built(ree: Ree, receipt: UsedTheEnvironment) -> bool:
+def the_step_used_the_environment_built(ree: Ree, used: Digest | None) -> bool:
     build = ree.subject.receipts.build_experiment_environment
     if build is None:
         return True
-    return receipt.experiment_environment_digest == build.produced_artifact_digest
+    return used == build.produced_artifact_digest
 
 
 def the_experiment_ran_under_the_tested_activation(ree: Ree, run: RunExperimentReceipt) -> bool:
     activation = ree.subject.receipts.activate_experiment_environment
     if activation is None:
         return True
-    return (run.activate_experiment_environment_script_digest, run.experiment_environment_digest) == (
-        activation.activate_experiment_environment_script_digest,
-        activation.experiment_environment_digest,
+    return (
+        run.activation.activate_experiment_environment_script_digest,
+        run.activation.experiment_environment_digest,
+    ) == (
+        activation.activation.activate_experiment_environment_script_digest,
+        activation.activation.experiment_environment_digest,
     )
 
 
 def the_verification_checked_its_runs_outputs(ree: Ree, receipt: VerifyExperimentReceipt) -> bool:
     run = ree.subject.receipts.experiments.get(receipt.experiment_name)
-    return run is not None and receipt.verified_output_digest == run.produced_output_digest
+    return run is not None and receipt.verified_output_digest == run.run.produced_output_digest
 
 
 def the_cross_check_checked_the_current_sbom_and_report(ree: Ree) -> bool:
@@ -146,14 +149,12 @@ def check_sealed_ree(ree: Ree) -> None:
     for activated in ran_the_activation:
         if activated is not None:
             assert the_step_ran_the_declared_activate_script(ree, activated)
-    used_the_environment: tuple[UsedTheEnvironment | None, ...] = (
-        receipts.generate_sbom,
-        receipts.activate_experiment_environment,
-        *receipts.experiments.values(),
-    )
-    for used in used_the_environment:
-        if used is not None:
-            assert the_step_used_the_environment_built(ree, used)
+    if receipts.generate_sbom is not None:
+        assert the_step_used_the_environment_built(ree, receipts.generate_sbom.experiment_environment_digest)
+    activations = (receipts.activate_experiment_environment, *receipts.experiments.values())
+    for activated in activations:
+        if activated is not None:
+            assert the_step_used_the_environment_built(ree, activated.activation.experiment_environment_digest)
     for run in receipts.experiments.values():
         assert the_experiment_ran_its_declared_run_script(ree, run)
         assert the_experiment_ran_under_the_tested_activation(ree, run)

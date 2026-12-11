@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:9c72b47637ba60335c44ea7938de5b36436f8a9492233105d6eb2387faabc5f3",
+    "ree_digest": "sha256:e147fe79be38d2daf146744b1cee0313224548dbf4fecab82be6c749ac4eae13",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -198,11 +198,8 @@
     },
     "receipts": {
       "activate_experiment_environment": {
-        "activate_experiment_environment_script_digest": "sha256:183733af0324aac89b7e8fc7c7b313745e1360259f5311bddcdda0d5a9276df0",
         "duration_ms": 5000,
         "exit_code": 0,
-        "experiment_environment_digest": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
-        "experiment_environment_path": "runtime",
         "finished_at": "2026-10-01T08:16:05.000000Z",
         "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
         "launched": {
@@ -217,14 +214,6 @@
         "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
         "started_at": "2026-10-01T08:16:00.000000Z",
         "working_environment": {
-          "container": true,
-          "host": {
-            "arch": "x86_64",
-            "kernel": "6.12.5",
-            "os": "Debian GNU/Linux 12"
-          }
-        },
-        "captured": {
           "hardware": {
             "host": {
               "hostname": "gwdu-node-07",
@@ -344,261 +333,34 @@
               }
             ]
           },
-          "processes": {
-            "started": 3,
-            "programs_total": 2,
-            "programs": [
-              {
-                "program": "/tmp/ree-venv/bin/python3",
-                "runs": 1
-              },
-              {
-                "program": "/usr/bin/git",
-                "runs": 2
-              }
-            ]
+          "kernel": {
+            "release": "6.12.5",
+            "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+            "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
           },
-          "network": {
-            "uses_total": 2,
-            "uses": [
-              {
-                "call": "connect",
-                "family": "unix",
-                "address": "/var/run/nscd/socket",
-                "outcome": "failed",
-                "times": 2
-              },
-              {
-                "call": "connect",
-                "family": "inet",
-                "address": "192.0.2.7",
-                "port": 443,
-                "outcome": "succeeded",
-                "times": 1
-              }
-            ]
-          },
-          "file_access": {
-            "accesses_total": 2,
-            "written": 1,
-            "read": 1,
-            "accesses": [
-              {
-                "file": "data/input.csv",
-                "access": "read",
-                "times": 1
-              },
-              {
-                "file": "results/figure.png",
-                "access": "written",
-                "times": 1
-              }
-            ]
-          },
-          "variables": {
-            "variables": [
-              {
-                "name": "HOME",
-                "set_by": "inherited",
-                "value": "/home/author"
-              },
-              {
-                "name": "OMP_NUM_THREADS",
-                "set_by": "inherited",
-                "value": "8"
-              },
-              {
-                "name": "PATH",
-                "set_by": "activation",
-                "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
-              },
-              {
-                "name": "VIRTUAL_ENV",
-                "set_by": "activation",
-                "value": "/tmp/ree-venv"
-              }
+          "software": {
+            "sbom_digest": "sha256:1588b418843fef46b43f6fa284c31b610ef117e95c2f4adfe0b3a8cef1127981",
+            "sbom_format": "syft-json",
+            "tool_version": "1.51.0",
+            "packages": 1526,
+            "excluded": [
+              "/dev",
+              "/proc",
+              "/run",
+              "/sys",
+              "/tmp",
+              "/var/lib/containers",
+              "/var/lib/docker"
             ],
-            "unset_by_activation": [
-              "PYTHONHOME"
-            ]
-          },
-          "workspace_writes": {
-            "created": 2,
-            "modified": 1,
-            "deleted": 1,
-            "written_bytes": 4096,
-            "listed": [
-              {
-                "path": "data/cache/train.tmp",
-                "change": "deleted",
-                "entry": "file"
-              },
-              {
-                "path": "results/latest",
-                "change": "created",
-                "entry": "symlink",
-                "size": 9
-              },
-              {
-                "path": "results/metrics.json",
-                "change": "modified",
-                "entry": "file",
-                "size": 87,
-                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-              },
-              {
-                "path": "results/model.bin",
-                "change": "created",
-                "entry": "file",
-                "size": 4000,
-                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-              }
-            ],
-            "unreadable": [
-              "results/locked"
-            ]
+            "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
           }
         },
-        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      },
-      "evaluate_reproducibility": {
-        "analyzer_version": "1.4.0",
-        "dependency_count": 42,
-        "dependency_level": 3,
-        "duration_ms": 2000,
-        "environment_level": 2,
-        "finished_at": "2026-10-01T08:01:02.000000Z",
-        "machine_level": 1,
-        "manifest_count": 2,
-        "operation": "evaluate_reproducibility",
-        "overlay_digest": "sha256:b4b33d2441645d4dd0a0694b5989a0a14a5cc22fe9865e6b7b7eae966e0de36c",
-        "recorded_at": "2026-10-01T08:01:02.000000Z",
-        "report_digest": "sha256:845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
-        "report_path": "artifacts/reproducibility-report.json",
-        "run_id": "run-evaluate",
-        "schema_version": 1,
-        "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
-        "started_at": "2026-10-01T08:01:00.000000Z",
-        "strict": true
-      },
-      "build_experiment_environment": {
-        "artifact_path": "runtime",
-        "build_experiment_environment_script_digest": "sha256:44575cf5b28512d75644bf54a517dcef304ff809fd511747621b4d64f19aac66",
-        "build_experiment_environment_script_path": ".ree/build_experiment_environment.sh",
-        "duration_ms": 600000,
-        "finished_at": "2026-10-01T08:13:00.000000Z",
-        "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
-        "launched": {
-          "node": "node-07",
-          "slurm_job_id": "4711",
-          "slurm_step_id": "0"
-        },
-        "operation": "build_experiment_environment",
-        "produced_artifact_digest": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
-        "recorded_at": "2026-10-01T08:13:00.000000Z",
-        "run_id": "run-build",
-        "schema_version": 1,
-        "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
-        "started_at": "2026-10-01T08:03:00.000000Z",
-        "working_environment": {
-          "container": true,
-          "host": {
-            "arch": "x86_64",
-            "kernel": "6.12.5",
-            "os": "Debian GNU/Linux 12"
-          }
-        },
-        "captured": {
-          "hardware": {
-            "reason": "failed",
-            "detail": "the recorder wrote nothing where the script ran"
-          },
-          "processes": {
-            "reason": "failed",
-            "detail": "strace is not available where the script ran"
-          },
-          "network": {
-            "reason": "failed",
-            "detail": "strace is not available where the script ran"
-          },
-          "file_access": {
-            "reason": "failed",
-            "detail": "strace is not available where the script ran"
-          },
-          "variables": {
-            "reason": "failed",
-            "detail": "env -0 is not available where the script ran"
-          },
-          "workspace_writes": {
-            "created": 2,
-            "modified": 1,
-            "deleted": 1,
-            "written_bytes": 4096,
-            "listed": [
-              {
-                "path": "data/cache/train.tmp",
-                "change": "deleted",
-                "entry": "file"
-              },
-              {
-                "path": "results/latest",
-                "change": "created",
-                "entry": "symlink",
-                "size": 9
-              },
-              {
-                "path": "results/metrics.json",
-                "change": "modified",
-                "entry": "file",
-                "size": 87,
-                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-              },
-              {
-                "path": "results/model.bin",
-                "change": "created",
-                "entry": "file",
-                "size": 4000,
-                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-              }
-            ],
-            "unreadable": [
-              "results/locked"
-            ]
-          }
-        },
-        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      },
-      "experiments": {
-        "train model": {
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "activation": {
           "activate_experiment_environment_script_digest": "sha256:183733af0324aac89b7e8fc7c7b313745e1360259f5311bddcdda0d5a9276df0",
-          "duration_ms": 3600000,
+          "experiment_environment_path": "runtime",
           "experiment_environment_digest": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
-          "experiment_name": "train model",
-          "finished_at": "2026-10-01T09:17:00.000000Z",
-          "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
-          "launched": {
-            "node": "node-07",
-            "slurm_job_id": "4711",
-            "slurm_step_id": "0"
-          },
-          "operation": "run_experiment",
-          "produced_output_digest": "sha256:7b8c56be0a5f71be141f0cfaa9195e2ff8d1ef89e380560b579a82fd841429c1",
-          "recorded_at": "2026-10-01T09:17:00.000000Z",
-          "run_exit_code": 0,
-          "run_id": "run-experiment",
-          "run_script_digest": "sha256:a530c507fd893f520b973f7410ca587b02d26954cba99c2857cb9446a9c900d3",
-          "schema_version": 1,
-          "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
-          "started_at": "2026-10-01T08:17:00.000000Z",
-          "working_environment": {
-            "container": true,
-            "host": {
-              "arch": "x86_64",
-              "kernel": "6.12.5",
-              "os": "Debian GNU/Linux 12"
-            }
-          },
-          "captured": {
+          "experiment_environment": {
             "hardware": {
               "host": {
                 "hostname": "gwdu-node-07",
@@ -718,14 +480,692 @@
                 }
               ]
             },
-            "processes": {
-              "reason": "turned_off"
+            "kernel": {
+              "release": "6.12.5",
+              "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+              "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
             },
-            "network": {
-              "reason": "turned_off"
+            "software": {
+              "sbom_digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "sbom_format": "syft-json",
+              "tool_version": "1.51.0",
+              "packages": 214,
+              "excluded": [
+                "/dev",
+                "/proc",
+                "/run",
+                "/sys",
+                "/tmp",
+                "/var/lib/containers",
+                "/var/lib/docker"
+              ],
+              "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
+            }
+          },
+          "variables": {
+            "variables": [
+              {
+                "name": "HOME",
+                "set_by": "inherited",
+                "value": "/home/author"
+              },
+              {
+                "name": "OMP_NUM_THREADS",
+                "set_by": "inherited",
+                "value": "8"
+              },
+              {
+                "name": "PATH",
+                "set_by": "activation",
+                "value": "/tmp/ree-venv/bin:/usr/bin:/bin"
+              },
+              {
+                "name": "VIRTUAL_ENV",
+                "set_by": "activation",
+                "value": "/tmp/ree-venv"
+              }
+            ],
+            "unset_by_activation": [
+              "PYTHONHOME"
+            ]
+          }
+        },
+        "captured": {
+          "processes": {
+            "started": 3,
+            "programs_total": 2,
+            "programs": [
+              {
+                "program": "/tmp/ree-venv/bin/python3",
+                "runs": 1
+              },
+              {
+                "program": "/usr/bin/git",
+                "runs": 2
+              }
+            ]
+          },
+          "network": {
+            "uses_total": 2,
+            "uses": [
+              {
+                "call": "connect",
+                "family": "unix",
+                "address": "/var/run/nscd/socket",
+                "outcome": "failed",
+                "times": 2
+              },
+              {
+                "call": "connect",
+                "family": "inet",
+                "address": "192.0.2.7",
+                "port": 443,
+                "outcome": "succeeded",
+                "times": 1
+              }
+            ]
+          },
+          "file_access": {
+            "accesses_total": 2,
+            "written": 1,
+            "read": 1,
+            "accesses": [
+              {
+                "file": "data/input.csv",
+                "access": "read",
+                "times": 1
+              },
+              {
+                "file": "results/figure.png",
+                "access": "written",
+                "times": 1
+              }
+            ]
+          },
+          "workspace_writes": {
+            "created": 2,
+            "modified": 1,
+            "deleted": 1,
+            "written_bytes": 4096,
+            "listed": [
+              {
+                "path": "data/cache/train.tmp",
+                "change": "deleted",
+                "entry": "file"
+              },
+              {
+                "path": "results/latest",
+                "change": "created",
+                "entry": "symlink",
+                "size": 9
+              },
+              {
+                "path": "results/metrics.json",
+                "change": "modified",
+                "entry": "file",
+                "size": 87,
+                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              {
+                "path": "results/model.bin",
+                "change": "created",
+                "entry": "file",
+                "size": 4000,
+                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "unreadable": [
+              "results/locked"
+            ]
+          }
+        }
+      },
+      "evaluate_reproducibility": {
+        "analyzer_version": "1.4.0",
+        "dependency_count": 42,
+        "dependency_level": 3,
+        "duration_ms": 2000,
+        "environment_level": 2,
+        "finished_at": "2026-10-01T08:01:02.000000Z",
+        "machine_level": 1,
+        "manifest_count": 2,
+        "operation": "evaluate_reproducibility",
+        "overlay_digest": "sha256:b4b33d2441645d4dd0a0694b5989a0a14a5cc22fe9865e6b7b7eae966e0de36c",
+        "recorded_at": "2026-10-01T08:01:02.000000Z",
+        "report_digest": "sha256:845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+        "report_path": "artifacts/reproducibility-report.json",
+        "run_id": "run-evaluate",
+        "schema_version": 1,
+        "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
+        "started_at": "2026-10-01T08:01:00.000000Z",
+        "strict": true
+      },
+      "build_experiment_environment": {
+        "artifact_path": "runtime",
+        "build_experiment_environment_script_digest": "sha256:44575cf5b28512d75644bf54a517dcef304ff809fd511747621b4d64f19aac66",
+        "build_experiment_environment_script_path": ".ree/build_experiment_environment.sh",
+        "duration_ms": 600000,
+        "finished_at": "2026-10-01T08:13:00.000000Z",
+        "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
+        "launched": {
+          "node": "node-07",
+          "slurm_job_id": "4711",
+          "slurm_step_id": "0"
+        },
+        "operation": "build_experiment_environment",
+        "produced_artifact_digest": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+        "recorded_at": "2026-10-01T08:13:00.000000Z",
+        "run_id": "run-build",
+        "schema_version": 1,
+        "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
+        "started_at": "2026-10-01T08:03:00.000000Z",
+        "working_environment": {
+          "hardware": {
+            "host": {
+              "hostname": "gwdu-node-07",
+              "os": "Rocky Linux 9.4 (Blue Onyx)",
+              "kernel": "5.14.0-427.el9.x86_64",
+              "architecture": "x86_64",
+              "system_vendor": "Supermicro",
+              "system_product": "AS -8125GS-TNHR",
+              "hypervisor": false,
+              "container": "apptainer"
             },
-            "file_access": {
-              "reason": "turned_off"
+            "cpu": {
+              "model": "AMD EPYC 9654 96-Core Processor",
+              "vendor": "AuthenticAMD",
+              "identification": "25/17/1",
+              "sockets": 2,
+              "cores": 192,
+              "logical_cpus": 384,
+              "numa_nodes": 2,
+              "max_frequency_khz": 3707000,
+              "microcode": "0xa101148",
+              "flags": [
+                "avx2",
+                "avx512f",
+                "fma",
+                "sha_ni"
+              ],
+              "caches": [
+                {
+                  "level": 1,
+                  "kind": "data",
+                  "size_bytes": 32768,
+                  "instances": 192
+                },
+                {
+                  "level": 3,
+                  "kind": "unified",
+                  "size_bytes": 33554432,
+                  "instances": 24
+                }
+              ]
+            },
+            "limits": {
+              "usable_cpus": 64,
+              "cpu_quota_millicpus": 64000,
+              "memory_limit_bytes": 549755813888
+            },
+            "memory": {
+              "total_bytes": 1649267441664,
+              "swap_bytes": 0,
+              "modules": [
+                {
+                  "locator": "P0 CHANNEL A",
+                  "size_bytes": 68719476736,
+                  "memory_type": "DDR5",
+                  "speed_mt_s": 4800,
+                  "manufacturer": "Samsung",
+                  "part_number": "M321R8GA0BB0-CQKZJ"
+                }
+              ]
+            },
+            "gpus": [
+              {
+                "pci_address": "0000:18:00.0",
+                "vendor_id": "10de",
+                "device_id": "2330",
+                "vendor": "NVIDIA Corporation",
+                "model": "NVIDIA H100 80GB HBM3",
+                "driver": "nvidia",
+                "memory_bytes": 85520809984,
+                "driver_version": "550.54.15",
+                "compute_capability": "9.0"
+              }
+            ],
+            "disks": [
+              {
+                "name": "nvme0n1",
+                "model": "SAMSUNG MZQL23T8HCLS-00A07",
+                "vendor": "Samsung",
+                "size_bytes": 3840755982336,
+                "rotational": false,
+                "transport": "nvme"
+              }
+            ],
+            "filesystem": {
+              "mount_point": "/scratch",
+              "filesystem_type": "lustre",
+              "total_bytes": 4398046511104000,
+              "available_bytes": 1099511627776000
+            },
+            "network": [
+              {
+                "name": "ib0",
+                "kind": "infiniband",
+                "speed_mbps": 400000,
+                "driver": "mlx5_core"
+              }
+            ],
+            "probes": [
+              {
+                "name": "memory_modules",
+                "status": "observed",
+                "source": "dmidecode --type 17",
+                "detail": "run as root"
+              },
+              {
+                "name": "gpus",
+                "status": "observed",
+                "source": "/sys",
+                "detail": ""
+              },
+              {
+                "name": "network",
+                "status": "observed",
+                "source": "/sys",
+                "detail": ""
+              }
+            ]
+          },
+          "kernel": {
+            "release": "6.12.5",
+            "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+            "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
+          },
+          "software": {
+            "sbom_digest": "sha256:1588b418843fef46b43f6fa284c31b610ef117e95c2f4adfe0b3a8cef1127981",
+            "sbom_format": "syft-json",
+            "tool_version": "1.51.0",
+            "packages": 1526,
+            "excluded": [
+              "/dev",
+              "/proc",
+              "/run",
+              "/sys",
+              "/tmp",
+              "/var/lib/containers",
+              "/var/lib/docker"
+            ],
+            "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
+          }
+        },
+        "captured": {
+          "hardware": {
+            "reason": "failed",
+            "detail": "the recorder wrote nothing where the script ran"
+          },
+          "processes": {
+            "reason": "failed",
+            "detail": "strace is not available where the script ran"
+          },
+          "network": {
+            "reason": "failed",
+            "detail": "strace is not available where the script ran"
+          },
+          "file_access": {
+            "reason": "failed",
+            "detail": "strace is not available where the script ran"
+          },
+          "variables": {
+            "reason": "failed",
+            "detail": "env -0 is not available where the script ran"
+          },
+          "workspace_writes": {
+            "created": 2,
+            "modified": 1,
+            "deleted": 1,
+            "written_bytes": 4096,
+            "listed": [
+              {
+                "path": "data/cache/train.tmp",
+                "change": "deleted",
+                "entry": "file"
+              },
+              {
+                "path": "results/latest",
+                "change": "created",
+                "entry": "symlink",
+                "size": 9
+              },
+              {
+                "path": "results/metrics.json",
+                "change": "modified",
+                "entry": "file",
+                "size": 87,
+                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              {
+                "path": "results/model.bin",
+                "change": "created",
+                "entry": "file",
+                "size": 4000,
+                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "unreadable": [
+              "results/locked"
+            ]
+          }
+        },
+        "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "experiments": {
+        "train model": {
+          "duration_ms": 3600000,
+          "experiment_name": "train model",
+          "finished_at": "2026-10-01T09:17:00.000000Z",
+          "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",
+          "launched": {
+            "node": "node-07",
+            "slurm_job_id": "4711",
+            "slurm_step_id": "0"
+          },
+          "operation": "run_experiment",
+          "recorded_at": "2026-10-01T09:17:00.000000Z",
+          "run_id": "run-experiment",
+          "schema_version": 1,
+          "snapshot_digest": "sha256:16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
+          "started_at": "2026-10-01T08:17:00.000000Z",
+          "working_environment": {
+            "hardware": {
+              "host": {
+                "hostname": "gwdu-node-07",
+                "os": "Rocky Linux 9.4 (Blue Onyx)",
+                "kernel": "5.14.0-427.el9.x86_64",
+                "architecture": "x86_64",
+                "system_vendor": "Supermicro",
+                "system_product": "AS -8125GS-TNHR",
+                "hypervisor": false,
+                "container": "apptainer"
+              },
+              "cpu": {
+                "model": "AMD EPYC 9654 96-Core Processor",
+                "vendor": "AuthenticAMD",
+                "identification": "25/17/1",
+                "sockets": 2,
+                "cores": 192,
+                "logical_cpus": 384,
+                "numa_nodes": 2,
+                "max_frequency_khz": 3707000,
+                "microcode": "0xa101148",
+                "flags": [
+                  "avx2",
+                  "avx512f",
+                  "fma",
+                  "sha_ni"
+                ],
+                "caches": [
+                  {
+                    "level": 1,
+                    "kind": "data",
+                    "size_bytes": 32768,
+                    "instances": 192
+                  },
+                  {
+                    "level": 3,
+                    "kind": "unified",
+                    "size_bytes": 33554432,
+                    "instances": 24
+                  }
+                ]
+              },
+              "limits": {
+                "usable_cpus": 64,
+                "cpu_quota_millicpus": 64000,
+                "memory_limit_bytes": 549755813888
+              },
+              "memory": {
+                "total_bytes": 1649267441664,
+                "swap_bytes": 0,
+                "modules": [
+                  {
+                    "locator": "P0 CHANNEL A",
+                    "size_bytes": 68719476736,
+                    "memory_type": "DDR5",
+                    "speed_mt_s": 4800,
+                    "manufacturer": "Samsung",
+                    "part_number": "M321R8GA0BB0-CQKZJ"
+                  }
+                ]
+              },
+              "gpus": [
+                {
+                  "pci_address": "0000:18:00.0",
+                  "vendor_id": "10de",
+                  "device_id": "2330",
+                  "vendor": "NVIDIA Corporation",
+                  "model": "NVIDIA H100 80GB HBM3",
+                  "driver": "nvidia",
+                  "memory_bytes": 85520809984,
+                  "driver_version": "550.54.15",
+                  "compute_capability": "9.0"
+                }
+              ],
+              "disks": [
+                {
+                  "name": "nvme0n1",
+                  "model": "SAMSUNG MZQL23T8HCLS-00A07",
+                  "vendor": "Samsung",
+                  "size_bytes": 3840755982336,
+                  "rotational": false,
+                  "transport": "nvme"
+                }
+              ],
+              "filesystem": {
+                "mount_point": "/scratch",
+                "filesystem_type": "lustre",
+                "total_bytes": 4398046511104000,
+                "available_bytes": 1099511627776000
+              },
+              "network": [
+                {
+                  "name": "ib0",
+                  "kind": "infiniband",
+                  "speed_mbps": 400000,
+                  "driver": "mlx5_core"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "memory_modules",
+                  "status": "observed",
+                  "source": "dmidecode --type 17",
+                  "detail": "run as root"
+                },
+                {
+                  "name": "gpus",
+                  "status": "observed",
+                  "source": "/sys",
+                  "detail": ""
+                },
+                {
+                  "name": "network",
+                  "status": "observed",
+                  "source": "/sys",
+                  "detail": ""
+                }
+              ]
+            },
+            "kernel": {
+              "release": "6.12.5",
+              "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+              "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
+            },
+            "software": {
+              "sbom_digest": "sha256:1588b418843fef46b43f6fa284c31b610ef117e95c2f4adfe0b3a8cef1127981",
+              "sbom_format": "syft-json",
+              "tool_version": "1.51.0",
+              "packages": 1526,
+              "excluded": [
+                "/dev",
+                "/proc",
+                "/run",
+                "/sys",
+                "/tmp",
+                "/var/lib/containers",
+                "/var/lib/docker"
+              ],
+              "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
+            }
+          },
+          "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "activation": {
+            "activate_experiment_environment_script_digest": "sha256:183733af0324aac89b7e8fc7c7b313745e1360259f5311bddcdda0d5a9276df0",
+            "experiment_environment_path": "runtime",
+            "experiment_environment_digest": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+            "experiment_environment": {
+              "hardware": {
+                "host": {
+                  "hostname": "gwdu-node-07",
+                  "os": "Rocky Linux 9.4 (Blue Onyx)",
+                  "kernel": "5.14.0-427.el9.x86_64",
+                  "architecture": "x86_64",
+                  "system_vendor": "Supermicro",
+                  "system_product": "AS -8125GS-TNHR",
+                  "hypervisor": false,
+                  "container": "apptainer"
+                },
+                "cpu": {
+                  "model": "AMD EPYC 9654 96-Core Processor",
+                  "vendor": "AuthenticAMD",
+                  "identification": "25/17/1",
+                  "sockets": 2,
+                  "cores": 192,
+                  "logical_cpus": 384,
+                  "numa_nodes": 2,
+                  "max_frequency_khz": 3707000,
+                  "microcode": "0xa101148",
+                  "flags": [
+                    "avx2",
+                    "avx512f",
+                    "fma",
+                    "sha_ni"
+                  ],
+                  "caches": [
+                    {
+                      "level": 1,
+                      "kind": "data",
+                      "size_bytes": 32768,
+                      "instances": 192
+                    },
+                    {
+                      "level": 3,
+                      "kind": "unified",
+                      "size_bytes": 33554432,
+                      "instances": 24
+                    }
+                  ]
+                },
+                "limits": {
+                  "usable_cpus": 64,
+                  "cpu_quota_millicpus": 64000,
+                  "memory_limit_bytes": 549755813888
+                },
+                "memory": {
+                  "total_bytes": 1649267441664,
+                  "swap_bytes": 0,
+                  "modules": [
+                    {
+                      "locator": "P0 CHANNEL A",
+                      "size_bytes": 68719476736,
+                      "memory_type": "DDR5",
+                      "speed_mt_s": 4800,
+                      "manufacturer": "Samsung",
+                      "part_number": "M321R8GA0BB0-CQKZJ"
+                    }
+                  ]
+                },
+                "gpus": [
+                  {
+                    "pci_address": "0000:18:00.0",
+                    "vendor_id": "10de",
+                    "device_id": "2330",
+                    "vendor": "NVIDIA Corporation",
+                    "model": "NVIDIA H100 80GB HBM3",
+                    "driver": "nvidia",
+                    "memory_bytes": 85520809984,
+                    "driver_version": "550.54.15",
+                    "compute_capability": "9.0"
+                  }
+                ],
+                "disks": [
+                  {
+                    "name": "nvme0n1",
+                    "model": "SAMSUNG MZQL23T8HCLS-00A07",
+                    "vendor": "Samsung",
+                    "size_bytes": 3840755982336,
+                    "rotational": false,
+                    "transport": "nvme"
+                  }
+                ],
+                "filesystem": {
+                  "mount_point": "/scratch",
+                  "filesystem_type": "lustre",
+                  "total_bytes": 4398046511104000,
+                  "available_bytes": 1099511627776000
+                },
+                "network": [
+                  {
+                    "name": "ib0",
+                    "kind": "infiniband",
+                    "speed_mbps": 400000,
+                    "driver": "mlx5_core"
+                  }
+                ],
+                "probes": [
+                  {
+                    "name": "memory_modules",
+                    "status": "observed",
+                    "source": "dmidecode --type 17",
+                    "detail": "run as root"
+                  },
+                  {
+                    "name": "gpus",
+                    "status": "observed",
+                    "source": "/sys",
+                    "detail": ""
+                  },
+                  {
+                    "name": "network",
+                    "status": "observed",
+                    "source": "/sys",
+                    "detail": ""
+                  }
+                ]
+              },
+              "kernel": {
+                "release": "6.12.5",
+                "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+                "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
+              },
+              "software": {
+                "sbom_digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+                "sbom_format": "syft-json",
+                "tool_version": "1.51.0",
+                "packages": 214,
+                "excluded": [
+                  "/dev",
+                  "/proc",
+                  "/run",
+                  "/sys",
+                  "/tmp",
+                  "/var/lib/containers",
+                  "/var/lib/docker"
+                ],
+                "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
+              }
             },
             "variables": {
               "variables": [
@@ -753,49 +1193,64 @@
               "unset_by_activation": [
                 "PYTHONHOME"
               ]
-            },
-            "workspace_writes": {
-              "created": 2,
-              "modified": 1,
-              "deleted": 1,
-              "written_bytes": 4096,
-              "listed": [
-                {
-                  "path": "data/cache/train.tmp",
-                  "change": "deleted",
-                  "entry": "file"
-                },
-                {
-                  "path": "results/latest",
-                  "change": "created",
-                  "entry": "symlink",
-                  "size": 9
-                },
-                {
-                  "path": "results/metrics.json",
-                  "change": "modified",
-                  "entry": "file",
-                  "size": 87,
-                  "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-                },
-                {
-                  "path": "results/model.bin",
-                  "change": "created",
-                  "entry": "file",
-                  "size": 4000,
-                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-                }
-              ],
-              "unreadable": [
-                "results/locked"
-              ]
             }
           },
-          "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "output_paths": [
-            "outputs/metrics.json",
-            "outputs/model"
-          ]
+          "run": {
+            "run_script_digest": "sha256:a530c507fd893f520b973f7410ca587b02d26954cba99c2857cb9446a9c900d3",
+            "output_paths": [
+              "outputs/metrics.json",
+              "outputs/model"
+            ],
+            "exit_code": 0,
+            "produced_output_digest": "sha256:7b8c56be0a5f71be141f0cfaa9195e2ff8d1ef89e380560b579a82fd841429c1",
+            "captured": {
+              "processes": {
+                "reason": "turned_off"
+              },
+              "network": {
+                "reason": "turned_off"
+              },
+              "file_access": {
+                "reason": "turned_off"
+              },
+              "workspace_writes": {
+                "created": 2,
+                "modified": 1,
+                "deleted": 1,
+                "written_bytes": 4096,
+                "listed": [
+                  {
+                    "path": "data/cache/train.tmp",
+                    "change": "deleted",
+                    "entry": "file"
+                  },
+                  {
+                    "path": "results/latest",
+                    "change": "created",
+                    "entry": "symlink",
+                    "size": 9
+                  },
+                  {
+                    "path": "results/metrics.json",
+                    "change": "modified",
+                    "entry": "file",
+                    "size": 87,
+                    "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                  },
+                  {
+                    "path": "results/model.bin",
+                    "change": "created",
+                    "entry": "file",
+                    "size": 4000,
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  }
+                ],
+                "unreadable": [
+                  "results/locked"
+                ]
+              }
+            }
+          }
         }
       },
       "generate_sbom": {
@@ -870,11 +1325,145 @@
         "schema_version": 1,
         "started_at": "2026-10-01T08:05:00.000000Z",
         "working_environment": {
-          "container": true,
-          "host": {
-            "arch": "x86_64",
-            "kernel": "6.12.5",
-            "os": "Debian GNU/Linux 12"
+          "hardware": {
+            "host": {
+              "hostname": "gwdu-node-07",
+              "os": "Rocky Linux 9.4 (Blue Onyx)",
+              "kernel": "5.14.0-427.el9.x86_64",
+              "architecture": "x86_64",
+              "system_vendor": "Supermicro",
+              "system_product": "AS -8125GS-TNHR",
+              "hypervisor": false,
+              "container": "apptainer"
+            },
+            "cpu": {
+              "model": "AMD EPYC 9654 96-Core Processor",
+              "vendor": "AuthenticAMD",
+              "identification": "25/17/1",
+              "sockets": 2,
+              "cores": 192,
+              "logical_cpus": 384,
+              "numa_nodes": 2,
+              "max_frequency_khz": 3707000,
+              "microcode": "0xa101148",
+              "flags": [
+                "avx2",
+                "avx512f",
+                "fma",
+                "sha_ni"
+              ],
+              "caches": [
+                {
+                  "level": 1,
+                  "kind": "data",
+                  "size_bytes": 32768,
+                  "instances": 192
+                },
+                {
+                  "level": 3,
+                  "kind": "unified",
+                  "size_bytes": 33554432,
+                  "instances": 24
+                }
+              ]
+            },
+            "limits": {
+              "usable_cpus": 64,
+              "cpu_quota_millicpus": 64000,
+              "memory_limit_bytes": 549755813888
+            },
+            "memory": {
+              "total_bytes": 1649267441664,
+              "swap_bytes": 0,
+              "modules": [
+                {
+                  "locator": "P0 CHANNEL A",
+                  "size_bytes": 68719476736,
+                  "memory_type": "DDR5",
+                  "speed_mt_s": 4800,
+                  "manufacturer": "Samsung",
+                  "part_number": "M321R8GA0BB0-CQKZJ"
+                }
+              ]
+            },
+            "gpus": [
+              {
+                "pci_address": "0000:18:00.0",
+                "vendor_id": "10de",
+                "device_id": "2330",
+                "vendor": "NVIDIA Corporation",
+                "model": "NVIDIA H100 80GB HBM3",
+                "driver": "nvidia",
+                "memory_bytes": 85520809984,
+                "driver_version": "550.54.15",
+                "compute_capability": "9.0"
+              }
+            ],
+            "disks": [
+              {
+                "name": "nvme0n1",
+                "model": "SAMSUNG MZQL23T8HCLS-00A07",
+                "vendor": "Samsung",
+                "size_bytes": 3840755982336,
+                "rotational": false,
+                "transport": "nvme"
+              }
+            ],
+            "filesystem": {
+              "mount_point": "/scratch",
+              "filesystem_type": "lustre",
+              "total_bytes": 4398046511104000,
+              "available_bytes": 1099511627776000
+            },
+            "network": [
+              {
+                "name": "ib0",
+                "kind": "infiniband",
+                "speed_mbps": 400000,
+                "driver": "mlx5_core"
+              }
+            ],
+            "probes": [
+              {
+                "name": "memory_modules",
+                "status": "observed",
+                "source": "dmidecode --type 17",
+                "detail": "run as root"
+              },
+              {
+                "name": "gpus",
+                "status": "observed",
+                "source": "/sys",
+                "detail": ""
+              },
+              {
+                "name": "network",
+                "status": "observed",
+                "source": "/sys",
+                "detail": ""
+              }
+            ]
+          },
+          "kernel": {
+            "release": "6.12.5",
+            "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+            "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
+          },
+          "software": {
+            "sbom_digest": "sha256:1588b418843fef46b43f6fa284c31b610ef117e95c2f4adfe0b3a8cef1127981",
+            "sbom_format": "syft-json",
+            "tool_version": "1.51.0",
+            "packages": 1526,
+            "excluded": [
+              "/dev",
+              "/proc",
+              "/run",
+              "/sys",
+              "/tmp",
+              "/var/lib/containers",
+              "/var/lib/docker"
+            ],
+            "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
           }
         },
         "captured": {
@@ -1047,11 +1636,145 @@
           "verified_output_digest": "sha256:7b8c56be0a5f71be141f0cfaa9195e2ff8d1ef89e380560b579a82fd841429c1",
           "exit_code": 0,
           "working_environment": {
-            "container": true,
-            "host": {
-              "arch": "x86_64",
-              "kernel": "6.12.5",
-              "os": "Debian GNU/Linux 12"
+            "hardware": {
+              "host": {
+                "hostname": "gwdu-node-07",
+                "os": "Rocky Linux 9.4 (Blue Onyx)",
+                "kernel": "5.14.0-427.el9.x86_64",
+                "architecture": "x86_64",
+                "system_vendor": "Supermicro",
+                "system_product": "AS -8125GS-TNHR",
+                "hypervisor": false,
+                "container": "apptainer"
+              },
+              "cpu": {
+                "model": "AMD EPYC 9654 96-Core Processor",
+                "vendor": "AuthenticAMD",
+                "identification": "25/17/1",
+                "sockets": 2,
+                "cores": 192,
+                "logical_cpus": 384,
+                "numa_nodes": 2,
+                "max_frequency_khz": 3707000,
+                "microcode": "0xa101148",
+                "flags": [
+                  "avx2",
+                  "avx512f",
+                  "fma",
+                  "sha_ni"
+                ],
+                "caches": [
+                  {
+                    "level": 1,
+                    "kind": "data",
+                    "size_bytes": 32768,
+                    "instances": 192
+                  },
+                  {
+                    "level": 3,
+                    "kind": "unified",
+                    "size_bytes": 33554432,
+                    "instances": 24
+                  }
+                ]
+              },
+              "limits": {
+                "usable_cpus": 64,
+                "cpu_quota_millicpus": 64000,
+                "memory_limit_bytes": 549755813888
+              },
+              "memory": {
+                "total_bytes": 1649267441664,
+                "swap_bytes": 0,
+                "modules": [
+                  {
+                    "locator": "P0 CHANNEL A",
+                    "size_bytes": 68719476736,
+                    "memory_type": "DDR5",
+                    "speed_mt_s": 4800,
+                    "manufacturer": "Samsung",
+                    "part_number": "M321R8GA0BB0-CQKZJ"
+                  }
+                ]
+              },
+              "gpus": [
+                {
+                  "pci_address": "0000:18:00.0",
+                  "vendor_id": "10de",
+                  "device_id": "2330",
+                  "vendor": "NVIDIA Corporation",
+                  "model": "NVIDIA H100 80GB HBM3",
+                  "driver": "nvidia",
+                  "memory_bytes": 85520809984,
+                  "driver_version": "550.54.15",
+                  "compute_capability": "9.0"
+                }
+              ],
+              "disks": [
+                {
+                  "name": "nvme0n1",
+                  "model": "SAMSUNG MZQL23T8HCLS-00A07",
+                  "vendor": "Samsung",
+                  "size_bytes": 3840755982336,
+                  "rotational": false,
+                  "transport": "nvme"
+                }
+              ],
+              "filesystem": {
+                "mount_point": "/scratch",
+                "filesystem_type": "lustre",
+                "total_bytes": 4398046511104000,
+                "available_bytes": 1099511627776000
+              },
+              "network": [
+                {
+                  "name": "ib0",
+                  "kind": "infiniband",
+                  "speed_mbps": 400000,
+                  "driver": "mlx5_core"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "memory_modules",
+                  "status": "observed",
+                  "source": "dmidecode --type 17",
+                  "detail": "run as root"
+                },
+                {
+                  "name": "gpus",
+                  "status": "observed",
+                  "source": "/sys",
+                  "detail": ""
+                },
+                {
+                  "name": "network",
+                  "status": "observed",
+                  "source": "/sys",
+                  "detail": ""
+                }
+              ]
+            },
+            "kernel": {
+              "release": "6.12.5",
+              "version": "Linux version 6.12.5 (debian-kernel@lists.debian.org) (gcc 12.2.0) #1 SMP PREEMPT_DYNAMIC",
+              "command_line": "BOOT_IMAGE=/boot/vmlinuz-6.12.5 root=/dev/sda1 ro quiet"
+            },
+            "software": {
+              "sbom_digest": "sha256:1588b418843fef46b43f6fa284c31b610ef117e95c2f4adfe0b3a8cef1127981",
+              "sbom_format": "syft-json",
+              "tool_version": "1.51.0",
+              "packages": 1526,
+              "excluded": [
+                "/dev",
+                "/proc",
+                "/run",
+                "/sys",
+                "/tmp",
+                "/var/lib/containers",
+                "/var/lib/docker"
+              ],
+              "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
             }
           },
           "launch_script_digest": "sha256:5bf6f1dad70b56edab29987f726547c48b68304b7cacb876c5ba2975b4d873c2",

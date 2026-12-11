@@ -45,6 +45,8 @@ def capture_plan(layout: ReeLayout, lfs: frozenset[str]) -> CapturePlan:
     for path in fixed:
         if path.exists() or path.is_symlink():
             paths.add(path)
+    if layout.environment_sboms.is_dir():
+        paths.update(path for path in layout.environment_sboms.iterdir() if path.is_file())
     for root in layout.history_trees:
         if root.is_symlink():
             paths.add(root)
@@ -76,6 +78,6 @@ def write_capture_controls(layout: ReeLayout, ree: Ree) -> None:
     ignored = (
         "/upstream/\n/workspace/\n/results/\n/artifacts/*\n/snapshot.tar.gz\n/upload-staging/\n/reviews/\n/runs/\n"
     )
-    for path in (layout.sbom, layout.reproducibility_report):
+    for path in (layout.sbom, layout.environment_sboms, layout.reproducibility_report):
         ignored += f"!/{path.relative_to(layout.root).as_posix()}\n"
     write_atomic(layout.root / tree.GIT_IGNORE, ignored.encode())

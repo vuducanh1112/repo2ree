@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from recorded_ree import as_recorded
-from ree_definitions import LAUNCH, NO_EXTRA_FILES, SNAPSHOT_DIGEST, ree_definition
+from ree_definitions import LAUNCH, NO_EXTRA_FILES, NOT_OBSERVED, SNAPSHOT_DIGEST, ree_definition
 
 from repo2ree_core.bundle.seal import BundleProgress, BundleSealCanceledError, seal_ree
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, replace_definition
@@ -63,6 +63,7 @@ def _ree(*, build_experiment_environment_script_digest: Digest = _SCRIPT_DIGEST)
     return commit_receipt(
         ree,
         BuildExperimentEnvironmentReceipt(
+            working_environment=NOT_OBSERVED,
             extra_files_digest=NO_EXTRA_FILES,
             run_id=RunId("build-1"),
             started_at=_NOW,

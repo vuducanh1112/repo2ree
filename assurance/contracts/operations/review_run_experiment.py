@@ -68,8 +68,8 @@ def the_review_expects_the_run_the_author_kept(
     if author is None:
         return expected == (None, None, None)
     return expected == (
-        author.activate_experiment_environment_script_digest,
-        author.produced_output_digest,
+        author.activation.activate_experiment_environment_script_digest,
+        author.run.produced_output_digest,
         author.launch_script_digest,
     )
 

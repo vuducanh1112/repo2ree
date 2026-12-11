@@ -13,7 +13,16 @@ Kind = Literal["file", "directory"]
 Origin = Literal["document", "acquired", "authored", "produced", "derived", "repo2ree", "working", "signed"]
 Capture = Literal["git", "lfs", "never"]
 Key = Literal[
-    "experiment", "experiment_slug", "experiment_environment", "operation", "step", "run", "review", "upload", "claim"
+    "experiment",
+    "experiment_slug",
+    "experiment_environment",
+    "operation",
+    "step",
+    "run",
+    "review",
+    "upload",
+    "claim",
+    "sbom",
 ]
 
 REE_MANIFEST = "ree.json"
@@ -28,6 +37,7 @@ UPSTREAM = "upstream"
 OVERLAY = "overlay"
 ARTIFACTS = "artifacts"
 SBOM = "sbom.json"
+ENVIRONMENT_SBOMS = "environment-sboms"
 REPRODUCIBILITY_REPORT = "reproducibility-report.json"
 RESULTS = "results"
 WORKSPACE = "workspace"
@@ -253,6 +263,15 @@ REE_TREE = _directory(
         "git",
         "Produced evidence, with one fixed place each.",
         _file(SBOM, "produced", "git", "The software bill of materials of the experiment environment."),
+        _directory(
+            ENVIRONMENT_SBOMS,
+            "produced",
+            "git",
+            "The software bills of materials of the working and the experiment environments, as the steps that "
+            "observed them saw them, one per digest: a receipt names its own by digest, and one no receipt names is "
+            "not kept.",
+            _file("{sbom}.json", "produced", "git", "One SBOM in syft-json, named by its sha256.", key="sbom"),
+        ),
         _file(REPRODUCIBILITY_REPORT, "produced", "git", "The evaluate step's report."),
         _file(
             "{experiment_environment}",

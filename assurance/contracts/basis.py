@@ -9,8 +9,8 @@ from repo2ree_ree.receipt import (
     BuildExperimentEnvironmentReceipt,
     CheckWorkingEnvironmentReceipt,
     CrossCheckSbomReceipt,
-    ExtraFilesDigest,
     EvaluateReproducibilityReceipt,
+    ExtraFilesDigest,
     GenerateSbomReceipt,
     RunExperimentReceipt,
     VerifyExperimentReceipt,
@@ -189,10 +189,10 @@ def activation_basis_now(ree: Ree) -> ActivationBasis | None:
 def activation_basis_of(receipt: ActivateExperimentEnvironmentReceipt) -> ActivationBasis:
     return ActivationBasis(
         snapshot=receipt.snapshot_digest,
-        script=receipt.activate_experiment_environment_script_digest,
+        script=receipt.activation.activate_experiment_environment_script_digest,
         launch=receipt.launch_script_digest,
         environment=EnvironmentBasis(
-            path=receipt.experiment_environment_path, digest=receipt.experiment_environment_digest
+            path=receipt.activation.experiment_environment_path, digest=receipt.activation.experiment_environment_digest
         ),
         extra_files=receipt.extra_files_digest,
     )
@@ -206,7 +206,10 @@ def run_basis_now(ree: Ree, name: str) -> RunBasis | None:
     )
     if experiment is None or activation is None or now is None:
         return None
-    tested = (activation.activate_experiment_environment_script_digest, activation.experiment_environment_digest)
+    tested = (
+        activation.activation.activate_experiment_environment_script_digest,
+        activation.activation.experiment_environment_digest,
+    )
     if tested != (now.script, now.environment.digest):
         return None
     return RunBasis(
@@ -222,9 +225,9 @@ def run_basis_now(ree: Ree, name: str) -> RunBasis | None:
 def run_basis_of(receipt: RunExperimentReceipt) -> RunBasis:
     return RunBasis(
         snapshot=receipt.snapshot_digest,
-        run_script=receipt.run_script_digest,
-        activation_script=receipt.activate_experiment_environment_script_digest,
-        environment=receipt.experiment_environment_digest,
+        run_script=receipt.run.run_script_digest,
+        activation_script=receipt.activation.activate_experiment_environment_script_digest,
+        environment=receipt.activation.experiment_environment_digest,
         launch=receipt.launch_script_digest,
         extra_files=receipt.extra_files_digest,
     )
@@ -237,7 +240,7 @@ def verification_basis_now(ree: Ree, name: str) -> VerificationBasis | None:
     return VerificationBasis(
         snapshot=snapshot,
         verify_script=experiment.verify_script_digest,
-        outputs=run.produced_output_digest,
+        outputs=run.run.produced_output_digest,
         launch=ree.subject.definition.launch.launch_script_digest,
         extra_files=ree.subject.definition.extra_files_digest,
     )

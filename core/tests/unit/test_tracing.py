@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import platform
 import sys
 from pathlib import Path
 
 import pytest
 
 from repo2ree_core.evidence.review.comparison import compared_traces_of
-from repo2ree_core.execution import tracing as tracing_module
+from repo2ree_core.execution import tools as tools_module
 from repo2ree_core.execution.capture import CapturePolicy
 from repo2ree_core.execution.scripts import ScriptOutcome, ScriptRun, run_script
+from repo2ree_core.execution.tools import TOOLS_DIR
 from repo2ree_core.execution.tracing import RECORD_PREFIX, TraceRecord, described_traced, read_trace
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.reserved_paths import RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT
@@ -118,7 +120,7 @@ def test_the_trace_leaves_the_script_its_stderr_and_its_exit_code(tmp_path: Path
 def test_without_strace_the_script_still_runs_and_the_traces_say_why(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(tracing_module, "find_tool", lambda _name: None)
+    monkeypatch.setattr(tools_module, "find_tool", lambda _name: None)
     workspace = _workspace(tmp_path, "echo ran > ran.txt\n")
 
     outcome = _run(workspace)
@@ -127,8 +129,11 @@ def test_without_strace_the_script_still_runs_and_the_traces_say_why(
     assert (workspace / "ran.txt").read_text() == "ran\n"
     assert outcome.captured is not None
     for traced in (outcome.captured.processes, outcome.captured.network, outcome.captured.file_access):
-        assert traced == NotCaptured(reason="failed", detail="strace is not available where the script ran")
+        assert traced == NotCaptured(
+            reason="failed", detail=f"strace is not available for {platform.machine()} where the script ran"
+        )
     assert not list(workspace.glob(f"{RECORD_PREFIX}*"))
+    assert not (workspace / TOOLS_DIR).exists()
 
 
 def test_a_strace_that_cannot_trace_leaves_the_script_running_and_names_its_complaint(
@@ -137,7 +142,7 @@ def test_a_strace_that_cannot_trace_leaves_the_script_running_and_names_its_comp
     refusing = tmp_path / "strace"
     refusing.write_text("#!/bin/sh\necho 'ptrace: Operation not permitted' >&2\nexit 1\n")
     refusing.chmod(0o755)
-    monkeypatch.setattr(tracing_module, "find_tool", lambda _name: str(refusing))
+    monkeypatch.setattr(tools_module, "find_tool", lambda _name: str(refusing))
     workspace = _workspace(tmp_path / "workspace", "echo ran > ran.txt\n")
 
     outcome = _run(workspace, CapturePolicy())
@@ -146,13 +151,14 @@ def test_a_strace_that_cannot_trace_leaves_the_script_running_and_names_its_comp
     assert (workspace / "ran.txt").is_file()
     assert outcome.captured is not None
     assert outcome.captured.processes == NotCaptured(reason="failed", detail="ptrace: Operation not permitted")
+    assert not (workspace / TOOLS_DIR).exists(), "ree takes back the tools it put next to the script"
 
 
 def test_turning_every_trace_off_runs_no_strace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(_name: str) -> str:
         raise AssertionError("strace looked up although nothing is traced")
 
-    monkeypatch.setattr(tracing_module, "find_tool", refuse)
+    monkeypatch.setattr(tools_module, "find_tool", refuse)
     off = CapturePolicy(turned_off=frozenset({"processes", "network"}))
 
     outcome = _run(_workspace(tmp_path, "true\n"), off)

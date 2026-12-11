@@ -13,8 +13,11 @@ from basis import (
 from repo2ree_protocol.command import RunExperimentArgs, RunExperimentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import RunnableOperationOutputs
+from repo2ree_ree.layout import ARTIFACTS, ENVIRONMENT_SBOMS
 from repo2ree_ree.model import Ree
 from repo2ree_ree.receipt import RunExperimentReceipt
+
+ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
 
 
 def a_run_is_refused_unless_a_draft_has_the_experiment_its_source_and_a_current_activation(
@@ -61,8 +64,14 @@ def the_receipt_is_this_attempts(receipt: RunExperimentReceipt, attempt: Complet
     return receipt.run_id == attempt.run_id
 
 
-def changes_no_file_but_ree_json(changed: frozenset[str]) -> bool:
-    return changed == {"ree.json"}
+def changes_ree_json(changed: frozenset[str]) -> bool:
+    return "ree.json" in changed
+
+
+def a_changed_file_is_ree_json_or_an_environment_sbom(path: str) -> bool:
+    if path == "ree.json":
+        return True
+    return path.startswith(ENVIRONMENT_SBOMS_DIR)
 
 
 def changes_only_this_experiments_run(before: Ree, after: Ree, args: RunExperimentArgs) -> bool:
@@ -72,7 +81,7 @@ def changes_only_this_experiments_run(before: Ree, after: Ree, args: RunExperime
 
 def a_run_keeps_outputs_exactly_when_its_experiment_declares_them(after: Ree, receipt: RunExperimentReceipt) -> bool:
     experiment = next(e for e in after.subject.definition.experiments if e.name == receipt.experiment_name)
-    return (receipt.produced_output_digest is not None) == bool(experiment.output_paths)
+    return (receipt.run.produced_output_digest is not None) == bool(experiment.output_paths)
 
 
 def the_result_reports_the_receipt(
@@ -103,7 +112,9 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert a_run_is_left_as_it_is_only_when_current_and_not_asked_again(before, args)
     else:
         assert the_receipt_is_this_attempts(receipt, attempt)
-        assert changes_no_file_but_ree_json(changed)
+        assert changes_ree_json(changed)
+        for path in changed:
+            assert a_changed_file_is_ree_json_or_an_environment_sbom(path)
         assert changes_only_this_experiments_run(before, after, args)
     assert the_run_is_current(after, args.experiment_name)
     assert a_run_keeps_outputs_exactly_when_its_experiment_declares_them(after, receipt)
