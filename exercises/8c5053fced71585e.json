@@ -132,7 +132,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:56eca3173f4f0362b5aa8dc082570c749339d0acaf9975188a51b0091824e200",
+    "spec_digest": "sha256:4dc9410a93f4414df0c41a196e57399128037f5ed0083ed588db92bdea0bf2e6",
     "behaviours": [
       {
         "kind": "claim",
@@ -168,11 +168,15 @@
       },
       {
         "kind": "claim",
-        "claim": "check_working_environment.changes_no_file_but_ree_json"
+        "claim": "check_working_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
       },
       {
         "kind": "claim",
         "claim": "check_working_environment.changes_only_the_check_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.changes_ree_json"
       },
       {
         "kind": "claim",
@@ -185,6 +189,14 @@
       {
         "kind": "claim",
         "claim": "check_working_environment.the_result_reports_the_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.an_environment_sbom_held_is_one_observed"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.the_environment_sbom_observed_is_held"
       },
       {
         "kind": "claim",
@@ -284,6 +296,10 @@
       },
       {
         "kind": "claim",
+        "claim": "seal_ree.a_seal_lists_the_declared_environment_if_it_is_included"
+      },
+      {
+        "kind": "claim",
         "claim": "seal_ree.a_seal_lists_the_snapshot_acquired_if_the_source_is_included#1"
       },
       {
@@ -309,10 +325,6 @@
       {
         "kind": "claim",
         "claim": "sealed_ree_invariants.a_sealed_ree_lists_its_contents"
-      },
-      {
-        "kind": "claim",
-        "claim": "sealed_ree_invariants.no_receipt_is_about_an_undeclared_environment"
       },
       {
         "kind": "claim",
@@ -344,10 +356,6 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
-      },
-      {
-        "kind": "claim",
         "claim": "standing_invariants.the_build_stands_as_its_basis_gives#2"
       },
       {
@@ -360,10 +368,6 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
-      },
-      {
-        "kind": "claim",
         "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#2"
       },
       {
@@ -372,11 +376,11 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
+        "claim": "write_script.an_edited_script_leaves_the_extra_files_as_they_were"
       },
       {
         "kind": "claim",
@@ -388,7 +392,7 @@
       },
       {
         "kind": "claim",
-        "claim": "write_script.declares_the_script_as_written"
+        "claim": "write_script.declares_the_script_as_written#2"
       },
       {
         "kind": "outcome",

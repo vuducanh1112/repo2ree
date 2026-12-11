@@ -10,7 +10,7 @@ from typing import Any, TextIO
 from repo2ree_core.domain.ree.transitions import revision_of
 from repo2ree_core.operations.capture import settle_interrupted
 from repo2ree_core.operations.dispatch import run_command
-from repo2ree_core.persistence.directory import ReeDirectory
+from repo2ree_core.persistence.directory import UNREADABLE_DOCUMENT, ReeDirectory
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_core.persistence.operation_history import read_operation_history
 from repo2ree_core.persistence.repository import load_ree
@@ -137,7 +137,12 @@ def _run_held(
 
 
 def _revision(layout: ReeLayout) -> str | None:
-    return str(revision_of(load_ree(layout))) if ReeDirectory(layout).manifest_exists() else None
+    if not ReeDirectory(layout).manifest_exists():
+        return None
+    try:
+        return str(revision_of(load_ree(layout)))
+    except UNREADABLE_DOCUMENT:
+        return None
 
 
 def _past_authored_edits(cmd: Command, layout: ReeLayout, before: str | None, recorded: list[ActionResult]) -> Command:

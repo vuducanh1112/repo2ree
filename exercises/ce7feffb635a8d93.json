@@ -181,7 +181,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:56eca3173f4f0362b5aa8dc082570c749339d0acaf9975188a51b0091824e200",
+    "spec_digest": "sha256:4dc9410a93f4414df0c41a196e57399128037f5ed0083ed588db92bdea0bf2e6",
     "behaviours": [
       {
         "kind": "claim",
@@ -213,11 +213,15 @@
       },
       {
         "kind": "claim",
-        "claim": "activate_experiment_environment.changes_no_file_but_ree_json"
+        "claim": "activate_experiment_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
       },
       {
         "kind": "claim",
         "claim": "activate_experiment_environment.changes_only_the_activation_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "activate_experiment_environment.changes_ree_json"
       },
       {
         "kind": "claim",
@@ -245,11 +249,15 @@
       },
       {
         "kind": "claim",
-        "claim": "build_experiment_environment.changes_no_file_but_ree_json"
+        "claim": "build_experiment_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
       },
       {
         "kind": "claim",
         "claim": "build_experiment_environment.changes_only_the_build_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "build_experiment_environment.changes_ree_json"
       },
       {
         "kind": "claim",
@@ -265,11 +273,15 @@
       },
       {
         "kind": "claim",
-        "claim": "check_working_environment.changes_no_file_but_ree_json"
+        "claim": "check_working_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
       },
       {
         "kind": "claim",
         "claim": "check_working_environment.changes_only_the_check_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.changes_ree_json"
       },
       {
         "kind": "claim",
@@ -289,7 +301,15 @@
       },
       {
         "kind": "claim",
+        "claim": "evidence_invariants.an_environment_sbom_held_is_one_observed"
+      },
+      {
+        "kind": "claim",
         "claim": "evidence_invariants.the_environment_held_is_the_one_built"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.the_environment_sbom_observed_is_held"
       },
       {
         "kind": "claim",
@@ -417,7 +437,7 @@
       },
       {
         "kind": "claim",
-        "claim": "review_activate_experiment_environment.changes_no_file_but_the_activations"
+        "claim": "review_activate_experiment_environment.a_changed_file_is_the_activations_evidence_or_an_environment_sbom"
       },
       {
         "kind": "claim",
@@ -469,7 +489,7 @@
       },
       {
         "kind": "claim",
-        "claim": "review_build_experiment_environment.a_certification_changes_only_its_evidence_and_the_overlay"
+        "claim": "review_build_experiment_environment.a_certification_changes_only_its_evidence_its_environment_sboms_and_the_overlay"
       },
       {
         "kind": "claim",
@@ -553,15 +573,15 @@
       },
       {
         "kind": "claim",
+        "claim": "review_run_experiment.a_changed_file_is_this_experiments_reproduction_or_an_environment_sbom"
+      },
+      {
+        "kind": "claim",
         "claim": "review_run_experiment.a_reproduction_keeps_only_a_check_of_the_authors_outputs#1"
       },
       {
         "kind": "claim",
         "claim": "review_run_experiment.a_run_keeps_outputs_only_when_it_succeeds_and_its_experiment_declares_them"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_run_experiment.changes_no_file_but_this_experiments_reproduction"
       },
       {
         "kind": "claim",
@@ -593,11 +613,11 @@
       },
       {
         "kind": "claim",
-        "claim": "run_experiment.changes_no_file_but_ree_json"
+        "claim": "run_experiment.changes_only_this_experiments_run"
       },
       {
         "kind": "claim",
-        "claim": "run_experiment.changes_only_this_experiments_run"
+        "claim": "run_experiment.changes_ree_json"
       },
       {
         "kind": "claim",
@@ -721,10 +741,6 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
-      },
-      {
-        "kind": "claim",
         "claim": "standing_invariants.the_build_stands_as_its_basis_gives#2"
       },
       {
@@ -738,10 +754,6 @@
       {
         "kind": "claim",
         "claim": "standing_invariants.the_check_stands_as_its_basis_gives#2"
-      },
-      {
-        "kind": "claim",
-        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
       },
       {
         "kind": "claim",
@@ -761,15 +773,15 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
-      },
-      {
-        "kind": "claim",
         "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
         "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "write_script.an_edited_script_leaves_the_extra_files_as_they_were"
       },
       {
         "kind": "claim",
@@ -781,7 +793,7 @@
       },
       {
         "kind": "claim",
-        "claim": "write_script.declares_the_script_as_written"
+        "claim": "write_script.declares_the_script_as_written#2"
       },
       {
         "kind": "outcome",

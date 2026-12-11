@@ -37,7 +37,13 @@ else (
     if [ "$i" -lt "$n" ]; then set -- "$@" --exclude ".$p/**"; fi
     i=$((i + 1))
   done
-  "$s" scan dir:/ -q "$@" -o "syft-json=$r.sbom" </dev/null >/dev/null 2>"$r.stderr" || {{
+  "$s" scan dir:/ -q "$@" -o "syft-json=$r.sbom" </dev/null >/dev/null 2>"$r.stderr" &
+  w=$!; t=0
+  while kill -0 "$w" 2>/dev/null; do
+    sleep 1; t=$((t + 1))
+    if [ $((t % 10)) -eq 0 ]; then printf 'observing the software where the script runs: %ss\n' "$t" >&2; fi
+  done
+  wait "$w" || {{
     {{ printf 'syft exited with %s\n' "$?" > "$r.unavailable"; }} 2>/dev/null; }}
 ) fi
 shift "$n"

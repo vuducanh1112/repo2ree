@@ -45,7 +45,7 @@
     "kind": "conforms"
   },
   "behaviours": {
-    "spec_digest": "sha256:56eca3173f4f0362b5aa8dc082570c749339d0acaf9975188a51b0091824e200",
+    "spec_digest": "sha256:4dc9410a93f4414df0c41a196e57399128037f5ed0083ed588db92bdea0bf2e6",
     "behaviours": [
       {
         "kind": "claim",
@@ -169,7 +169,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#1"
+        "claim": "standing_invariants.the_build_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
@@ -177,7 +177,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#1"
+        "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#2"
       },
       {
         "kind": "claim",
@@ -189,7 +189,7 @@
       },
       {
         "kind": "claim",
-        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#1"
+        "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
       },
       {
         "kind": "outcome",
