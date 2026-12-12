@@ -41,7 +41,15 @@ from repo2ree_testbed.stack.machine_dns import host_nameservers
 from repo2ree_testbed.stack.origins import Origins
 from repo2ree_testbed.stack.process import fetch_as, kill_tree, listed, reachable, terminate, wait_until
 from repo2ree_testbed.stack.relay import Relay
-from repo2ree_testbed.stack.services import Deployment, backend_environment, locations, store_id, workbench_host
+from repo2ree_testbed.stack.services import (
+    LOCAL_WORKBENCH_SCAN_BUDGET_S,
+    SCAN_BUDGET_VARIABLE,
+    Deployment,
+    backend_environment,
+    locations,
+    store_id,
+    workbench_host,
+)
 from repo2ree_testbed.stack.sigstore import SIGSTORE_VARIABLE
 from repo2ree_testbed.stack.workbench_cleanup import cleanup, save_bench_logs
 
@@ -285,7 +293,12 @@ class E2EStack:
                 command = ["uv", "run", "--package", service.package, "coverage", "run", "--parallel-mode"]
                 launch = (
                     [*command, "-m", service.module, *service.arguments],
-                    {**self.environment, **environment, "COVERAGE_FILE": str(self.coverage_file)},
+                    {
+                        **self.environment,
+                        **environment,
+                        "COVERAGE_FILE": str(self.coverage_file),
+                        SCAN_BUDGET_VARIABLE: str(LOCAL_WORKBENCH_SCAN_BUDGET_S),
+                    },
                     log,
                 )
             self.launches.append(launch)

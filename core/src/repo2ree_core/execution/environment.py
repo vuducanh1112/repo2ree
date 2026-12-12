@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 from uuid import uuid4
 
 from repo2ree_core.execution.hardware import read_hardware
@@ -22,9 +23,14 @@ RECORD_PREFIX = ".workspace-environment-"
 EnvironmentPlace = Literal["working", "experiment"]
 ALWAYS_EXCLUDED = ("/dev", "/proc", "/run", "/sys", "/tmp", "/var/lib/containers", "/var/lib/docker")  # noqa: S108
 LARGEST_KERNEL_RECORD = 64 * 1024
+SCAN_BUDGET_VARIABLE: Final = "REPO2REE_SCAN_BUDGET_S"
+DEFAULT_SCAN_BUDGET_S: Final = 120
+OVER_BUDGET: Final = (
+    f"the scan took longer than %ss, the time it has: give it more with {SCAN_BUDGET_VARIABLE}=<seconds> where ree runs"
+)
 
 PROBE = rf"""
-r=$0; n=$1; shift
+r=$0; n=$1; b=$2; shift 2
 {{ uname -r; printf '\0'; cat /proc/version; printf '\0'; cat /proc/cmdline; }} > "$r.kernel" 2>/dev/null
 a=$(uname -m); s={picked("syft")}
 {{ printf '%s\n' "$a" > "$r.arch"; }} 2>/dev/null
@@ -40,6 +46,13 @@ else (
   "$s" scan dir:/ -q "$@" -o "syft-json=$r.sbom" </dev/null >/dev/null 2>"$r.stderr" &
   w=$!; t=0
   while kill -0 "$w" 2>/dev/null; do
+    if [ "$t" -ge "$b" ]; then
+      kill "$w" 2>/dev/null; sleep 2
+      if kill -0 "$w" 2>/dev/null; then kill -9 "$w" 2>/dev/null; fi
+      wait "$w" 2>/dev/null; rm -f "$r.sbom"
+      {{ printf '{OVER_BUDGET}\n' "$b" > "$r.unavailable"; }} 2>/dev/null
+      exit 0
+    fi
     sleep 1; t=$((t + 1))
     if [ $((t % 10)) -eq 0 ]; then printf 'observing the software where the script runs: %ss\n' "$t" >&2; fi
   done
@@ -99,10 +112,11 @@ class EnvironmentSeen:
     excluded: tuple[str, ...]
     tools: InjectedTools
     place: EnvironmentPlace = "working"
+    budget_s: int = DEFAULT_SCAN_BUDGET_S
 
     def wrap(self, command: list[str]) -> list[str]:
         hardware = recording_hardware(self.record.part("hardware"), command)
-        probe = [self.record.path.name, str(len(self.excluded)), *self.excluded]
+        probe = [self.record.path.name, str(len(self.excluded)), str(self.budget_s), *self.excluded]
         return ["sh", "-c", PROBE, *probe, *hardware]
 
     def described(self) -> str | None:
@@ -113,6 +127,11 @@ class EnvironmentSeen:
         if self.place == "experiment":
             return replace(observations, experiment_environment=seen)
         return replace(observations, environment=seen)
+
+
+def scan_budget() -> int:
+    told = os.environ.get(SCAN_BUDGET_VARIABLE, "").strip()
+    return int(told) if told.isdecimal() and int(told) > 0 else DEFAULT_SCAN_BUDGET_S
 
 
 def read_environment(record: EnvironmentRecord, excluded: tuple[str, ...], tools: InjectedTools) -> SeenEnvironment:

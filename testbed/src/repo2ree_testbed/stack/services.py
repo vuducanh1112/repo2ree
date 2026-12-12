@@ -6,6 +6,9 @@ from pathlib import Path
 from repo2ree_testbed.stack.docker import first_network, own_container
 from repo2ree_testbed.stack.environments import Environment
 
+SCAN_BUDGET_VARIABLE = "REPO2REE_SCAN_BUDGET_S"
+LOCAL_WORKBENCH_SCAN_BUDGET_S = 5
+
 
 @dataclass(frozen=True)
 class Deployment:

@@ -8,7 +8,13 @@ import pytest
 
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.steps import ree_steps
-from repo2ree_core.execution.environment import SeenSoftware
+from repo2ree_core.execution.environment import (
+    DEFAULT_SCAN_BUDGET_S,
+    SCAN_BUDGET_VARIABLE,
+    SeenEnvironment,
+    SeenSoftware,
+    scan_budget,
+)
 from repo2ree_core.execution.scripts import ScriptRun, run_script
 from repo2ree_core.execution.tools import TOOLS_DIR, Arch
 from repo2ree_core.operations.dispatch import run_command
@@ -270,3 +276,47 @@ def test_ree_puts_a_syft_for_each_architecture_next_to_the_script_and_the_probe_
     assert isinstance(software, SeenSoftware)
     assert software.tool_digest == digest_bytes(FAKE_SYFT.encode())
     assert not (workspace / TOOLS_DIR).exists(), "ree takes back the tools it put next to the script"
+
+
+SLOW_SYFT = "#!/bin/sh\nexec sleep 60\n"
+
+
+def _observed_step(tmp_path: Path) -> SeenEnvironment | None:
+    workspace = tmp_path / "workspace"
+    (workspace / ".ree").mkdir(parents=True, exist_ok=True)
+    (workspace / ".ree" / "step.sh").write_text("echo ran > ran.txt\n", encoding="utf-8")
+    outcome = run_script(
+        ScriptRun(workspace, "working", script=".ree/step.sh", observed_environment=()), log=lambda *_: None
+    )
+    assert outcome.status == "succeeded", "the budget stops the scan, never the script"
+    assert (workspace / "ran.txt").read_text() == "ran\n"
+    return outcome.environment
+
+
+def test_a_scan_past_its_budget_is_stopped_and_says_how_to_give_it_more(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _syft(monkeypatch, tmp_path, SLOW_SYFT)
+    monkeypatch.setenv(SCAN_BUDGET_VARIABLE, "2")
+
+    seen = _observed_step(tmp_path)
+
+    assert seen is not None
+    assert isinstance(seen.software, NotCaptured)
+    assert seen.software.detail is not None
+    assert seen.software.detail.startswith("the scan took longer than 2s")
+    assert f"{SCAN_BUDGET_VARIABLE}=<seconds>" in seen.software.detail
+    assert isinstance(seen.kernel, ObservedKernel), "the budget stops only the scan"
+    assert not list((tmp_path / "workspace").glob(".workspace-environment-*")), "no partial SBOM is left behind"
+
+
+def test_the_scan_budget_is_read_from_its_variable_and_a_value_that_is_no_count_of_seconds_is_ignored(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(SCAN_BUDGET_VARIABLE, raising=False)
+    assert scan_budget() == DEFAULT_SCAN_BUDGET_S
+    monkeypatch.setenv(SCAN_BUDGET_VARIABLE, "300")
+    assert scan_budget() == 300
+    for told in ("0", "-5", "ten", "1.5"):
+        monkeypatch.setenv(SCAN_BUDGET_VARIABLE, told)
+        assert scan_budget() == DEFAULT_SCAN_BUDGET_S

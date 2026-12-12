@@ -421,7 +421,11 @@ def gui_machines() -> dict[Path, EnvironmentName]:
         for name, specs in GUI_SHOWCASES.items()
         for spec in specs.values()
     }
-    return placed | {GUI_INSTANT / "docker-authoring.spec.ts": EnvironmentName.DOCKER}
+    return placed | {
+        GUI_INSTANT / "docker-authoring.spec.ts": EnvironmentName.DOCKER,
+        GUI_INSTANT / "authoring.spec.ts": EnvironmentName.BARE,
+        GUI_INSTANT / "failures.spec.ts": EnvironmentName.BARE,
+    }
 
 
 class FeatureName(StrEnum):

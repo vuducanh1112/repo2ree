@@ -10,7 +10,7 @@ from opentelemetry.trace import Span
 
 from repo2ree_core.execution.capture import CapturePolicy
 from repo2ree_core.execution.environment import RECORD_PREFIX as ENVIRONMENT_RECORD_PREFIX
-from repo2ree_core.execution.environment import EnvironmentSeen, SeenEnvironment
+from repo2ree_core.execution.environment import EnvironmentSeen, SeenEnvironment, scan_budget
 from repo2ree_core.execution.environment import new_record as new_environment_record
 from repo2ree_core.execution.hardware import RECORD_PREFIX as HARDWARE_RECORD_PREFIX
 from repo2ree_core.execution.launch import RECORD_PREFIX as LAUNCHED_RECORD_PREFIX
@@ -262,7 +262,11 @@ def layers_of(run: ScriptRun, tools: InjectedTools) -> tuple[Layer, ...]:
         layers.append(VariablesSeen(new_record(workspace), before_activation, run.capture.recorded_variables))
     if run.observed_experiment_environment is not None:
         record = new_environment_record(workspace)
-        layers.append(EnvironmentSeen(record, run.observed_experiment_environment, tools, place="experiment"))
+        layers.append(
+            EnvironmentSeen(
+                record, run.observed_experiment_environment, tools, place="experiment", budget_s=scan_budget()
+            )
+        )
     if run.activation is not None:
         layers.append(Activation(run.activation, alone=run.script is None))
     if any(run.capture.captures(capture) for capture in _TRACED):
@@ -271,7 +275,9 @@ def layers_of(run: ScriptRun, tools: InjectedTools) -> tuple[Layer, ...]:
     if before_activation is not None:
         layers.append(before_activation)
     if run.observed_environment is not None:
-        layers.append(EnvironmentSeen(new_environment_record(workspace), run.observed_environment, tools))
+        layers.append(
+            EnvironmentSeen(new_environment_record(workspace), run.observed_environment, tools, budget_s=scan_budget())
+        )
     if run.launch is not None:
         layers.append(Launching(run.launch, workspace))
     return tuple(layers)
