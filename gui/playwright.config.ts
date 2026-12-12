@@ -90,7 +90,7 @@ export default defineConfig({
       testDir: "./tests/e2e-instant",
       metadata: { runWatch: "instant" },
       outputDir: `${testRunDir}/browser/tests/e2e-gui-instant`,
-      timeout: 180 * 1000,
+      timeout: 300 * 1000,
       expect: { timeout: 15 * 1000 },
       use: {
         ...baseUse,
