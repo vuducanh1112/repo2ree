@@ -13919,6 +13919,15 @@
             "title": "Gpus",
             "default": []
           },
+          "display_adapters": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedDisplayAdapter"
+            },
+            "type": "array",
+            "title": "Display Adapters",
+            "description": "Display controllers that compute nothing: the screen a virtual machine emulates, the chip a server's management controller draws its console with. Not GPUs.",
+            "default": []
+          },
           "disks": {
             "items": {
               "$ref": "#/components/schemas/ObservedDisk"
@@ -15348,6 +15357,69 @@
         ],
         "title": "ObservedDisk"
       },
+      "ObservedDisplayAdapter": {
+        "properties": {
+          "pci_address": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Pci Address"
+          },
+          "vendor_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{4}$",
+            "title": "Vendor Id"
+          },
+          "device_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{4}$",
+            "title": "Device Id"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pci_address",
+          "vendor_id",
+          "device_id"
+        ],
+        "title": "ObservedDisplayAdapter"
+      },
       "ObservedFilesystem": {
         "properties": {
           "mount_point": {
@@ -15884,6 +15956,16 @@
             "type": "array",
             "title": "Excluded",
             "description": "What the scan left out, in path order.",
+            "default": []
+          },
+          "entered": {
+            "items": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "type": "array",
+            "title": "Entered",
+            "description": "What the activation entered (a venv, a conda prefix, a directory it put on PATH) that lies in what the scan leaves out, and that it scanned all the same, in path order.",
             "default": []
           }
         },

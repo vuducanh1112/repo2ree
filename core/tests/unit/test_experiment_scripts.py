@@ -87,3 +87,14 @@ def test_a_refused_rename_leaves_the_scripts_where_they_were(tmp_path: Path) -> 
 
     assert store.overlay.read_text(experiment_run_script_path("old")) == "echo old\n"
     assert not store.overlay.is_file(experiment_run_script_path("new"))
+
+
+def test_an_environment_sbom_no_receipt_names_leaves_with_the_next_save(tmp_path: Path) -> None:
+    layout = _initialized(tmp_path)
+    orphan = layout.environment_sbom("sha256:" + "a" * 64)
+    orphan.parent.mkdir(parents=True, exist_ok=True)
+    orphan.write_text("{}")
+
+    assert _patch(layout, {"experiments": [{"name": "fig one"}]}).status == "succeeded"
+
+    assert not orphan.exists()

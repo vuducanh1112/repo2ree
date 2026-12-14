@@ -4,9 +4,10 @@ import shlex
 from dataclasses import dataclass
 
 from repo2ree_core.hardware.profiler_utils import Machine, link_name, present, read_optional_text
-from repo2ree_ree.hardware import ObservedGpu, Probe
+from repo2ree_ree.hardware import ObservedDisplayAdapter, ObservedGpu, Probe
 
 _DISPLAY_CLASS = "0x03"
+_SCREEN_ONLY_VENDORS = frozenset({"1234", "1013", "1b36", "1af4", "15ad", "80ee", "1414", "5333", "1a03", "102b"})
 _NVIDIA_FIELDS = ("pci.bus_id", "pci.device_id", "name", "memory.total", "driver_version")
 LSPCI = ("lspci", "-mm", "-D")
 NVIDIA_QUERIES = tuple(
@@ -26,7 +27,7 @@ class _NvidiaGpu:
     compute_capability: str | None
 
 
-def profile_gpus(machine: Machine) -> tuple[tuple[ObservedGpu, ...], Probe]:
+def profile_gpus(machine: Machine) -> tuple[tuple[ObservedGpu, ...], tuple[ObservedDisplayAdapter, ...], Probe]:
     pci = machine.sys / "bus" / "pci" / "devices"
     source = f"{pci}, lspci, nvidia-smi"
     found = _pci_displays(machine)
@@ -47,10 +48,25 @@ def profile_gpus(machine: Machine) -> tuple[tuple[ObservedGpu, ...], Probe]:
             driver_version=gpu.driver_version,
             compute_capability=gpu.compute_capability,
         )
-    gpus = tuple(found[address] for address in sorted(found))
-    if not pci.is_dir() and not gpus:
-        return (), Probe(name="gpus", status="unavailable", source=source, detail="no PCI devices are visible")
-    return gpus, Probe(name="gpus", status="observed", source=source)
+    computing = {
+        address for address, gpu in found.items() if gpu.driver_version or gpu.vendor_id not in _SCREEN_ONLY_VENDORS
+    }
+    gpus = tuple(found[address] for address in sorted(computing))
+    adapters = tuple(_adapter(found[address]) for address in sorted(found.keys() - computing))
+    if not pci.is_dir() and not found:
+        return (), (), Probe(name="gpus", status="unavailable", source=source, detail="no PCI devices are visible")
+    return gpus, adapters, Probe(name="gpus", status="observed", source=source)
+
+
+def _adapter(gpu: ObservedGpu) -> ObservedDisplayAdapter:
+    return ObservedDisplayAdapter(
+        pci_address=gpu.pci_address,
+        vendor_id=gpu.vendor_id,
+        device_id=gpu.device_id,
+        vendor=gpu.vendor,
+        model=gpu.model,
+        driver=gpu.driver,
+    )
 
 
 def _named(gpu: ObservedGpu, vendor: str | None, model: str | None) -> ObservedGpu:

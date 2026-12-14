@@ -35,6 +35,7 @@ from repo2ree_core.execution.workspace_writes import described as described_writ
 from repo2ree_core.processes import CancelCheck, format_argv, run_streaming_process
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
+from repo2ree_protocol.tools import started_environment
 from repo2ree_ree.capture import Capture, NotCaptured, RunCaptures, WorkspaceWrites
 from repo2ree_ree.paths import resolve_within, validate_relative_path
 from repo2ree_ree.primitives import VariableName
@@ -320,7 +321,7 @@ def _run_with(
         if (line := layer.described()) is not None:
             log("system", "info", f"  {line}")
     before = _state_before(workspace, run.capture)
-    result = run_streaming_process(command, log=log, cwd=workspace, is_canceled=is_canceled)
+    result = run_streaming_process(command, log=log, env=started_environment(), cwd=workspace, is_canceled=is_canceled)
     observations = _observed(layers, log)
     _log_where(observations.launched, log)
     captured = RunCaptures(

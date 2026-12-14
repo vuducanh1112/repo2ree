@@ -34,6 +34,13 @@ class ObservedSoftware(_EnvironmentModel):
     )
     packages: int = Field(ge=0, description="The packages the SBOM lists.")
     excluded: tuple[AbsolutePath, ...] = Field(default=(), description="What the scan left out, in path order.")
+    entered: tuple[AbsolutePath, ...] = Field(
+        default=(),
+        description=(
+            "What the activation entered (a venv, a conda prefix, a directory it put on PATH) that lies in what the "
+            "scan leaves out, and that it scanned all the same, in path order."
+        ),
+    )
 
 
 class EnvironmentObservation(_EnvironmentModel):

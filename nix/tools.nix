@@ -88,12 +88,11 @@ let
   };
 
   caBundle = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-  # Applied verbatim to the bench container env: TLS roots for the
-  # https:// paths through git/curl on images that ship no CA store.
+  # TLS roots for the https:// paths through git/curl on images that ship no
+  # CA store. Under ree's own name: ree gives them to its own process and
+  # tools, never to the scripts an author wrote, which keep the machine's.
   extraEnv = {
-    SSL_CERT_FILE = caBundle;
-    CURL_CA_BUNDLE = caBundle;
-    GIT_SSL_CAINFO = caBundle;
+    REPO2REE_TOOLS_CA_BUNDLE = caBundle;
   };
 
   closure = pkgs.closureInfo {

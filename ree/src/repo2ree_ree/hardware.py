@@ -136,6 +136,15 @@ class ObservedGpu(_Observed):
     compute_capability: Text | None = None
 
 
+class ObservedDisplayAdapter(_Observed):
+    pci_address: Text
+    vendor_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{4}$")]
+    device_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{4}$")]
+    vendor: Text | None = None
+    model: Text | None = None
+    driver: Text | None = None
+
+
 class ObservedDisk(_Observed):
     name: Text
     model: Text | None = None
@@ -165,6 +174,13 @@ class HardwareObservation(_Observed):
     limits: ObservedLimits
     memory: ObservedMemory | None = None
     gpus: tuple[ObservedGpu, ...] = ()
+    display_adapters: tuple[ObservedDisplayAdapter, ...] = Field(
+        default=(),
+        description=(
+            "Display controllers that compute nothing: the screen a virtual machine emulates, the chip a server's "
+            "management controller draws its console with. Not GPUs."
+        ),
+    )
     disks: tuple[ObservedDisk, ...] = ()
     filesystem: ObservedFilesystem | None = Field(default=None, description="The filesystem holding the REE.")
     network: tuple[ObservedNetworkInterface, ...] = ()

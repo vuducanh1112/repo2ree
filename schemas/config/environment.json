@@ -672,6 +672,13 @@
         "type": "string"
       }
     },
+    "REPO2REE_TOOLS_CA_BUNDLE": {
+      "kind": "internal",
+      "owner": "executor",
+      "schema": {
+        "type": "string"
+      }
+    },
     "REPO2REE_WORKBENCH_CONTAINER": {
       "kind": "internal",
       "owner": "compose",

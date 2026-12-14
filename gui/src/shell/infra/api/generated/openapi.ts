@@ -2869,6 +2869,12 @@ export interface components {
              */
             gpus: components["schemas"]["ObservedGpu"][];
             /**
+             * Display Adapters
+             * @description Display controllers that compute nothing: the screen a virtual machine emulates, the chip a server's management controller draws its console with. Not GPUs.
+             * @default []
+             */
+            display_adapters: components["schemas"]["ObservedDisplayAdapter"][];
+            /**
              * Disks
              * @default []
              */
@@ -3423,6 +3429,21 @@ export interface components {
             /** Transport */
             transport?: string | null;
         };
+        /** ObservedDisplayAdapter */
+        ObservedDisplayAdapter: {
+            /** Pci Address */
+            pci_address: string;
+            /** Vendor Id */
+            vendor_id: string;
+            /** Device Id */
+            device_id: string;
+            /** Vendor */
+            vendor?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Driver */
+            driver?: string | null;
+        };
         /** ObservedFilesystem */
         ObservedFilesystem: {
             /** Mount Point */
@@ -3598,6 +3619,12 @@ export interface components {
              * @default []
              */
             excluded: string[];
+            /**
+             * Entered
+             * @description What the activation entered (a venv, a conda prefix, a directory it put on PATH) that lies in what the scan leaves out, and that it scanned all the same, in path order.
+             * @default []
+             */
+            entered: string[];
         };
         /** ObservedVariable */
         ObservedVariable: {

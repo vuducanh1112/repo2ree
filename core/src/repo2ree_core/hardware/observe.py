@@ -24,7 +24,7 @@ def observe_hardware(workspace: Path, machine: Machine | None = None) -> Hardwar
         limits, limits_probe = profile_limits(machine)
         memory, memory_probes = profile_memory(machine)
         with tracer.start_as_current_span("hbom.profile_gpu"):
-            gpus, gpus_probe = profile_gpus(machine)
+            gpus, display_adapters, gpus_probe = profile_gpus(machine)
         disks, disks_probe = profile_disks(machine)
         filesystem, filesystem_probe = profile_filesystem(machine, workspace)
         network, network_probe = profile_network(machine)
@@ -35,6 +35,7 @@ def observe_hardware(workspace: Path, machine: Machine | None = None) -> Hardwar
         limits=limits,
         memory=memory,
         gpus=gpus,
+        display_adapters=display_adapters,
         disks=disks,
         filesystem=filesystem,
         network=network,

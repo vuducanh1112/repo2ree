@@ -116,6 +116,10 @@ def environment_sboms_named(ree: Ree) -> frozenset[Digest]:
     return frozenset(software.sbom_digest for software in observed if isinstance(software, ObservedSoftware))
 
 
+def sboms_dropped_with_their_receipts(before: Ree, after: Ree) -> frozenset[str]:
+    return frozenset(sbom_file(digest) for digest in environment_sboms_named(before) - environment_sboms_named(after))
+
+
 def sbom_file(digest: Digest) -> str:
     return f"{ENVIRONMENT_SBOMS_DIR}{digest.removeprefix(DIGEST_PREFIX)}.json"
 

@@ -73,6 +73,7 @@ NON_SERVICE_ENVIRONMENT: dict[str, tuple[str, str]] = {
     "REPO2REE_TEST_RUN_DIR": ("test-recording", "internal"),
     "REPO2REE_TEST_RUN_ID": ("test-recording", "internal"),
     "REPO2REE_TOOLS_BIN": ("executor", "internal"),
+    "REPO2REE_TOOLS_CA_BUNDLE": ("executor", "internal"),
     "REPO2REE_TOOLS_BUNDLE": ("workbench", "deployment"),
     "REE_LAUNCH": ("reproducer", "runtime"),
     "REE_LAUNCH_OPTIONS": ("reproducer", "runtime"),

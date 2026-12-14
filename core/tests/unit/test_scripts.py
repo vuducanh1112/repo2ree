@@ -425,3 +425,50 @@ def test_the_experiment_environment_hardware_is_recorded_inside_the_activation(
 
     assert _hardware(outcome.experiment_environment).host.container == "apptainer"
     assert _hardware(outcome.environment).host.container != "apptainer"
+
+
+def test_the_experiment_environments_scan_enters_what_the_activation_entered_where_scans_leave_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = tmp_path / "syft-calls"
+    syft = tmp_path / "syft"
+    syft.write_text(
+        "#!/bin/sh\n"
+        f'printf "%s\\n" "$*" >> {calls}\n'
+        "for a do case $a in syft-json=*) out=${a#syft-json=};; esac; done\n"
+        """printf '{"descriptor": {"version": "1.0"}, "artifacts": []}' > "$out"\n"""
+    )
+    syft.chmod(0o755)
+    monkeypatch.setenv("REPO2REE_TOOL_SYFT", str(syft))
+    scratch = tmp_path / "scratch"
+    for made in ("venv/lib", "elsewhere"):
+        (scratch / made).mkdir(parents=True)
+    (scratch / "loose.txt").write_text("")
+    workspace = _workspace(tmp_path / "workspace")
+    _activation(workspace, f'VIRTUAL_ENV={scratch}/venv\nexport VIRTUAL_ENV\nexec "$@"\n')
+
+    outcome = run_script(
+        ScriptRun(
+            workspace,
+            "experiment",
+            script=STEP,
+            activation=RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT,
+            observed_environment=(str(scratch),),
+            observed_experiment_environment=(str(scratch),),
+        ),
+        log=lambda *_: None,
+    )
+
+    working, experiment = calls.read_text().splitlines()
+    assert f"--exclude .{scratch}/elsewhere/**" in experiment
+    assert f"--exclude .{scratch}/loose.txt" in experiment
+    assert f".{scratch}/venv" not in experiment
+    assert f"--exclude .{scratch}/**" not in experiment
+    assert f"--exclude .{scratch}/**" in working
+    assert outcome.experiment_environment is not None
+    assert outcome.environment is not None
+    experiment_software = outcome.experiment_environment.software
+    assert not isinstance(experiment_software, NotCaptured)
+    assert experiment_software.entered == (f"{scratch}/venv",)
+    assert not isinstance(outcome.environment.software, NotCaptured)
+    assert outcome.environment.software.entered == ()

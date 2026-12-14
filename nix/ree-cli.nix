@@ -61,8 +61,9 @@ let
     executor = cleanPySrc ../cli/src;
   };
 
-  # `ree` entrypoint script. Adds the source dirs to PYTHONPATH
-  # and dispatches through the executor's __main__.
+  # `ree` entrypoint script. Puts the source dirs on sys.path, not on
+  # PYTHONPATH, which every script ree runs would inherit, and dispatches
+  # through the executor's __main__.
   pythonPath = [
     srcs.ree
     srcs.protocol
@@ -74,8 +75,8 @@ let
 
   bin = pkgs.writeShellScriptBin "ree" ''
     export REPO2REE_BUILD_REVISION=${pkgs.lib.escapeShellArg buildRevision}
-    export PYTHONPATH="${pkgs.lib.concatStringsSep ":" pythonPath}''${PYTHONPATH:+:$PYTHONPATH}"
-    exec ${python}/bin/python -m repo2ree_cli "$@"
+    exec ${python}/bin/python -c 'import runpy, sys; sys.path[:0] = sys.argv.pop(1).split(":"); runpy.run_module("repo2ree_cli", run_name="__main__", alter_sys=True)' \
+      ${pkgs.lib.escapeShellArg (pkgs.lib.concatStringsSep ":" pythonPath)} "$@"
   '';
 
   # A static `sleep` for the bench keep-alive command, so an env image

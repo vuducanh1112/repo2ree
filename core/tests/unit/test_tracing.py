@@ -272,3 +272,32 @@ def test_a_review_tells_which_programs_and_endpoints_only_one_run_used_by_name_n
     off = NotCaptured(reason="turned_off")
     assert compared_traces_of(author, _captures(off, off)) is None
     assert compared_traces_of(None, reviewer) is None
+
+
+def test_what_rees_own_tools_do_is_not_the_scripts_even_where_the_trace_has_no_root(tmp_path: Path) -> None:
+    record = _trace(
+        tmp_path,
+        "\n".join(
+            (
+                '10  execve("/bin/sh", ["sh", ".ree/activate.sh"], 0x1 /* 3 vars */) = 0',
+                '10  openat(AT_FDCWD, "/opt/venv/bin/activate", O_RDONLY) = 3',
+                "10  clone(child_stack=NULL, flags=SIGCHLD) = 11",
+                f'11  execve("./{TOOLS_DIR}/x86_64/syft", ["./{TOOLS_DIR}/x86_64/syft", "scan"], 0x1) = 0',
+                '11  openat(AT_FDCWD, "/usr/lib/everything", O_RDONLY) = 3',
+                "11  clone(child_stack=NULL, flags=SIGCHLD) = 12",
+                '12  execve("/usr/bin/dpkg-query", ["dpkg-query"], 0x1 /* 3 vars */) = 0',
+                '12  openat(AT_FDCWD, "/var/lib/dpkg/status", O_RDONLY) = 3',
+                "10  clone(child_stack=NULL, flags=SIGCHLD) = 13",
+                '13  execve("/opt/venv/bin/python", ["python"], 0x1 /* 3 vars */) = 0',
+                "",
+            )
+        ),
+    )
+
+    tally, why = read_trace(record, None)
+
+    assert why is None
+    assert tally is not None
+    assert dict(tally.programs) == {"/bin/sh": 1, "/opt/venv/bin/python": 1}
+    assert tally.started == 1
+    assert dict(tally.files) == {("/opt/venv/bin/activate", "read"): 1}

@@ -6,13 +6,13 @@ from repo2ree_core.digests import digest_file
 from repo2ree_core.execution.environment import SeenEnvironment, SeenSoftware, excluded_from_scan
 from repo2ree_core.execution.hardware import described
 from repo2ree_core.operations.stage import live_root
+from repo2ree_core.persistence.environment_sboms import observed_digests, prune
 from repo2ree_core.persistence.files import publish_atomic
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_protocol.frames import LogSink
 from repo2ree_ree.capture import NotCaptured
 from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel, ObservedSoftware
 from repo2ree_ree.hardware import HardwareObservation
-from repo2ree_ree.model import Ree
 from repo2ree_ree.review import ReviewRecord
 
 OBSERVING = "observing the working environment where the script runs: its hardware, its kernel, and its software"
@@ -44,6 +44,7 @@ def _kept(software: SeenSoftware | NotCaptured, layout: ReeLayout) -> ObservedSo
         tool_digest=software.tool_digest,
         packages=software.packages,
         excluded=software.excluded,
+        entered=software.entered,
     )
 
 
@@ -52,27 +53,6 @@ def discard(*seen: SeenEnvironment | None) -> None:
         if one is not None and isinstance(one.software, SeenSoftware):
             with suppress(OSError):
                 one.software.document.unlink(missing_ok=True)
-
-
-def named_sboms(ree: Ree) -> frozenset[str]:
-    receipts = ree.subject.receipts
-    working = (
-        receipt.working_environment
-        for receipt in (
-            receipts.check_working_environment,
-            receipts.build_experiment_environment,
-            receipts.activate_experiment_environment,
-            *receipts.experiments.values(),
-            *receipts.verifications.values(),
-        )
-        if receipt is not None
-    )
-    experiment = (
-        receipt.activation.experiment_environment
-        for receipt in (receipts.activate_experiment_environment, *receipts.experiments.values())
-        if receipt is not None
-    )
-    return _digests((*working, *experiment))
 
 
 def named_review_sboms(record: ReviewRecord) -> frozenset[str]:
@@ -92,29 +72,11 @@ def named_review_sboms(record: ReviewRecord) -> frozenset[str]:
         for receipt in (receipts.activate_experiment_environment, *receipts.experiments)
         if receipt is not None
     )
-    return _digests((*working, *experiment))
-
-
-def _digests(observed: tuple[EnvironmentObservation, ...]) -> frozenset[str]:
-    software = (environment.software for environment in observed)
-    return frozenset(str(one.sbom_digest) for one in software if isinstance(one, ObservedSoftware))
-
-
-def prune_sboms(layout: ReeLayout, ree: Ree) -> None:
-    _prune(layout, named_sboms(ree))
+    return observed_digests((*working, *experiment))
 
 
 def prune_review_sboms(layout: ReviewLayout, record: ReviewRecord) -> None:
-    _prune(layout, named_review_sboms(record))
-
-
-def _prune(layout: ReeLayout, named: frozenset[str]) -> None:
-    kept = {layout.environment_sbom(digest).name for digest in named}
-    if not layout.environment_sboms.is_dir():
-        return
-    for path in layout.environment_sboms.iterdir():
-        if path.name not in kept:
-            path.unlink(missing_ok=True)
+    prune(layout, named_review_sboms(record))
 
 
 def tell(observed: EnvironmentObservation, log: LogSink, *, where: str = "the working environment") -> None:

@@ -15,7 +15,6 @@ from repo2ree_core.operations.steps.working_environment import (
     OBSERVING,
     discard,
     observed_environment,
-    prune_sboms,
     scan_excludes,
     tell,
 )
@@ -147,7 +146,6 @@ def handle_build_experiment_environment(
     committed = commit_receipt(ree, receipt)
     try:
         save_ree(layout, store, committed, expected_revision=before_revision)
-        prune_sboms(layout, committed)
     except ReeRevisionConflictError as exc:
         log("system", "error", str(exc))
         return ActionResult.failed("conflict", str(exc), retryable=True)

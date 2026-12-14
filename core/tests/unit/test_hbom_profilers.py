@@ -349,9 +349,10 @@ class TestGpus:
         self._display(machine.sys, "0000:01:00.0", "10de", "2204", "nvidia")
         _write(machine.sys / "bus" / "pci" / "devices" / "0000:00:1f.0" / "class", "0x060100\n")
 
-        gpus, probe = profile_gpus(machine)
+        gpus, adapters, probe = profile_gpus(machine)
 
         assert probe.status == "observed"
+        assert adapters == ()
         intel, nvidia = gpus
         assert (intel.vendor, intel.model, intel.driver, intel.memory_bytes) == (
             "Intel Corporation",
@@ -377,17 +378,29 @@ class TestGpus:
             },
         )
 
-        (gpu,), probe = profile_gpus(machine)
+        (gpu,), _, probe = profile_gpus(machine)
 
         assert probe.status == "observed"
         assert (gpu.pci_address, gpu.model, gpu.vendor) == ("0000:3b:00.0", "Tesla V100", "NVIDIA")
         assert (gpu.memory_bytes, gpu.compute_capability) == (None, None)
 
     def test_no_pci_bus_and_no_driver_tool_is_unavailable(self, tmp_path: Path) -> None:
-        gpus, probe = profile_gpus(_machine(tmp_path))
+        gpus, adapters, probe = profile_gpus(_machine(tmp_path))
 
-        assert gpus == ()
+        assert (gpus, adapters) == ((), ())
         assert probe.status == "unavailable"
+
+    def test_an_emulated_screen_and_a_management_chip_are_display_adapters_not_gpus(self, tmp_path: Path) -> None:
+        machine = _machine(tmp_path, {("lspci", "-mm", "-D"): (0, "", "")})
+        self._display(machine.sys, "0000:00:01.0", "1234", "1111", "bochs-drm")
+        self._display(machine.sys, "0000:02:00.0", "1a03", "2000", "ast")
+        self._display(machine.sys, "0000:41:00.0", "1002", "740f", "amdgpu")
+
+        gpus, adapters, probe = profile_gpus(machine)
+
+        assert probe.status == "observed"
+        assert [(gpu.pci_address, gpu.vendor_id) for gpu in gpus] == [("0000:41:00.0", "1002")]
+        assert [(adapter.vendor_id, adapter.driver) for adapter in adapters] == [("1234", "bochs-drm"), ("1a03", "ast")]
 
 
 class TestStorage:

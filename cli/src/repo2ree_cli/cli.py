@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import platform
 import re
 import shutil
@@ -138,6 +137,7 @@ from repo2ree_protocol.queries import (
     verb_of,
 )
 from repo2ree_protocol.result import ActionResult, FailureCategory
+from repo2ree_protocol.tools import take_up_tools
 from repo2ree_protocol.verbs import REVIEW, SUMMARIES, VERBS
 from repo2ree_ree.capture import CAPTURES, OPT_IN_CAPTURES
 from repo2ree_ree.deposit import Archive, DoiReservation
@@ -421,8 +421,7 @@ def main() -> None:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(line_buffering=True)
     shutdown = setup_command_line_telemetry("repo2ree-cli", sys.stderr)
-    if tools_bin := os.environ.get("REPO2REE_TOOLS_BIN"):
-        os.environ["PATH"] = f"{tools_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    take_up_tools()
     try:
         with invocation_span():
             cli()

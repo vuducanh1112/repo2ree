@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
-from repo2ree_core.execution.tools import picked
+from repo2ree_core.execution.tools import TOOLS_DIR, picked
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.tracing import (
     AccessedFile,
@@ -215,10 +215,13 @@ def _tally(path: Path, root: tuple[str, ...] | None) -> Tally | None:
     children: dict[int, list[tuple[int, int, bool]]] = {}
     start: tuple[int, int] | None = None
     first: int | None = None
+    tools: set[int] = set()
     for call in _calls(path):
         first = call.pid if first is None else first
         if call.name in ("clone", "clone3", "fork", "vfork") and call.result is not None and call.result > 0:
             children.setdefault(call.pid, []).append((call.index, call.result, "CLONE_THREAD" in call.args))
+        elif call.name in ("execve", "execveat") and call.result == 0 and _is_tool(_strings(call.args)):
+            tools.add(call.pid)
         elif (
             start is None
             and root is not None
@@ -237,7 +240,7 @@ def _tally(path: Path, root: tuple[str, ...] | None) -> Tally | None:
     while waiting:
         parent = waiting.pop()
         for index, child, thread in children.get(parent, ()):
-            if (parent == root_pid and index < root_index) or child in included:
+            if (parent == root_pid and index < root_index) or child in included or child in tools:
                 continue
             included[child] = thread
             waiting.append(child)
@@ -247,6 +250,10 @@ def _tally(path: Path, root: tuple[str, ...] | None) -> Tally | None:
             continue
         _count(call, tally)
     return tally
+
+
+def _is_tool(strings: list[str]) -> bool:
+    return bool(strings) and f"{TOOLS_DIR}/" in strings[0]
 
 
 def _count(call: _Call, tally: Tally) -> None:

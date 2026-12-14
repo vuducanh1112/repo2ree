@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:3f075efd772748a091f215b311a8bb8af712183acb82adf8a07069e0aa046709",
+    "ree_digest": "sha256:8c9e34beee5bfc77f76e704b9a8c7dd2e6d89760623d73a90a054155d24a14c5",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -288,6 +288,16 @@
                 "compute_capability": "9.0"
               }
             ],
+            "display_adapters": [
+              {
+                "pci_address": "0000:00:01.0",
+                "vendor_id": "1234",
+                "device_id": "1111",
+                "vendor": "QEMU",
+                "model": "Standard VGA",
+                "driver": "bochs-drm"
+              }
+            ],
             "disks": [
               {
                 "name": "nvme0n1",
@@ -351,6 +361,9 @@
               "/tmp",
               "/var/lib/containers",
               "/var/lib/docker"
+            ],
+            "entered": [
+              "/tmp/ree-venv-experiment"
             ],
             "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
           }
@@ -435,6 +448,16 @@
                   "compute_capability": "9.0"
                 }
               ],
+              "display_adapters": [
+                {
+                  "pci_address": "0000:00:01.0",
+                  "vendor_id": "1234",
+                  "device_id": "1111",
+                  "vendor": "QEMU",
+                  "model": "Standard VGA",
+                  "driver": "bochs-drm"
+                }
+              ],
               "disks": [
                 {
                   "name": "nvme0n1",
@@ -498,6 +521,9 @@
                 "/tmp",
                 "/var/lib/containers",
                 "/var/lib/docker"
+              ],
+              "entered": [
+                "/tmp/ree-venv-experiment"
               ],
               "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
             }
@@ -734,6 +760,16 @@
                 "compute_capability": "9.0"
               }
             ],
+            "display_adapters": [
+              {
+                "pci_address": "0000:00:01.0",
+                "vendor_id": "1234",
+                "device_id": "1111",
+                "vendor": "QEMU",
+                "model": "Standard VGA",
+                "driver": "bochs-drm"
+              }
+            ],
             "disks": [
               {
                 "name": "nvme0n1",
@@ -797,6 +833,9 @@
               "/tmp",
               "/var/lib/containers",
               "/var/lib/docker"
+            ],
+            "entered": [
+              "/tmp/ree-venv-experiment"
             ],
             "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
           }
@@ -949,6 +988,16 @@
                   "compute_capability": "9.0"
                 }
               ],
+              "display_adapters": [
+                {
+                  "pci_address": "0000:00:01.0",
+                  "vendor_id": "1234",
+                  "device_id": "1111",
+                  "vendor": "QEMU",
+                  "model": "Standard VGA",
+                  "driver": "bochs-drm"
+                }
+              ],
               "disks": [
                 {
                   "name": "nvme0n1",
@@ -1012,6 +1061,9 @@
                 "/tmp",
                 "/var/lib/containers",
                 "/var/lib/docker"
+              ],
+              "entered": [
+                "/tmp/ree-venv-experiment"
               ],
               "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
             }
@@ -1096,6 +1148,16 @@
                     "compute_capability": "9.0"
                   }
                 ],
+                "display_adapters": [
+                  {
+                    "pci_address": "0000:00:01.0",
+                    "vendor_id": "1234",
+                    "device_id": "1111",
+                    "vendor": "QEMU",
+                    "model": "Standard VGA",
+                    "driver": "bochs-drm"
+                  }
+                ],
                 "disks": [
                   {
                     "name": "nvme0n1",
@@ -1159,6 +1221,9 @@
                   "/tmp",
                   "/var/lib/containers",
                   "/var/lib/docker"
+                ],
+                "entered": [
+                  "/tmp/ree-venv-experiment"
                 ],
                 "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
               }
@@ -1395,6 +1460,16 @@
                 "compute_capability": "9.0"
               }
             ],
+            "display_adapters": [
+              {
+                "pci_address": "0000:00:01.0",
+                "vendor_id": "1234",
+                "device_id": "1111",
+                "vendor": "QEMU",
+                "model": "Standard VGA",
+                "driver": "bochs-drm"
+              }
+            ],
             "disks": [
               {
                 "name": "nvme0n1",
@@ -1458,6 +1533,9 @@
               "/tmp",
               "/var/lib/containers",
               "/var/lib/docker"
+            ],
+            "entered": [
+              "/tmp/ree-venv-experiment"
             ],
             "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
           }
@@ -1587,6 +1665,16 @@
                   "compute_capability": "9.0"
                 }
               ],
+              "display_adapters": [
+                {
+                  "pci_address": "0000:00:01.0",
+                  "vendor_id": "1234",
+                  "device_id": "1111",
+                  "vendor": "QEMU",
+                  "model": "Standard VGA",
+                  "driver": "bochs-drm"
+                }
+              ],
               "disks": [
                 {
                   "name": "nvme0n1",
@@ -1650,6 +1738,9 @@
                 "/tmp",
                 "/var/lib/containers",
                 "/var/lib/docker"
+              ],
+              "entered": [
+                "/tmp/ree-venv-experiment"
               ],
               "tool_digest": "sha256:a889a59984a19e6bc794263def72f893a56f17f851d8670188ba23a62e5d1e5e"
             }

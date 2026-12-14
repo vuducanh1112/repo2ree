@@ -30,19 +30,49 @@ OVER_BUDGET: Final = (
 )
 
 PROBE = rf"""
-r=$0; n=$1; b=$2; shift 2
+r=$0; n=$1; b=$2; k=$3; shift 3
 {{ uname -r; printf '\0'; cat /proc/version; printf '\0'; cat /proc/cmdline; }} > "$r.kernel" 2>/dev/null
 a=$(uname -m); s={picked("syft")}
 {{ printf '%s\n' "$a" > "$r.arch"; }} 2>/dev/null
 if [ ! -x "$s" ]; then
   {{ printf 'syft is not available for %s where the script ran\n' "$a" > "$r.unavailable"; }} 2>/dev/null
 else (
-  i=0
+  nl='
+'; o=$IFS; entered=
+  if [ "$k" = 1 ]; then
+    for d in "${{VIRTUAL_ENV-}}" "${{CONDA_PREFIX-}}"; do
+      case $d in /*) [ -d "$d" ] && entered="$entered$d$nl";; esac
+    done
+    IFS=:
+    for d in $PATH; do case $d in /?*/bin) [ -d "${{d%/bin}}" ] && entered="$entered${{d%/bin}}$nl";; esac; done
+    IFS=$o
+  fi
+  on_way() {{ IFS=$nl; for y in $entered; do IFS=$o; case $y in "$1"|"$1"/*) return 0;; esac; done; IFS=$o; return 1; }}
+  flags=; i=0
   for p do
     shift
-    if [ "$i" -lt "$n" ]; then set -- "$@" --exclude ".$p/**"; fi
+    if [ "$i" -lt "$n" ]; then
+      if ! on_way "$p"; then flags="$flags--exclude$nl.$p/**$nl"
+      else
+        IFS=$nl
+        for e in $entered; do
+          IFS=$o
+          case $e in "$p"|"$p"/*) printf '%s\n' "$e" >> "$r.entered";; *) continue;; esac
+          c=$p; rest=; case $e in "$p"/*) rest=${{e#"$p"/}};; esac
+          while [ -n "$rest" ]; do
+            for x in "$c"/* "$c"/.[!.]* "$c"/..?*; do
+              [ -e "$x" ] || [ -L "$x" ] || continue
+              on_way "$x" || flags="$flags--exclude$nl.$x$nl--exclude$nl.$x/**$nl"
+            done
+            c=$c/${{rest%%/*}}; case $rest in */*) rest=${{rest#*/}};; *) rest=;; esac
+          done
+        done
+        IFS=$o
+      fi
+    fi
     i=$((i + 1))
   done
+  set -f; IFS=$nl; set -- $flags; IFS=$o; set +f
   "$s" scan dir:/ -q "$@" -o "syft-json=$r.sbom" </dev/null >/dev/null 2>"$r.stderr" &
   w=$!; t=0
   while kill -0 "$w" 2>/dev/null; do
@@ -76,6 +106,7 @@ class SeenSoftware:
     tool_digest: Digest
     packages: int
     excluded: tuple[str, ...]
+    entered: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -93,7 +124,15 @@ class EnvironmentRecord:
         return self.path.with_name(f"{self.path.name}.{suffix}")
 
     def remove(self, *, keep_sbom: bool = False) -> None:
-        for suffix in ("kernel", "hardware", "arch", "unavailable", "stderr", *(() if keep_sbom else ("sbom",))):
+        for suffix in (
+            "kernel",
+            "hardware",
+            "arch",
+            "entered",
+            "unavailable",
+            "stderr",
+            *(() if keep_sbom else ("sbom",)),
+        ):
             with suppress(OSError):
                 self.part(suffix).unlink(missing_ok=True)
 
@@ -116,7 +155,8 @@ class EnvironmentSeen:
 
     def wrap(self, command: list[str]) -> list[str]:
         hardware = recording_hardware(self.record.part("hardware"), command)
-        probe = [self.record.path.name, str(len(self.excluded)), str(self.budget_s), *self.excluded]
+        entering = "1" if self.place == "experiment" else "0"
+        probe = [self.record.path.name, str(len(self.excluded)), str(self.budget_s), entering, *self.excluded]
         return ["sh", "-c", PROBE, *probe, *hardware]
 
     def described(self) -> str | None:
@@ -190,7 +230,16 @@ def _software(record: EnvironmentRecord, excluded: tuple[str, ...], tools: Injec
         tool_digest=injected.digest,
         packages=len(artifacts),
         excluded=excluded,
+        entered=_entered(record),
     )
+
+
+def _entered(record: EnvironmentRecord) -> tuple[str, ...]:
+    try:
+        listed = record.part("entered").read_text(errors="replace").splitlines()
+    except OSError:
+        return ()
+    return tuple(sorted({line for line in listed if line.startswith("/")}))
 
 
 def _last_line(path: Path) -> str:

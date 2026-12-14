@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from repo2ree_core.domain.ree.transitions import revision_of, validate_seal
 from repo2ree_core.persistence.directory import ReeDirectory
+from repo2ree_core.persistence.environment_sboms import named_sboms, prune
 from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_ree.model import Ree
 from repo2ree_ree.primitives import Digest
@@ -50,3 +51,4 @@ def save_ree(
         )
     validate_seal(ree)
     store.write_ree(ree)
+    prune(layout, named_sboms(ree))
