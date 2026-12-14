@@ -78,6 +78,10 @@ devPkgs.mkShell {
     # The tracing captures run under strace; the same static build ./tools.nix ships.
     pkgs.pkgsStatic.strace
 
+    # Boots working environments as virtual machines: KVM where the host has it,
+    # emulation otherwise, which is why every target is in, not only the host's.
+    qemu
+
     # Runs the git hooks in .pre-commit-config.yaml; every hook there is a
     # local command, so this is a dispatcher, not a dependency of the code.
     # The hook nixpkgs' pre-commit installs runs it by its store path; .envrc
