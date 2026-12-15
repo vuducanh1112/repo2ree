@@ -37,6 +37,7 @@ RUN useradd -m -u 1000 -s /bin/bash nixuser \
 WORKDIR /opt/repo2ree-devshell
 COPY flake.nix flake.lock ./
 COPY nix ./nix
+COPY file-access-recorder ./file-access-recorder
 RUN nix build .#devcontainer --out-link /opt/devcontainer \
     && nix develop --profile /nix/var/nix/profiles/repo2ree-devshell --command true
 ENV PATH="/opt/devcontainer/bin:${PATH}"

@@ -25,6 +25,7 @@ from repo2ree_core.execution.tracing import (
     network_of,
     processes_of,
     read_trace,
+    recording_files,
     traced_calls,
     tracing,
 )
@@ -208,14 +209,30 @@ class VariablesSeen:
 
 
 @dataclass(frozen=True)
+class FilesRecorded:
+    record: TraceRecord
+
+    def wrap(self, command: list[str]) -> list[str]:
+        return recording_files(self.record, command)
+
+    def described(self) -> str | None:
+        return None
+
+    def observe(self, observations: Observations) -> Observations:
+        return observations
+
+
+@dataclass(frozen=True)
 class Traced:
     record: TraceRecord
     root: tuple[str, ...] | None
     capture: CapturePolicy
+    recorded_files: bool = False
 
     def wrap(self, command: list[str]) -> list[str]:
-        calls = traced_calls(network=self.capture.captures("network"), file_access=self.capture.captures("file_access"))
-        return tracing(self.record, calls, command)
+        files = self.capture.captures("file_access")
+        calls = traced_calls(network=self.capture.captures("network"), file_access=files and not self.recorded_files)
+        return tracing(self.record, calls, command, recorded_files=files and self.recorded_files)
 
     def described(self) -> str | None:
         return None
@@ -225,13 +242,17 @@ class Traced:
         if tally is None:
             return self.failed(observations, why or "the trace could not be read")
         captures = self.capture.captures
+        files = captures("file_access") and tally.files_unrecorded is None
         return replace(
             observations,
             processes=processes_of(tally) if captures("processes") else TURNED_OFF,
             network=network_of(tally) if captures("network") else TURNED_OFF,
-            file_access=file_access_of(tally) if captures("file_access") else TURNED_OFF,
-            listing=complete_listing(tally) if captures("file_access") else None,
+            file_access=file_access_of(tally) if files else self.gap(tally.files_unrecorded, "file_access"),
+            listing=complete_listing(tally) if files else None,
         )
+
+    def gap(self, detail: str | None, capture: Capture) -> NotCaptured:
+        return _failed(detail or "the trace could not be read") if self.capture.captures(capture) else TURNED_OFF
 
     def failed(self, observations: Observations, detail: str) -> Observations:
         self.record.remove()
@@ -255,12 +276,24 @@ def _failed(detail: str) -> NotCaptured:
 def injected_for(run: ScriptRun) -> tuple[InjectedTool, ...]:
     observes = run.observed_environment is not None or run.observed_experiment_environment is not None
     traces = any(run.capture.captures(capture) for capture in _TRACED)
-    return (*(("syft",) if observes else ()), *(("strace",) if traces else ()))
+    records_files = _records_files(run)
+    return (
+        *(("syft",) if observes else ()),
+        *(("strace",) if traces else ()),
+        *(("ree-file-access-recorder",) if records_files else ()),
+    )
+
+
+def _records_files(run: ScriptRun) -> bool:
+    return run.script is not None and run.capture.captures("file_access")
 
 
 def layers_of(run: ScriptRun, tools: InjectedTools) -> tuple[Layer, ...]:
     workspace = run.workspace.resolve()
     layers: list[Layer] = []
+    trace_record = new_trace_record(workspace)
+    if _records_files(run):
+        layers.append(FilesRecorded(trace_record))
     before_activation = None
     if run.capture.captures("variables"):
         before_activation = VariableSnapshot(new_record(workspace)) if run.activation is not None else None
@@ -276,7 +309,7 @@ def layers_of(run: ScriptRun, tools: InjectedTools) -> tuple[Layer, ...]:
         layers.append(Activation(run.activation, alone=run.script is None))
     if any(run.capture.captures(capture) for capture in _TRACED):
         root = ("sh", run.script) if run.script is not None else None
-        layers.append(Traced(new_trace_record(workspace), root, run.capture))
+        layers.append(Traced(trace_record, root, run.capture, recorded_files=_records_files(run)))
     if before_activation is not None:
         layers.append(before_activation)
     if run.observed_environment is not None:

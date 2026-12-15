@@ -80,6 +80,12 @@ let
       pkg = pkgs.pkgsStatic.strace;
       bin = "strace";
     };
+    # The file access capture records with this where the kernel lets it (Linux 5.8 or later),
+    # and with strace where it does not.
+    ree-file-access-recorder = {
+      pkg = import ./file-access-recorder.nix { inherit pkgs; };
+      bin = "ree-file-access-recorder";
+    };
   };
 
   frozenBoot = import ./frozen-boot.nix { inherit pkgs; };

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.no_code_comments import main, stripped
+from scripts.no_code_comments import main, rust_stripped, stripped
 
 
 def test_comments_and_docstrings_go_and_pragmas_stay() -> None:
@@ -50,3 +50,41 @@ def test_the_check_fails_on_a_comment_and_fix_removes_it(tmp_path: Path) -> None
     assert main(["--fix", str(path)]) == 0
     assert path.read_text() == "x = 1\n"
     assert main([str(path)]) == 0
+
+
+def test_rust_comments_of_every_kind_go() -> None:
+    source = (
+        "//! The crate.\n"
+        "\n"
+        "/// A thing.\n"
+        "fn run() -> u8 { // trailing\n"
+        "    /* inline /* nested */ still */ 1\n"
+        "    /*\n"
+        "     * a block\n"
+        "     */\n"
+        "}\n"
+    )
+
+    assert rust_stripped(source) == "\nfn run() -> u8 {\n     1\n}\n"
+
+
+def test_rust_text_that_only_looks_like_a_comment_stays() -> None:
+    source = (
+        'const URL: &str = "https://example.org/a//b";\n'
+        'const RAW: &str = r#"say "// not a comment" here"#;\n'
+        "const SLASH: char = '/';\n"
+        "const QUOTE: char = '\\'';\n"
+        "fn borrow<'a>(text: &'a str) -> &'a str { text }\n"
+        'const ESCAPED: &str = "a \\" // still a string";\n'
+    )
+
+    assert rust_stripped(source) == source
+
+
+def test_the_check_reads_rust_files_too(tmp_path: Path) -> None:
+    path = tmp_path / "main.rs"
+    path.write_text("fn main() {} // done\n")
+
+    assert main([str(path)]) == 1
+    assert main(["--fix", str(path)]) == 0
+    assert path.read_text() == "fn main() {}\n"

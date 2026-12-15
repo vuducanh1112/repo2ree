@@ -1,0 +1,23 @@
+[package]
+name = "file-access-recorder"
+version = "0.1.0"
+edition = "2021"
+description = "Records the files a command and every process it starts open, change and remove, without root"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "ree-file-access-recorder"
+path = "src/main.rs"
+
+[features]
+broken-contract = []
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -77,6 +77,13 @@ devPkgs.mkShell {
 
     # The tracing captures run under strace; the same static build ./tools.nix ships.
     pkgs.pkgsStatic.strace
+    # The file access capture's recorder, the build ./tools.nix ships, and the toolchain that
+    # builds it, for working on ../file-access-recorder.
+    (import ./file-access-recorder.nix { inherit pkgs; })
+    pkgs.cargo
+    pkgs.rustc
+    pkgs.clippy
+    pkgs.rustfmt
 
     # Boots working environments as virtual machines: KVM where the host has it,
     # emulation otherwise, which is why every target is in, not only the host's.

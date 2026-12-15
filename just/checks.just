@@ -129,11 +129,21 @@ check-tooling: (check-package `python scripts/workspace.py tooling`)
 test-tooling:
     for package in $(python scripts/workspace.py tooling); do pytest "$package/tests"; done
 
+# Static checks for the file access recorder: rustfmt and clippy, warnings refused.
+[group('Checks')]
+check-recorder: _check-write-hint
+    cd file-access-recorder && cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings
+
+# Tests for the file access recorder, its records of real commands among them.
+[group('Tests')]
+test-recorder:
+    cd file-access-recorder && cargo test --locked --all-features
+
 # Run every static analysis check.
 [group('Checks')]
-check: check-docs check-no-code-comments check-scripts check-nix check-gui check-backend check-assurance check-tooling check-closures check-schemas check-rule-shape check-vocabulary
+check: check-docs check-no-code-comments check-scripts check-nix check-gui check-backend check-assurance check-tooling check-closures check-schemas check-rule-shape check-vocabulary check-recorder
 
 # Run every container-free unit test suite.
 [group('Tests')]
 [parallel]
-test-unit: test-scripts test-gui test-backend-unit test-assurance test-tooling
+test-unit: test-scripts test-gui test-backend-unit test-assurance test-tooling test-recorder

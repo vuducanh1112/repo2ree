@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Annotated, Literal
 from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt, TypeAdapter, ValidationError
 
 from repo2ree_core.execution.tools import TOOLS_DIR, picked
 from repo2ree_ree.capture import NotCaptured, RunCaptures
@@ -45,18 +49,28 @@ FILE_CALLS = (
     "truncate",
 )
 PROBE = "-f --seccomp-bpf -qq -o /dev/null -e trace=connect true"
+RECORDER = picked("ree-file-access-recorder")
 
 TRACER = rf"""
-r=$0; t=$1; shift; s={picked("strace")}
+r=$0; t=$1; f=$2; shift 2; s={picked("strace")}
 if ! ( : > "$r" && : > "$r.stderr" ) 2>/dev/null; then exec "$@"; fi
 if [ ! -x "$s" ]; then
   {{ printf 'strace is not available for %s where the script ran\n' "$(uname -m)" > "$r.unavailable"; }} 2>/dev/null
   exec "$@"; fi
 p=$("$s" {PROBE} 2>&1) && [ -z "$p" ] || {{
   {{ printf '%s\n' "${{p:-the trial trace failed}}" > "$r.unavailable"; }} 2>/dev/null; exec "$@"; }}
+if [ -n "$f" ]; then
+  if [ -x {RECORDER} ] && {RECORDER} --probe 2>/dev/null && : > "$r.recorder"; then :; else t="$t,$f"; fi
+fi
 exec 3>&2
 exec "$s" -f --seccomp-bpf -qq -e signal=none -s 256 -o "$r" -e "trace=$t" \
   -- sh -c 'exec 2>&3 3>&-; exec "$@"' sh "$@" 2>>"$r.stderr"
+"""
+
+RECORDING = rf"""
+r=$0
+if [ -e "$r.recorder" ]; then exec {RECORDER} --output "$r.files" -- "$@"; fi
+exec "$@"
 """
 
 _LINE = re.compile(r"^(\d+)\s+(.*)$")
@@ -91,8 +105,16 @@ class TraceRecord:
     def stderr(self) -> Path:
         return self.path.with_name(f"{self.path.name}.stderr")
 
+    @property
+    def recorder(self) -> Path:
+        return self.path.with_name(f"{self.path.name}.recorder")
+
+    @property
+    def files(self) -> Path:
+        return self.path.with_name(f"{self.path.name}.files")
+
     def remove(self) -> None:
-        for path in (self.path, self.unavailable, self.stderr):
+        for path in (self.path, self.unavailable, self.stderr, self.recorder, self.files):
             with suppress(OSError):
                 path.unlink(missing_ok=True)
 
@@ -106,8 +128,13 @@ def traced_calls(*, network: bool, file_access: bool) -> str:
     return ",".join(calls)
 
 
-def tracing(record: TraceRecord, calls: str, command: list[str]) -> list[str]:
-    return ["sh", "-c", TRACER, record.path.name, calls, *command]
+def tracing(record: TraceRecord, calls: str, command: list[str], *, recorded_files: bool = False) -> list[str]:
+    files = ",".join(FILE_CALLS) if recorded_files else ""
+    return ["sh", "-c", TRACER, record.path.name, calls, files, *command]
+
+
+def recording_files(record: TraceRecord, command: list[str]) -> list[str]:
+    return ["sh", "-c", RECORDING, record.path.name, *command]
 
 
 def failed(detail: str) -> NotCaptured:
@@ -124,6 +151,51 @@ class _Call:
     error: str
 
 
+RecordedCall = Literal[
+    "openat",
+    "openat2",
+    "open",
+    "creat",
+    "rename",
+    "renameat",
+    "renameat2",
+    "unlink",
+    "unlinkat",
+    "mkdir",
+    "mkdirat",
+    "truncate",
+]
+
+
+class _Line(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class RecordedAccess(_Line):
+    event: Literal["access"]
+    call: RecordedCall
+    path: str
+    to: str | None = None
+    flags: NonNegativeInt | None = None
+    found: bool | None = None
+
+
+class RecordedRepeat(_Line):
+    event: Literal["repeated"]
+    line: NonNegativeInt
+    times: PositiveInt
+
+
+class RecordingRefused(_Line):
+    event: Literal["unrecorded"]
+    detail: str
+
+
+RecordedLine = Annotated[RecordedAccess | RecordedRepeat | RecordingRefused, Field(discriminator="event")]
+_RECORDED: TypeAdapter[RecordedAccess | RecordedRepeat | RecordingRefused] = TypeAdapter(RecordedLine)
+_OPENED_FOR_WRITING = 0o1 | 0o2 | 0o100 | 0o1000 | 0o2000
+
+
 @dataclass
 class Tally:
     started: int = 0
@@ -132,6 +204,7 @@ class Tally:
         default_factory=Counter
     )
     files: Counter[tuple[str, FileAccessKind]] = field(default_factory=Counter)
+    files_unrecorded: str | None = None
 
 
 def read_trace(record: TraceRecord, root: tuple[str, ...] | None) -> tuple[Tally | None, str | None]:
@@ -147,6 +220,8 @@ def read_trace(record: TraceRecord, root: tuple[str, ...] | None) -> tuple[Tally
         if complaint:
             return None, f"strace reported, so the trace may be incomplete: {complaint.splitlines()[-1]}"
         tally = _tally(record.path, root)
+        if tally is not None and record.recorder.is_file():
+            tally.files_unrecorded = _recorded_files(record.files, tally)
     except (OSError, ValueError) as exc:
         return None, f"the trace could not be read: {exc}"
     finally:
@@ -154,6 +229,47 @@ def read_trace(record: TraceRecord, root: tuple[str, ...] | None) -> tuple[Tally
     if tally is None:
         return None, _DOCKER
     return tally, None
+
+
+def _recorded_files(path: Path, tally: Tally) -> str | None:
+    if not path.is_file():
+        return "the file access recorder wrote no record: the script may have removed it"
+    accesses: list[RecordedAccess] = []
+    repeats: dict[int, int] = {}
+    with path.open(encoding="utf-8", errors="surrogateescape") as lines:
+        for number, text in enumerate(lines):
+            if not text.endswith("\n"):
+                break
+            try:
+                line = _RECORDED.validate_python(json.loads(text))
+            except (ValueError, ValidationError):
+                return f"the file access record could not be read at line {number + 1}"
+            if isinstance(line, RecordingRefused):
+                return f"the file access recorder could not record: {line.detail}"
+            if isinstance(line, RecordedRepeat):
+                repeats[line.line] = line.times
+            else:
+                accesses.append(line)
+    for number, access in enumerate(accesses):
+        if access.found is not False and access.path and access.to != "":
+            _count_recorded(access, 1 + repeats.get(number, 0), tally)
+    return None
+
+
+def _count_recorded(access: RecordedAccess, times: int, tally: Tally) -> None:
+    call = access.call
+    if call in ("openat", "openat2", "open", "creat"):
+        written = call == "creat" or bool((access.flags or 0) & _OPENED_FOR_WRITING)
+        tally.files[(access.path, "written" if written else "read")] += times
+    elif call in ("rename", "renameat", "renameat2"):
+        tally.files[(access.path, "renamed_from")] += times
+        if access.to is not None:
+            tally.files[(access.to, "renamed_to")] += times
+    else:
+        kind: FileAccessKind = (
+            "deleted" if "unlink" in call else "created_directory" if "mkdir" in call else "truncated"
+        )
+        tally.files[(access.path, kind)] += times
 
 
 def processes_of(tally: Tally) -> ProcessesStarted:

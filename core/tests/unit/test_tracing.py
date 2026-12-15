@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import platform
+import shutil
 import sys
 from pathlib import Path
 
@@ -8,10 +10,12 @@ import pytest
 
 from repo2ree_core.evidence.review.comparison import compared_traces_of
 from repo2ree_core.execution import tools as tools_module
+from repo2ree_core.execution import tracing as tracing_module
 from repo2ree_core.execution.capture import CapturePolicy
 from repo2ree_core.execution.scripts import ScriptOutcome, ScriptRun, run_script
 from repo2ree_core.execution.tools import TOOLS_DIR
 from repo2ree_core.execution.tracing import RECORD_PREFIX, TraceRecord, described_traced, read_trace
+from repo2ree_protocol.tools import find_tool
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.reserved_paths import RESERVED_ACTIVATE_EXPERIMENT_ENVIRONMENT_SCRIPT
 from repo2ree_ree.tracing import (
@@ -107,6 +111,151 @@ def test_file_access_is_off_by_default_and_names_what_the_script_changed_when_on
         ("out/b.txt", "renamed_to"),
         ("out/b.txt", "deleted"),
     } <= changed
+
+
+RECORDER_NAME = "ree-file-access-recorder"
+FILES_SCRIPT = (
+    "for i in 1 2 3; do cat data.txt > /dev/null; done\n"
+    "cat missing.txt 2>/dev/null\nmkdir -p out\nmv data.txt out/data.txt\n"
+)
+FILES_SEEN = {
+    ("data.txt", "read", 3),
+    ("data.txt", "renamed_from", 1),
+    ("out/data.txt", "renamed_to", 1),
+    ("out", "created_directory", 1),
+}
+
+
+def _files_run(workspace: Path) -> set[tuple[str, str, int]]:
+    (workspace / "data.txt").write_text("x\n")
+    outcome = _run(workspace)
+    assert outcome.captured is not None
+    files = outcome.captured.file_access
+    assert isinstance(files, FileAccess), files
+    assert isinstance(outcome.captured.processes, ProcessesStarted)
+    return {(access.file, access.access, access.times) for access in files.accesses}
+
+
+def _recorder_only(monkeypatch: pytest.MonkeyPatch, recorder: str | None) -> None:
+    monkeypatch.setattr(tools_module, "find_tool", lambda name: recorder if name == RECORDER_NAME else find_tool(name))
+
+
+@pytest.mark.skipif(shutil.which(RECORDER_NAME) is None, reason="the file access recorder is not built here")
+def test_where_the_recorder_can_record_it_records_the_file_access_and_strace_the_rest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read = tracing_module._recorded_files
+    recorded: list[str | None] = []
+
+    def spied(path: Path, tally: tracing_module.Tally) -> str | None:
+        recorded.append(read(path, tally))
+        return recorded[-1]
+
+    monkeypatch.setattr(tracing_module, "_recorded_files", spied)
+    workspace = _workspace(tmp_path, FILES_SCRIPT)
+
+    seen = _files_run(workspace)
+
+    assert recorded == [None], "the recorder's record was read, and it recorded"
+    assert seen >= FILES_SEEN
+    assert not {file for file, _, _ in seen if "missing" in file}
+    assert not list(workspace.glob(f"{RECORD_PREFIX}*"))
+
+
+def test_without_the_recorder_strace_records_the_same_file_access(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _recorder_only(monkeypatch, None)
+
+    seen = _files_run(_workspace(tmp_path, FILES_SCRIPT))
+
+    assert seen >= FILES_SEEN
+    assert not {file for file, _, _ in seen if "missing" in file}
+
+
+def test_a_recorder_this_kernel_refuses_leaves_the_file_access_to_strace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refusing = tmp_path / RECORDER_NAME
+    refusing.write_text("#!/bin/sh\necho 'seccomp refused the filter' >&2\nexit 1\n")
+    refusing.chmod(0o755)
+    _recorder_only(monkeypatch, str(refusing))
+
+    seen = _files_run(_workspace(tmp_path / "workspace", FILES_SCRIPT))
+
+    assert seen >= FILES_SEEN
+
+
+def _recorded(tmp_path: Path, strace: str, recorder: list[object] | str) -> TraceRecord:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    record = _trace(tmp_path, strace)
+    record.recorder.write_text("")
+    text = recorder if isinstance(recorder, str) else "".join(json.dumps(line) + "\n" for line in recorder)
+    record.files.write_text(text)
+    return record
+
+
+_STARTED = f'10  execve("/bin/sh", ["sh", "{STEP}"], 0x1 /* 3 vars */) = 0\n'
+
+
+def test_the_recorders_record_counts_repeats_and_leaves_out_what_was_not_there_or_named_nothing(tmp_path: Path) -> None:
+    record = _recorded(
+        tmp_path,
+        _STARTED,
+        [
+            {"event": "access", "call": "openat", "path": "data.csv", "flags": 0, "found": True},
+            {"event": "access", "call": "openat", "path": "gone.csv", "flags": 0, "found": False},
+            {"event": "access", "call": "openat", "path": "out.csv", "flags": 0o1101, "found": None},
+            {"event": "access", "call": "renameat2", "path": "out.csv", "to": "final.csv"},
+            {"event": "access", "call": "unlinkat", "path": "tmp"},
+            {"event": "access", "call": "openat", "path": "", "flags": 0, "found": True},
+            {"event": "access", "call": "renameat2", "path": "a", "to": ""},
+            {"event": "repeated", "line": 0, "times": 4},
+        ],
+    )
+
+    tally, why = read_trace(record, ("sh", STEP))
+
+    assert why is None
+    assert tally is not None
+    assert tally.files_unrecorded is None
+    assert dict(tally.files) == {
+        ("data.csv", "read"): 5,
+        ("out.csv", "written"): 1,
+        ("out.csv", "renamed_from"): 1,
+        ("final.csv", "renamed_to"): 1,
+        ("tmp", "deleted"): 1,
+    }
+    assert not record.files.exists()
+    assert not record.recorder.exists()
+
+
+def test_a_recorder_that_could_not_record_fails_the_file_access_alone(tmp_path: Path) -> None:
+    refused = _recorded(tmp_path / "refused", _STARTED, [{"event": "unrecorded", "detail": "no socket"}])
+    (tmp_path / "missing").mkdir()
+    missing = _trace(tmp_path / "missing", _STARTED)
+    missing.recorder.write_text("")
+
+    refused_tally, refused_why = read_trace(refused, ("sh", STEP))
+    missing_tally, _ = read_trace(missing, ("sh", STEP))
+
+    assert refused_why is None
+    assert refused_tally is not None
+    assert refused_tally.files_unrecorded == "the file access recorder could not record: no socket"
+    assert missing_tally is not None
+    assert missing_tally.files_unrecorded is not None
+    assert "wrote no record" in missing_tally.files_unrecorded
+
+
+def test_a_record_cut_short_keeps_what_it_had_written(tmp_path: Path) -> None:
+    whole = json.dumps({"event": "access", "call": "openat", "path": "a.txt", "flags": 0, "found": True})
+    record = _recorded(tmp_path, _STARTED, whole + '\n{"event": "acc')
+
+    tally, _ = read_trace(record, ("sh", STEP))
+
+    assert tally is not None
+    assert tally.files_unrecorded is None
+    assert dict(tally.files) == {("a.txt", "read"): 1}
 
 
 def test_the_trace_leaves_the_script_its_stderr_and_its_exit_code(tmp_path: Path) -> None:

@@ -82,9 +82,81 @@ def stripped(source: str) -> str:
     return "".join(kept)
 
 
+def rust_stripped(source: str) -> str:
+    kept: list[str] = []
+    removed_on: set[int] = set()
+    line = 0
+    at = 0
+    end = len(source)
+
+    def take(until: int) -> None:
+        nonlocal at, line
+        piece = source[at:until]
+        kept.append(piece)
+        line += piece.count("\n")
+        at = until
+
+    def drop(until: int) -> None:
+        nonlocal at, line
+        piece = source[at:until]
+        removed_on.update(range(line, line + piece.count("\n") + 1))
+        kept.append("\n" * piece.count("\n"))
+        line += piece.count("\n")
+        at = until
+
+    while at < end:
+        character = source[at]
+        if source.startswith("//", at):
+            newline = source.find("\n", at)
+            drop(end if newline < 0 else newline)
+        elif source.startswith("/*", at):
+            depth, scan = 1, at + 2
+            while scan < end and depth:
+                if source.startswith("/*", scan):
+                    depth, scan = depth + 1, scan + 2
+                elif source.startswith("*/", scan):
+                    depth, scan = depth - 1, scan + 2
+                else:
+                    scan += 1
+            drop(scan)
+        elif raw := _RAW_STRING.match(source, at) if _starts_token(source, at) else None:
+            closing = '"' + "#" * len(raw.group(1))
+            found = source.find(closing, raw.end())
+            take(end if found < 0 else found + len(closing))
+        elif character == '"':
+            scan = at + 1
+            while scan < end and source[scan] != '"':
+                scan += 2 if source[scan] == "\\" else 1
+            take(min(scan + 1, end))
+        elif character == "'" and (literal := _CHARACTER.match(source, at)):
+            take(literal.end())
+        else:
+            take(at + 1)
+    lines = "".join(kept).split("\n")
+    result = [
+        text.rstrip() if number in removed_on else text
+        for number, text in enumerate(lines)
+        if number not in removed_on or text.strip()
+    ]
+    joined = "\n".join(result)
+    return joined if not source.endswith("\n") or joined.endswith("\n") else joined + "\n"
+
+
+_RAW_STRING = re.compile(r'(?:b|c)?r(#*)"')
+_CHARACTER = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\}|.)|[^\\'\n])'")
+
+
+def _starts_token(source: str, at: int) -> bool:
+    return at == 0 or not (source[at - 1].isalnum() or source[at - 1] == "_")
+
+
+def _stripped(path: Path, source: str) -> str:
+    return rust_stripped(source) if path.suffix == ".rs" else stripped(source)
+
+
 def _tracked() -> list[Path]:
     listed = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py"],
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py", "*.rs"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -101,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     commented = []
     for path in args.paths or _tracked():
         source = path.read_text(encoding="utf-8")
-        result = stripped(source)
+        result = _stripped(path, source)
         if result == source:
             continue
         if args.fix:

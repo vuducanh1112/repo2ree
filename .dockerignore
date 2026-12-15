@@ -8,6 +8,7 @@
 **/.mypy_cache
 **/.ruff_cache
 **/tests
+**/target
 gui/node_modules
 gui/dist
 test-artifacts

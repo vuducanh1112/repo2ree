@@ -14,7 +14,7 @@ from repo2ree_core.digests import digest_file
 from repo2ree_protocol.tools import find_tool, tool_env_var
 from repo2ree_ree.digest import Digest
 
-InjectedTool = Literal["syft", "strace"]
+InjectedTool = Literal["syft", "strace", "ree-file-access-recorder"]
 Arch = Literal["x86_64", "aarch64"]
 ARCHES: tuple[Arch, ...] = get_args(Arch)
 TOOLS_DIR = ".workspace-tools"
