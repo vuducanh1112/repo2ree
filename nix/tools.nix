@@ -65,6 +65,10 @@ let
       pkg = pkgs.gzip;
       bin = "gzip";
     };
+    zstd = {
+      pkg = pkgs.zstd;
+      bin = "zstd";
+    };
     shellcheck = {
       pkg = pkgs.shellcheck;
       bin = "shellcheck";

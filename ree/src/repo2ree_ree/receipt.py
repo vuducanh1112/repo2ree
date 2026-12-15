@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from repo2ree_ree.capture import NotCaptured, RunCaptures, ScriptCaptures
 from repo2ree_ree.environment import EnvironmentObservation
-from repo2ree_ree.frozen import LeftOut
+from repo2ree_ree.frozen import KernelLookup, LeftOut
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
     ArtifactPath,
@@ -296,6 +296,7 @@ class FreezeWorkingEnvironmentReceipt(ReceiptEnvelope):
         min_length=1, description="The steps whose complete file access lists the freeze took, each once."
     )
     arch: FrozenArch = Field(description="The machine architecture the frozen programs run on.")
+    kernel: KernelLookup = Field(description="Where the kernel the steps ran on is published, or why it is not.")
     root_digest: RootArchiveDigest
     manifest_digest: RootManifestDigest
     files: int = Field(ge=0)

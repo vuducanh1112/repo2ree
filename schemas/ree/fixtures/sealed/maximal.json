@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:a3d853240c8f114bbb0a5ff277e18c918afbe4472239a66b5fb32f7e2bd5afc9",
+    "ree_digest": "sha256:15e76999a3859664d2268f02cf9ba44bb1b263ecea679eaa72b076c2d2f03c90",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -1855,6 +1855,29 @@
           }
         ],
         "arch": "x86_64",
+        "kernel": {
+          "lookup": "published",
+          "release": "7.0.0-48-generic",
+          "version": "Linux version 7.0.0-48-generic (buildd@lcy02-amd64-070) (x86_64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU ld (GNU Binutils for Ubuntu) 2.46) #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026",
+          "distribution": "ubuntu",
+          "architecture": "amd64",
+          "packages": [
+            {
+              "name": "linux-image-unsigned-7.0.0-48-generic",
+              "version": "7.0.0-48.48",
+              "url": "https://launchpad.net/ubuntu/+archive/primary/+files/linux-image-unsigned-7.0.0-48-generic_7.0.0-48.48_amd64.deb",
+              "sha256": "sha256:c995ae110306d1f771496210556af90885080bb851d1b9943d5cead7390eb4cd",
+              "size": 17735872
+            },
+            {
+              "name": "linux-modules-7.0.0-48-generic",
+              "version": "7.0.0-48.48",
+              "url": "https://launchpad.net/ubuntu/+archive/primary/+files/linux-modules-7.0.0-48-generic_7.0.0-48.48_amd64.deb",
+              "sha256": "sha256:0f87d62c2a7204e4e27e7b7f7a3915d39b920fc1fac145fc315564b2d3a0f39b",
+              "size": 169738432
+            }
+          ]
+        },
         "root_digest": "sha256:5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d",
         "manifest_digest": "sha256:6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
         "files": 2817,

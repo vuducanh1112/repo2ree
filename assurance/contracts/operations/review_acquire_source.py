@@ -3,6 +3,7 @@ from __future__ import annotations
 from repo2ree_protocol.command import ReviewAcquireSourceArgs, ReviewAcquireSourceCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import ReviewAcquireSourceOutputs
+from repo2ree_ree.frozen import PublishedKernel
 from repo2ree_ree.layout import (
     ACQUIRE_SCRIPT,
     ARTIFACTS,
@@ -72,13 +73,17 @@ def the_review_is_opened_as_asked(after: ReviewRecord, args: ReviewAcquireSource
     )
 
 
-def a_frozen_review_opens_only_on_the_frozen_root_the_ree_carries(reviewed: Ree, args: ReviewAcquireSourceArgs) -> bool:
+def a_frozen_review_opens_only_on_a_frozen_root_with_a_published_kernel(
+    reviewed: Ree, args: ReviewAcquireSourceArgs
+) -> bool:
     if args.launch.mode != "frozen":
         return True
     carried = f"{ARTIFACTS}/{WORKING_ENVIRONMENT}/{ROOT_ARCHIVE}" in {
         entry.path for entry in reviewed.subject.contents.entries
     }
-    return carried and reviewed.subject.receipts.freeze_working_environment is not None
+    freeze = reviewed.subject.receipts.freeze_working_environment
+    published = freeze is not None and isinstance(freeze.kernel, PublishedKernel)
+    return carried and published
 
 
 def the_review_names_the_ree_it_reviews(after: ReviewRecord, reviewed: Ree) -> bool:
@@ -189,7 +194,7 @@ def check(
     assert comparison is not None
     assert the_source_is_acquired_on_the_basis_asked(reviewed, args, comparison)
     assert the_review_is_opened_as_asked(after, args)
-    assert a_frozen_review_opens_only_on_the_frozen_root_the_ree_carries(reviewed, args)
+    assert a_frozen_review_opens_only_on_a_frozen_root_with_a_published_kernel(reviewed, args)
     assert the_review_names_the_ree_it_reviews(after, reviewed)
     assert an_acquisition_starts_the_review_afresh(after, receipt)
     assert the_receipt_is_this_attempts(receipt, attempt)

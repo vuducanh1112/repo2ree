@@ -18,6 +18,7 @@ from repo2ree_core.execution.launch import Launch, declared_launch
 from repo2ree_core.execution.tracing import described_traced
 from repo2ree_core.execution.variables import described
 from repo2ree_core.freezing.boot import frozen_launch
+from repo2ree_core.freezing.kernels import CurlArchive
 from repo2ree_core.operations.steps.source_repository import lay_review_repository
 from repo2ree_core.operations.steps.working_environment import (
     OBSERVING_BOTH,
@@ -38,6 +39,7 @@ from repo2ree_protocol.result import ActionResult
 from repo2ree_ree.capture import Capture, OptInCapture
 from repo2ree_ree.digest import Digest
 from repo2ree_ree.environment import EnvironmentObservation
+from repo2ree_ree.frozen import PublishedKernel
 from repo2ree_ree.hardware import HardwareComparison
 from repo2ree_ree.model import Ree, ReeDefinition
 from repo2ree_ree.primitives import VariableName
@@ -339,7 +341,7 @@ def review_launch(
     receipt = ree.subject.receipts.freeze_working_environment
     if receipt is None:
         raise ReePreconditionError("the REE holds no frozen working environment to boot")
-    return frozen_launch(receipt, layout.root_archive, review.runs)
+    return frozen_launch(receipt, layout.root_archive, review.runs, archive=CurlArchive())
 
 
 def unfrozen(ree: Ree, layout: ReeLayout, launch: ReviewLaunch) -> str | None:
@@ -349,6 +351,9 @@ def unfrozen(ree: Ree, layout: ReeLayout, launch: ReviewLaunch) -> str | None:
         return "the REE holds no frozen working environment to review in: review with another launch"
     if not layout.root_archive.is_file():
         return "the REE was sealed without its frozen working environment: review with another launch"
+    kernel = ree.subject.receipts.freeze_working_environment.kernel
+    if not isinstance(kernel, PublishedKernel):
+        return f"the freeze found no published kernel to boot ({kernel.reason}): review with another launch"
     return None
 
 

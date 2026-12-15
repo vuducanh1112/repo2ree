@@ -1,12 +1,12 @@
 # ----------------------------------------------------------------
 # What boots a frozen working environment as a virtual machine.
 #
-# The root a freeze copied from the author's machine has no kernel and no
-# init of its own that ree could trust to start it. These pieces do: a
-# kernel, and an initramfs fragment holding an init, a static busybox and
-# the modules that reach the virtio network and the 9p share. ree appends
-# the frozen root as a second cpio to the fragment, which the kernel
-# unpacks over it, and boots the result under QEMU.
+# The kernel is not here: ree looks up the one the author's steps ran on
+# in its distribution's archive and adds its virtio and 9p modules as a
+# cpio of their own. These pieces are the rest: QEMU, and an initramfs
+# fragment holding an init and a static busybox. ree appends the modules
+# and then the frozen root to the fragment, which the kernel unpacks in
+# turn, and boots the result under QEMU.
 #
 # The init mounts the workspace over 9p at the host's path, runs the
 # command the launcher left there with the machine's own /bin/sh, writes
@@ -15,22 +15,7 @@
 { pkgs }:
 
 let
-  kernel = pkgs.linuxPackages_6_12.kernel;
-  imageName = if pkgs.stdenv.hostPlatform.isAarch64 then "Image" else "bzImage";
-  kernelImage = pkgs.runCommand "frozen-kernel" { } "cp ${kernel}/${imageName} $out";
-  modules = pkgs.makeModulesClosure {
-    kernel = kernel.modules;
-    firmware = pkgs.runCommand "no-firmware" { } "mkdir -p $out/lib/firmware";
-    rootModules = [
-      "virtio_pci"
-      "virtio_mmio"
-      "virtio_net"
-      "9pnet_virtio"
-      "9p"
-    ];
-  };
   busybox = pkgs.pkgsStatic.busybox;
-  modprobe = "${pkgs.kmod}/bin/modprobe";
   init = pkgs.writeScript "init" ''
     #!${busybox}/bin/sh
     export PATH=${busybox}/bin
@@ -43,9 +28,9 @@ let
     mount -t tmpfs tmpfs /tmp
     mount -t tmpfs tmpfs /dev/shm
     mount -t tmpfs tmpfs /run
-    for m in virtio_pci virtio_mmio virtio_net 9pnet_virtio 9p; do
-      ${modprobe} -d ${modules} "$m" 2>/dev/null
-    done
+    if [ -f /frozen-modules/order ]; then
+      while read -r m; do insmod "/frozen-modules/$m.ko"; done < /frozen-modules/order
+    fi
     ws=$(sed -n 's/.* ws=\([^ ]*\).*/\1/p' /proc/cmdline)
     run=$(sed -n 's/.* run=\([^ ]*\).*/\1/p' /proc/cmdline)
     mkdir -p "$ws"
@@ -75,10 +60,7 @@ let
     poweroff -f
   '';
   closure = pkgs.closureInfo {
-    rootPaths = [
-      init
-      modules
-    ];
+    rootPaths = [ init ];
   };
   boot =
     pkgs.runCommand "frozen-boot.cpio"
@@ -96,12 +78,10 @@ in
 {
   bins = {
     qemu-system = qemuSystem;
-    frozen-kernel = "${kernelImage}";
     frozen-boot = "${boot}";
   };
   roots = [
     pkgs.qemu_kvm
-    kernelImage
     boot
   ];
 }

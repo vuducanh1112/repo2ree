@@ -6,8 +6,9 @@ from evidence_invariants import FROZEN_MANIFEST, FROZEN_ROOT
 from repo2ree_protocol.command import FreezeWorkingEnvironmentArgs, FreezeWorkingEnvironmentCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import FreezeWorkingEnvironmentOutputs
+from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel
 from repo2ree_ree.model import Ree
-from repo2ree_ree.receipt import FreezeWorkingEnvironmentReceipt
+from repo2ree_ree.receipt import FreezeWorkingEnvironmentReceipt, FrozenStep
 
 
 def a_freeze_is_refused_unless_a_draft_has_a_list_to_take(before: Ree, attempt: CompletedOperation) -> bool:
@@ -53,6 +54,31 @@ def the_result_reports_the_receipt(
     )
 
 
+def _working_environment(ree: Ree, step: FrozenStep) -> EnvironmentObservation | None:
+    receipts = ree.subject.receipts
+    name = str(step.experiment_name)
+    if step.step == "check_working_environment" and receipts.check_working_environment is not None:
+        return receipts.check_working_environment.working_environment
+    if step.step == "build_experiment_environment" and receipts.build_experiment_environment is not None:
+        return receipts.build_experiment_environment.working_environment
+    if step.step == "activate_experiment_environment" and receipts.activate_experiment_environment is not None:
+        return receipts.activate_experiment_environment.working_environment
+    if step.step == "run_experiment" and name in receipts.experiments:
+        return receipts.experiments[name].working_environment
+    if step.step == "verify_experiment" and name in receipts.verifications:
+        return receipts.verifications[name].working_environment
+    return None
+
+
+def a_frozen_step_ran_on_the_kernel_the_freeze_names(
+    after: Ree, receipt: FreezeWorkingEnvironmentReceipt, step: FrozenStep
+) -> bool:
+    working = _working_environment(after, step)
+    if working is None or not isinstance(working.kernel, ObservedKernel):
+        return True
+    return (working.kernel.release, working.kernel.version) == (receipt.kernel.release, receipt.kernel.version)
+
+
 def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozenset[str]) -> None:
     args = FreezeWorkingEnvironmentCommand.model_validate(attempt.command).args
     if attempt.result.status != "succeeded":
@@ -69,4 +95,6 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert changes_no_file_but_ree_json_and_the_frozen_root(changed)
         assert changes_only_the_freeze_receipt(before, after)
     assert the_freeze_took_every_list_the_steps_kept(after)
+    for step in receipt.froze:
+        assert a_frozen_step_ran_on_the_kernel_the_freeze_names(after, receipt, step)
     assert the_result_reports_the_receipt(receipt, outputs)

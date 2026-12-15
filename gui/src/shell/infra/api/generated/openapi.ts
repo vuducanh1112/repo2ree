@@ -2697,6 +2697,11 @@ export interface components {
              * @enum {string}
              */
             arch: "x86_64" | "aarch64";
+            /**
+             * Kernel
+             * @description Where the kernel the steps ran on is published, or why it is not.
+             */
+            kernel: components["schemas"]["PublishedKernel"] | components["schemas"]["UnpublishedKernel"];
             /** Root Digest */
             root_digest: string;
             /** Manifest Digest */
@@ -3140,6 +3145,25 @@ export interface components {
             details?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** KernelPackage */
+        KernelPackage: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /**
+             * Url
+             * @description Where the distribution's archive keeps the package.
+             */
+            url: string;
+            /**
+             * Sha256
+             * @description The package file's sha256, as the freeze took it from the archive.
+             */
+            sha256: string;
+            /** Size */
+            size: number;
         };
         /** LaunchDefinition */
         LaunchDefinition: {
@@ -3941,6 +3965,39 @@ export interface components {
              * @enum {string}
              */
             source: "root" | "wrapper";
+        };
+        /** PublishedKernel */
+        PublishedKernel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            lookup: "published";
+            /**
+             * Release
+             * @description The kernel's release, as the steps' uname -r gave it.
+             */
+            release: string;
+            /**
+             * Version
+             * @description The kernel's /proc/version, as the steps recorded it.
+             */
+            version: string;
+            /**
+             * Distribution
+             * @enum {string}
+             */
+            distribution: "ubuntu" | "debian";
+            /**
+             * Architecture
+             * @enum {string}
+             */
+            architecture: "amd64" | "arm64";
+            /**
+             * Packages
+             * @description The packages holding the kernel image and its modules.
+             */
+            packages: components["schemas"]["KernelPackage"][];
         };
         /** Ree */
         Ree: {
@@ -5464,6 +5521,29 @@ export interface components {
             name: string;
             /** Version */
             version?: string | null;
+        };
+        /** UnpublishedKernel */
+        UnpublishedKernel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            lookup: "unpublished";
+            /**
+             * Release
+             * @description The kernel's release, when the steps recorded it.
+             */
+            release?: string | null;
+            /**
+             * Version
+             * @description The kernel's /proc/version, when the steps recorded it.
+             */
+            version?: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_observed" | "unknown_distribution" | "not_published" | "archive_unreachable";
         };
         /** UploadInitPayload */
         UploadInitPayload: {

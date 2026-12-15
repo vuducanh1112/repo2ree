@@ -15,7 +15,9 @@ from repo2ree_core.bundle.seal import seal_ree
 from repo2ree_core.domain.ree.audit import audit
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.execution.launch import launched_command, read_launched
+from repo2ree_core.freezing import boot
 from repo2ree_core.freezing.boot import frozen_launch, write_initrd
+from repo2ree_core.freezing.kernels import BootKernel, CurlArchive
 from repo2ree_core.freezing.packer import freeze
 from repo2ree_core.operations.handlers.author import freeze_working_environment as handler
 from repo2ree_core.operations.initialize import initialize_ree
@@ -28,9 +30,9 @@ from repo2ree_protocol.outputs import FreezeWorkingEnvironmentOutputs
 from repo2ree_protocol.tools import tool_env_var
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.environment import EnvironmentObservation
-from repo2ree_ree.frozen import FrozenFile, RootManifest
-from repo2ree_ree.primitives import RunId, parse_utc_instant
-from repo2ree_ree.receipt import CheckWorkingEnvironmentReceipt
+from repo2ree_ree.frozen import FrozenFile, KernelPackage, PublishedKernel, RootManifest, UnpublishedKernel
+from repo2ree_ree.primitives import Digest, RunId, parse_utc_instant
+from repo2ree_ree.receipt import CheckWorkingEnvironmentReceipt, FreezeWorkingEnvironmentReceipt
 from repo2ree_ree.tracing import AccessedFile, ExecutedProgram, FileAccess, FileAccessListing
 
 OFF = NotCaptured(reason="turned_off")
@@ -279,7 +281,7 @@ def test_a_frozen_root_boots_as_a_cpio_after_the_boot_fragment(tmp_path: Path, m
     fragment.write_bytes(b"fragment-")
     initrd = tmp_path / "initrd.cpio"
 
-    write_initrd(fragment, layout.root_archive, initrd, is_canceled=lambda: False)
+    write_initrd((fragment,), layout.root_archive, initrd, is_canceled=lambda: False)
 
     data = initrd.read_bytes()
     assert data.startswith(b"fragment-\0\0\0")
@@ -310,10 +312,37 @@ def _boot_pieces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     qemu.write_text(_GUEST)
     qemu.chmod(0o755)
     (pieces / "kernel").write_bytes(b"kernel")
+    (pieces / "modules.cpio").write_bytes(b"modules")
     (pieces / "boot.cpio").write_bytes(b"boot")
     monkeypatch.setenv(tool_env_var("qemu-system"), str(qemu))
-    monkeypatch.setenv(tool_env_var("frozen-kernel"), str(pieces / "kernel"))
     monkeypatch.setenv(tool_env_var("frozen-boot"), str(pieces / "boot.cpio"))
+    booted = BootKernel(image=pieces / "kernel", modules=pieces / "modules.cpio")
+    monkeypatch.setattr(boot, "boot_kernel", lambda _kernel, _directory, _archive: booted)
+
+
+_KERNEL = PublishedKernel(
+    release="7.0.0-48-generic",
+    version="Linux version 7.0.0-48-generic #48-Ubuntu SMP",
+    distribution="ubuntu",
+    architecture="amd64",
+    packages=(
+        KernelPackage(
+            name="linux-image-unsigned-7.0.0-48-generic",
+            version="7.0.0-48.48",
+            url="https://launchpad.net/linux-image.deb",
+            sha256=Digest(f"sha256:{'ab' * 32}"),
+            size=1,
+        ),
+    ),
+)
+
+
+def _published(layout: ReeLayout) -> FreezeWorkingEnvironmentReceipt:
+    receipt = load_ree(layout).subject.receipts.freeze_working_environment
+    assert receipt is not None
+    assert isinstance(receipt.kernel, UnpublishedKernel)
+    assert receipt.kernel.reason == "not_observed"
+    return receipt.model_copy(update={"kernel": _KERNEL})
 
 
 def test_a_frozen_launch_runs_the_command_in_the_booted_machine_and_returns_its_outcome(
@@ -321,33 +350,36 @@ def test_a_frozen_launch_runs_the_command_in_the_booted_machine_and_returns_its_
 ) -> None:
     layout, _ = _frozen_ree(tmp_path, monkeypatch)
     _boot_pieces(tmp_path, monkeypatch)
-    receipt = load_ree(layout).subject.receipts.freeze_working_environment
-    assert receipt is not None
+    receipt = _published(layout)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
 
-    launch = frozen_launch(receipt, layout.root_archive, tmp_path / "runs")
+    launch = frozen_launch(receipt, layout.root_archive, tmp_path / "runs", archive=CurlArchive())
     command, record = launched_command(workspace, launch, ["sh", "-c", "echo out; echo err >&2; exit 3"])
     ran = subprocess.run(command, cwd=workspace, capture_output=True, check=False)
 
     assert (ran.returncode, ran.stdout, ran.stderr) == (3, b"out\n", b"err\n")
     assert read_launched(record) is not None
     assert launch.kind == "frozen"
-    assert list((tmp_path / "runs").glob("frozen-*.cpio"))
+    [initrd] = (tmp_path / "runs").glob("frozen-*.cpio")
+    assert initrd.read_bytes().startswith(b"bootmodules\x00070701")
     assert not [path for path in workspace.iterdir() if path.name.startswith(".workspace-launched-frozen-")]
 
 
-def test_a_frozen_launch_is_refused_on_another_architecture_or_without_the_boot_pieces(
+def test_a_frozen_launch_is_refused_on_another_architecture_without_a_published_kernel_or_the_boot_pieces(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     layout, _ = _frozen_ree(tmp_path, monkeypatch)
-    receipt = load_ree(layout).subject.receipts.freeze_working_environment
-    assert receipt is not None
+    receipt = _published(layout)
     other = "aarch64" if platform.machine() == "x86_64" else "x86_64"
-    for name in ("qemu-system", "frozen-kernel", "frozen-boot"):
+    for name in ("qemu-system", "frozen-boot"):
         monkeypatch.delenv(tool_env_var(name), raising=False)
+    runs, archive = tmp_path / "runs", CurlArchive()
 
     with pytest.raises(ReePreconditionError, match="frozen on"):
-        frozen_launch(receipt.model_copy(update={"arch": other}), layout.root_archive, tmp_path / "runs")
+        frozen_launch(receipt.model_copy(update={"arch": other}), layout.root_archive, runs, archive=archive)
+    unpublished = UnpublishedKernel(release="6.12.104", reason="unknown_distribution")
+    with pytest.raises(ReePreconditionError, match="no published kernel"):
+        frozen_launch(receipt.model_copy(update={"kernel": unpublished}), layout.root_archive, runs, archive=archive)
     with pytest.raises(ReePreconditionError, match="no qemu-system"):
-        frozen_launch(receipt, layout.root_archive, tmp_path / "runs")
+        frozen_launch(receipt, layout.root_archive, runs, archive=archive)

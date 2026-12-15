@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -71,3 +71,39 @@ class RootManifest(_FrozenModel):
 class LeftOut(_FrozenModel):
     reason: LeftOutReason
     paths: int = Field(ge=1)
+
+
+KernelDistribution = Literal["ubuntu", "debian"]
+KernelArchitecture = Literal["amd64", "arm64"]
+UnpublishedReason = Literal["not_observed", "unknown_distribution", "not_published", "archive_unreachable"]
+PackageName = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9.+-]*$")]
+ArchiveUrl = Annotated[str, Field(pattern=r"^https://[^\s]+$")]
+
+
+class KernelPackage(_FrozenModel):
+    name: PackageName
+    version: str = Field(min_length=1)
+    url: ArchiveUrl = Field(description="Where the distribution's archive keeps the package.")
+    sha256: Digest = Field(description="The package file's sha256, as the freeze took it from the archive.")
+    size: int = Field(ge=1)
+
+
+class PublishedKernel(_FrozenModel):
+    lookup: Literal["published"] = "published"
+    release: str = Field(min_length=1, description="The kernel's release, as the steps' uname -r gave it.")
+    version: str = Field(min_length=1, description="The kernel's /proc/version, as the steps recorded it.")
+    distribution: KernelDistribution
+    architecture: KernelArchitecture
+    packages: tuple[KernelPackage, ...] = Field(
+        min_length=1, description="The packages holding the kernel image and its modules."
+    )
+
+
+class UnpublishedKernel(_FrozenModel):
+    lookup: Literal["unpublished"] = "unpublished"
+    release: str | None = Field(default=None, description="The kernel's release, when the steps recorded it.")
+    version: str | None = Field(default=None, description="The kernel's /proc/version, when the steps recorded it.")
+    reason: UnpublishedReason
+
+
+KernelLookup = Annotated[PublishedKernel | UnpublishedKernel, Field(discriminator="lookup")]

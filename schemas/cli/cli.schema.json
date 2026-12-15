@@ -6075,6 +6075,25 @@
           "title": "Arch",
           "type": "string"
         },
+        "kernel": {
+          "description": "Where the kernel the steps ran on is published, or why it is not.",
+          "discriminator": {
+            "mapping": {
+              "published": "#/$defs/PublishedKernel",
+              "unpublished": "#/$defs/UnpublishedKernel"
+            },
+            "propertyName": "lookup"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PublishedKernel"
+            },
+            {
+              "$ref": "#/$defs/UnpublishedKernel"
+            }
+          ],
+          "title": "Kernel"
+        },
         "root_digest": {
           "title": "Root Digest",
           "type": "string",
@@ -6157,6 +6176,7 @@
         "recorded_at",
         "froze",
         "arch",
+        "kernel",
         "root_digest",
         "manifest_digest",
         "files",
@@ -7286,6 +7306,46 @@
         "snapshot_id"
       ],
       "title": "Initialized",
+      "type": "object"
+    },
+    "KernelPackage": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9.+-]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "url": {
+          "description": "Where the distribution's archive keeps the package.",
+          "pattern": "^https://[^\\s]+$",
+          "title": "Url",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The package file's sha256, as the freeze took it from the archive.",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 1,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "url",
+        "sha256",
+        "size"
+      ],
+      "title": "KernelPackage",
       "type": "object"
     },
     "LaunchDefinition": {
@@ -9482,6 +9542,63 @@
         "source"
       ],
       "title": "ProjectRootBinding",
+      "type": "object"
+    },
+    "PublishedKernel": {
+      "additionalProperties": false,
+      "properties": {
+        "lookup": {
+          "const": "published",
+          "default": "published",
+          "title": "Lookup",
+          "type": "string"
+        },
+        "release": {
+          "description": "The kernel's release, as the steps' uname -r gave it.",
+          "minLength": 1,
+          "title": "Release",
+          "type": "string"
+        },
+        "version": {
+          "description": "The kernel's /proc/version, as the steps recorded it.",
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "distribution": {
+          "enum": [
+            "ubuntu",
+            "debian"
+          ],
+          "title": "Distribution",
+          "type": "string"
+        },
+        "architecture": {
+          "enum": [
+            "amd64",
+            "arm64"
+          ],
+          "title": "Architecture",
+          "type": "string"
+        },
+        "packages": {
+          "description": "The packages holding the kernel image and its modules.",
+          "items": {
+            "$ref": "#/$defs/KernelPackage"
+          },
+          "minItems": 1,
+          "title": "Packages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "release",
+        "version",
+        "distribution",
+        "architecture",
+        "packages"
+      ],
+      "title": "PublishedKernel",
       "type": "object"
     },
     "Ree": {
@@ -13204,6 +13321,58 @@
         "target"
       ],
       "title": "TraversedEdge",
+      "type": "object"
+    },
+    "UnpublishedKernel": {
+      "additionalProperties": false,
+      "properties": {
+        "lookup": {
+          "const": "unpublished",
+          "default": "unpublished",
+          "title": "Lookup",
+          "type": "string"
+        },
+        "release": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The kernel's release, when the steps recorded it.",
+          "title": "Release"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The kernel's /proc/version, when the steps recorded it.",
+          "title": "Version"
+        },
+        "reason": {
+          "enum": [
+            "not_observed",
+            "unknown_distribution",
+            "not_published",
+            "archive_unreachable"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "UnpublishedKernel",
       "type": "object"
     },
     "Updated": {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import platform
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from repo2ree_core.domain.ree.audit import audit, frozen_step_label, frozen_step
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.failures import failed_from_exception
+from repo2ree_core.freezing.kernels import CurlArchive, lookup_kernel, steps_kernel
 from repo2ree_core.freezing.packer import FreezeCanceledError, freeze
 from repo2ree_core.operations.stage import live_root
 from repo2ree_core.operations.steps.working_environment import observed_here
@@ -23,7 +25,8 @@ from repo2ree_protocol.command import FreezeWorkingEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import FreezeWorkingEnvironmentOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.environment import EnvironmentObservation, ObservedSoftware
+from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel, ObservedSoftware
+from repo2ree_ree.frozen import KernelLookup, PublishedKernel, UnpublishedReason
 from repo2ree_ree.model import Ree, ReeReceipts
 from repo2ree_ree.receipt import (
     ActivateExperimentEnvironmentReceipt,
@@ -49,6 +52,28 @@ def _outputs(layout: ReeLayout, receipt: FreezeWorkingEnvironmentReceipt) -> dic
         manifest_relative_path=_relative(layout, layout.root_manifest),
         receipt=receipt,
     ).model_dump(mode="json", exclude_none=True)
+
+
+_UNPUBLISHED: dict[UnpublishedReason, str] = {
+    "not_observed": "the steps recorded no kernel",
+    "unknown_distribution": "no archive this freeze knows publishes it",
+    "not_published": "its distribution's archive does not hold it",
+    "archive_unreachable": "its distribution's archive could not be asked",
+}
+
+
+def _tell_kernel(kernel: KernelLookup, log: LogSink) -> None:
+    if isinstance(kernel, PublishedKernel):
+        packages = ", ".join(f"{one.name} {one.version}" for one in kernel.packages)
+        log("system", "info", f"the kernel {kernel.release} is published by {kernel.distribution}: {packages}")
+        return
+    release = kernel.release or "the steps ran on"
+    log(
+        "system",
+        "warn",
+        f"the kernel {release} cannot be looked up: {_UNPUBLISHED[kernel.reason]}; "
+        "a review cannot boot this frozen working environment",
+    )
 
 
 _ARCHES: dict[str, FrozenArch] = {"x86_64": "x86_64", "aarch64": "aarch64"}
@@ -110,7 +135,7 @@ def _sboms(layout: ReeLayout, observed: Iterator[EnvironmentObservation]) -> tup
     return tuple(path for digest in digests if (path := layout.environment_sbom(digest)).is_file())
 
 
-_Basis = tuple[tuple[FrozenStep, ...], tuple[FileAccessListing, ...], tuple[Path, ...]]
+_Basis = tuple[tuple[FrozenStep, ...], tuple[FileAccessListing, ...], tuple[Path, ...], ObservedKernel | None]
 
 
 def _basis(layout: ReeLayout, ree: Ree) -> _Basis:
@@ -138,7 +163,8 @@ def _basis(layout: ReeLayout, ree: Ree) -> _Basis:
         if not kept.is_file() or digest_file(kept) != step.listing_digest:
             raise ReePreconditionError(f"the file access list of the {frozen_step_label(step)} is not held")
         listings.append(FileAccessListing.model_validate_json(kept.read_bytes()))
-    return steps, tuple(listings), _sboms(layout, iter(observed))
+    kernel = steps_kernel(one.kernel if isinstance(one.kernel, ObservedKernel) else None for one in observed)
+    return steps, tuple(listings), _sboms(layout, iter(observed)), kernel
 
 
 def handle_freeze_working_environment(
@@ -159,7 +185,7 @@ def handle_freeze_working_environment(
             log("system", "info", "the frozen working environment is current: nothing to do (--again freezes anyway)")
             return ActionResult(status="succeeded", exit_code=0, outputs=_outputs(layout, current))
         arch = _arch()
-        steps, listings, sboms = _basis(layout, ree)
+        steps, listings, sboms, observed_kernel = _basis(layout, ree)
     except ReePreconditionError as exc:
         log("system", "error", f"cannot freeze the working environment: {exc}")
         return ActionResult.failed("precondition", f"cannot freeze the working environment: {exc}")
@@ -170,6 +196,12 @@ def handle_freeze_working_environment(
     timer = OperationTimer.start()
     told = ", ".join(frozen_step_label(step) for step in steps)
     log("system", "info", f"freezing what these steps used of this machine: {told}")
+    scratch = layout.working_environment / ".kernel-lookup"
+    try:
+        kernel = lookup_kernel(observed_kernel, arch, CurlArchive(), scratch)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    _tell_kernel(kernel, log)
     archive, manifest = staging_path(layout.root_archive), staging_path(layout.root_manifest)
     try:
         layout.working_environment.mkdir(parents=True, exist_ok=True)
@@ -195,6 +227,7 @@ def handle_freeze_working_environment(
         **receipt_envelope(run_id, timing),
         froze=steps,
         arch=arch,
+        kernel=kernel,
         root_digest=root_digest,
         manifest_digest=manifest_digest,
         files=len(files),
