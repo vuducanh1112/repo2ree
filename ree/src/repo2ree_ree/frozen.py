@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from repo2ree_ree.environment import AbsolutePath
+from repo2ree_ree.primitives import Digest
+from repo2ree_ree.tracing import TracedPath
+
+FrozenKind = Literal["file", "symlink", "directory"]
+FreezeReason = Literal["accessed", "executed", "on_the_way", "package", "bytecode_source", "loader"]
+PackageCheck = Literal["matches", "differs", "unchecked"]
+LeftOutReason = Literal["relative", "pseudo_filesystem", "the_ree", "ree_tools", "generated", "private", "gone"]
+
+
+class _FrozenModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class OwningPackage(_FrozenModel):
+    name: str = Field(min_length=1)
+    version: str
+    check: PackageCheck = Field(description="Whether the file still has the digest its package records for it.")
+
+
+class FrozenFile(_FrozenModel):
+    path: AbsolutePath
+    kind: FrozenKind
+    reasons: tuple[FreezeReason, ...] = Field(min_length=1, description="Why it was frozen, each reason once.")
+    target: str | None = Field(default=None, description="Where a symlink points, as it reads.")
+    digest: Digest | None = Field(default=None, description="A file's sha256.")
+    size: int | None = Field(default=None, ge=0)
+    package: OwningPackage | None = Field(default=None, description="The package an SBOM says owns the file.")
+
+    @model_validator(mode="after")
+    def _shaped_by_its_kind(self) -> Self:
+        if list(self.reasons) != sorted(set(self.reasons)):
+            raise ValueError("a frozen file names each reason once, in order")
+        if (self.kind == "symlink") != (self.target is not None):
+            raise ValueError("a symlink, and only a symlink, has a target")
+        if (self.kind == "file") != (self.digest is not None and self.size is not None):
+            raise ValueError("a file, and only a file, has a digest and a size")
+        if self.package is not None and self.kind != "file":
+            raise ValueError("only a file has a package")
+        return self
+
+
+class LeftOutPath(_FrozenModel):
+    path: TracedPath
+    reason: LeftOutReason
+
+
+class RootManifest(_FrozenModel):
+    files: tuple[FrozenFile, ...] = Field(description="Every entry the root archive holds, by path.")
+    left_out: tuple[LeftOutPath, ...] = Field(
+        default=(), description="What the steps used and the freeze did not take."
+    )
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        paths = [frozen.path for frozen in self.files]
+        if paths != sorted(set(paths)):
+            raise ValueError("a root manifest names each path once, in order")
+        left = [left.path for left in self.left_out]
+        if left != sorted(set(left)):
+            raise ValueError("a root manifest leaves each path out once, in order")
+        return self
+
+
+class LeftOut(_FrozenModel):
+    reason: LeftOutReason
+    paths: int = Field(ge=1)

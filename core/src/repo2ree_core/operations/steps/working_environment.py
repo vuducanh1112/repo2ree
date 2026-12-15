@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import platform
+import socket
 from contextlib import suppress
 
 from repo2ree_core.digests import digest_file
@@ -7,13 +9,15 @@ from repo2ree_core.execution.environment import SeenEnvironment, SeenSoftware, e
 from repo2ree_core.execution.hardware import described
 from repo2ree_core.operations.stage import live_root
 from repo2ree_core.persistence.environment_sboms import observed_digests, prune
-from repo2ree_core.persistence.files import publish_atomic
+from repo2ree_core.persistence.files import publish_atomic, write_atomic
 from repo2ree_core.persistence.layout import ReeLayout, ReviewLayout
 from repo2ree_protocol.frames import LogSink
-from repo2ree_ree.capture import NotCaptured
+from repo2ree_ree.capture import NotCaptured, RunCaptures, ScriptCaptures
+from repo2ree_ree.digest import digest_bytes
 from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel, ObservedSoftware
 from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.review import ReviewRecord
+from repo2ree_ree.tracing import FileAccess, FileAccessListing
 
 OBSERVING = "observing the working environment where the script runs: its hardware, its kernel, and its software"
 OBSERVING_BOTH = (
@@ -73,6 +77,31 @@ def named_review_sboms(record: ReviewRecord) -> frozenset[str]:
         if receipt is not None
     )
     return observed_digests((*working, *experiment))
+
+
+def observed_here(observed: EnvironmentObservation) -> bool:
+    hardware, kernel = observed.hardware, observed.kernel
+    return (
+        isinstance(hardware, HardwareObservation)
+        and isinstance(kernel, ObservedKernel)
+        and hardware.host.hostname == socket.gethostname()
+        and kernel.release == platform.release()
+    )
+
+
+def kept_captures[Captured: (RunCaptures, ScriptCaptures)](
+    captured: Captured | None, listing: FileAccessListing | None, layout: ReeLayout
+) -> Captured | None:
+    if captured is None or listing is None or not isinstance(captured.file_access, FileAccess):
+        return captured
+    document = listing.model_dump_json(indent=1).encode() + b"\n"
+    digest = digest_bytes(document)
+    kept = layout.file_access_listing(digest)
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(kept, document)
+    return captured.model_copy(
+        update={"file_access": captured.file_access.model_copy(update={"listing_digest": digest})}
+    )
 
 
 def prune_review_sboms(layout: ReviewLayout, record: ReviewRecord) -> None:

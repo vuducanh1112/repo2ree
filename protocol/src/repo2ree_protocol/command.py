@@ -28,6 +28,7 @@ OperationName = Literal[
     "activate_experiment_environment",
     "run_experiment",
     "verify_experiment",
+    "freeze_working_environment",
     "seal_ree",
     "sign_ree",
     "sign_review",
@@ -441,12 +442,29 @@ class LintScriptsCommand(BaseModel):
     args: LintScriptsArgs
 
 
+class FreezeWorkingEnvironmentArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    again: bool = Field(default=False, description="Freeze it although the frozen one is current.")
+
+
+class FreezeWorkingEnvironmentCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal["freeze_working_environment"] = "freeze_working_environment"
+    args: FreezeWorkingEnvironmentArgs = FreezeWorkingEnvironmentArgs()
+
+
 class SealReeArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source_included: bool = Field(default=True, description="Carry the source snapshot.")
     experiment_environment_included: bool = Field(default=True, description="Carry the experiment environment.")
     results_included: bool = Field(default=True, description="Carry the experiments' results.")
+    working_environment_included: bool = Field(
+        default=True,
+        description="Carry the frozen working environment's files; its manifest and receipt travel either way.",
+    )
 
 
 class SealReeCommand(BaseModel):
@@ -508,6 +526,7 @@ Command = Annotated[
     | CheckWorkingEnvironmentCommand
     | SuggestScriptsCommand
     | LintScriptsCommand
+    | FreezeWorkingEnvironmentCommand
     | SealReeCommand
     | SignReeCommand
     | SignReviewCommand,

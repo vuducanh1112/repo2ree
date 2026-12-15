@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
+from repo2ree_ree.capture import RunCaptures, ScriptCaptures
 from repo2ree_ree.model import ExperimentDefinition, Ree
 from repo2ree_ree.primitives import Digest, ExperimentEnvironmentPath, OverlayPath
 from repo2ree_ree.receipt import (
@@ -11,10 +12,13 @@ from repo2ree_ree.receipt import (
     CrossCheckSbomReceipt,
     EvaluateReproducibilityReceipt,
     ExtraFilesDigest,
+    FreezeWorkingEnvironmentReceipt,
+    FrozenStep,
     GenerateSbomReceipt,
     RunExperimentReceipt,
     VerifyExperimentReceipt,
 )
+from repo2ree_ree.tracing import FileAccess
 
 
 class _Basis(BaseModel):
@@ -254,3 +258,38 @@ def verification_basis_of(receipt: VerifyExperimentReceipt) -> VerificationBasis
         launch=receipt.launch_script_digest,
         extra_files=receipt.extra_files_digest,
     )
+
+
+def _listed(captured: RunCaptures | ScriptCaptures | None) -> Digest | None:
+    if captured is None or not isinstance(captured.file_access, FileAccess):
+        return None
+    return captured.file_access.listing_digest
+
+
+def freeze_basis_now(ree: Ree) -> tuple[FrozenStep, ...]:
+    receipts = ree.subject.receipts
+    steps = (
+        (receipts.check_working_environment, None, receipts.check_working_environment),
+        (receipts.build_experiment_environment, None, receipts.build_experiment_environment),
+        (receipts.activate_experiment_environment, None, receipts.activate_experiment_environment),
+    )
+    found = [
+        FrozenStep(step=receipt.operation, experiment_name=name, run_id=receipt.run_id, listing_digest=digest)
+        for receipt, name, captures in steps
+        if receipt is not None and captures is not None and (digest := _listed(captures.captured))
+    ]
+    found += [
+        FrozenStep(step="run_experiment", experiment_name=name, run_id=receipt.run_id, listing_digest=digest)
+        for name, receipt in receipts.experiments.items()
+        if (digest := _listed(receipt.run.captured))
+    ]
+    found += [
+        FrozenStep(step="verify_experiment", experiment_name=name, run_id=receipt.run_id, listing_digest=digest)
+        for name, receipt in receipts.verifications.items()
+        if (digest := _listed(receipt.captured))
+    ]
+    return tuple(sorted(found, key=lambda step: (step.step, step.experiment_name or "")))
+
+
+def freeze_basis_of(receipt: FreezeWorkingEnvironmentReceipt) -> tuple[FrozenStep, ...]:
+    return receipt.froze

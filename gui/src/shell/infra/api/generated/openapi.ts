@@ -2571,6 +2571,11 @@ export interface components {
              * @default []
              */
             accesses: components["schemas"]["AccessedFile"][];
+            /**
+             * Listing Digest
+             * @description The list of every one of them, kept beside the receipt; None where none is kept.
+             */
+            listing_digest?: string | null;
         };
         /** FileMutationResponse */
         FileMutationResponse: {
@@ -2656,6 +2661,94 @@ export interface components {
              * @description The free space where the REE lives; none when not observed.
              */
             observed_bytes: number | null;
+        };
+        /** FreezeWorkingEnvironmentReceipt */
+        FreezeWorkingEnvironmentReceipt: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Recorded At */
+            recorded_at: string;
+            /**
+             * Operation
+             * @default freeze_working_environment
+             * @constant
+             */
+            operation: "freeze_working_environment";
+            /**
+             * Froze
+             * @description The steps whose complete file access lists the freeze took, each once.
+             */
+            froze: components["schemas"]["FrozenStep"][];
+            /** Root Digest */
+            root_digest: string;
+            /** Manifest Digest */
+            manifest_digest: string;
+            /** Files */
+            files: number;
+            /** Symlinks */
+            symlinks: number;
+            /** Directories */
+            directories: number;
+            /**
+             * Bytes
+             * @description The frozen files' sizes, summed.
+             */
+            bytes: number;
+            /**
+             * Packages
+             * @description The packages owning a frozen file.
+             */
+            packages: number;
+            /**
+             * Unowned
+             * @description The frozen files no package owns.
+             */
+            unowned: number;
+            /**
+             * Differing
+             * @description The frozen files whose digest differs from their package's record.
+             */
+            differing: number;
+            /**
+             * Loader Closure
+             * @description Whether the libraries each frozen program loads were added.
+             */
+            loader_closure: boolean;
+            /**
+             * Left Out
+             * @description What the steps used and the freeze did not take.
+             * @default []
+             */
+            left_out: components["schemas"]["LeftOut"][];
+        };
+        /** FrozenStep */
+        FrozenStep: {
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "check_working_environment" | "build_experiment_environment" | "activate_experiment_environment" | "run_experiment" | "verify_experiment";
+            /** Experiment Name */
+            experiment_name?: string | null;
+            /**
+             * Run Id
+             * @description The run of the receipt whose file accesses the freeze took.
+             */
+            run_id: string;
+            /** Listing Digest */
+            listing_digest: string;
         };
         /** GPUDefinition */
         GPUDefinition: {
@@ -3062,6 +3155,16 @@ export interface components {
             slurm_job_id?: string | null;
             /** Slurm Step Id */
             slurm_step_id?: string | null;
+        };
+        /** LeftOut */
+        LeftOut: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "relative" | "pseudo_filesystem" | "the_ree" | "ree_tools" | "generated" | "private" | "gone";
+            /** Paths */
+            paths: number;
         };
         /** LfsFile */
         LfsFile: {
@@ -3852,6 +3955,7 @@ export interface components {
              * @default []
              */
             experiments: components["schemas"]["ExperimentAudit"][];
+            freeze_working_environment: components["schemas"]["StepAudit"];
         };
         /** ReeCatalogMetadata */
         ReeCatalogMetadata: {
@@ -4053,6 +4157,7 @@ export interface components {
             verifications?: {
                 [key: string]: components["schemas"]["VerifyExperimentReceipt"];
             };
+            freeze_working_environment?: components["schemas"]["FreezeWorkingEnvironmentReceipt"] | null;
         };
         /** ReeSeal */
         ReeSeal: {
@@ -4785,7 +4890,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "remove_file" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
+            operation: "initialize_ree" | "acquire_source" | "remove_source" | "load_ree_bundle" | "patch_ree_definition" | "write_script" | "remove_file" | "suggest_scripts" | "lint_scripts" | "evaluate_reproducibility" | "check_working_environment" | "build_experiment_environment" | "generate_sbom" | "cross_check_sbom" | "activate_experiment_environment" | "run_experiment" | "verify_experiment" | "freeze_working_environment" | "seal_ree" | "sign_ree" | "sign_review" | "review_acquire_source" | "review_build_experiment_environment" | "review_activate_experiment_environment" | "review_run_experiment" | "review_verify_experiment";
             /**
              * Status
              * @enum {string}

@@ -50,6 +50,11 @@ describe("shell/data/ree/mapping", () => {
           reasons: [],
         },
         experiments: [],
+        freeze_working_environment: {
+          evidence: "not_applicable",
+          payload: "not_applicable",
+          reasons: [],
+        },
       },
       steps: {
         steps: [
@@ -123,6 +128,11 @@ describe("shell/data/ree/mapping", () => {
           reasons: [],
         },
         experiments: [],
+        freeze_working_environment: {
+          evidence: "not_applicable",
+          payload: "not_applicable",
+          reasons: [],
+        },
       },
       steps: { steps: [], next: null },
       workspace_files: [],
@@ -141,6 +151,7 @@ describe("shell/data/ree/mapping", () => {
       generate_sbom: "missing",
       cross_check_sbom: "missing",
       activate_experiment_environment: "missing",
+      freeze_working_environment: "not_applicable",
     });
   });
 });

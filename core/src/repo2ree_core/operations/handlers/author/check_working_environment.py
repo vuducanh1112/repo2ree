@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import platform
-import socket
 from pathlib import Path
 
 from repo2ree_core.digests import digest_file
@@ -16,7 +14,9 @@ from repo2ree_core.operations.steps.source_repository import lay_out_run
 from repo2ree_core.operations.steps.working_environment import (
     OBSERVING,
     discard,
+    kept_captures,
     observed_environment,
+    observed_here,
     scan_excludes,
     tell,
 )
@@ -29,8 +29,6 @@ from repo2ree_protocol.command import CheckWorkingEnvironmentArgs
 from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.outputs import RunnableOperationOutputs
 from repo2ree_protocol.result import ActionResult
-from repo2ree_ree.environment import EnvironmentObservation, ObservedKernel
-from repo2ree_ree.hardware import HardwareObservation
 from repo2ree_ree.model import CheckWorkingEnvironmentDefinition, Ree
 from repo2ree_ree.receipt import CheckWorkingEnvironmentReceipt
 
@@ -51,17 +49,7 @@ def _current_receipt(ree: Ree) -> CheckWorkingEnvironmentReceipt | None:
     receipt = ree.subject.receipts.check_working_environment
     if receipt is None or audit(ree).check_working_environment.evidence != "current":
         return None
-    return receipt if _observed_here(receipt.working_environment) else None
-
-
-def _observed_here(observed: EnvironmentObservation) -> bool:
-    hardware, kernel = observed.hardware, observed.kernel
-    return (
-        isinstance(hardware, HardwareObservation)
-        and isinstance(kernel, ObservedKernel)
-        and hardware.host.hostname == socket.gethostname()
-        and kernel.release == platform.release()
-    )
+    return receipt if observed_here(receipt.working_environment) else None
 
 
 def handle_check_working_environment(
@@ -140,7 +128,7 @@ def handle_check_working_environment(
         working_environment=observed,
         launch_script_digest=ree.subject.definition.launch.launch_script_digest,
         launched=outcome.launched,
-        captured=outcome.captured,
+        captured=kept_captures(outcome.captured, outcome.listing, layout),
     )
     committed = commit_receipt(ree, receipt)
     try:

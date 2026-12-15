@@ -33,6 +33,7 @@ const OPERATION_LABELS: Record<ReceiptOperation, string> = {
   activate_experiment_environment: "Activation tested",
   run_experiment: "Experiment run",
   verify_experiment: "Experiment verified",
+  freeze_working_environment: "Working environment frozen",
 };
 
 const ENVELOPE_KEYS: ReadonlySet<string> = new Set([

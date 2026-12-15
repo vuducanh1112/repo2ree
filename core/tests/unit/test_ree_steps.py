@@ -43,6 +43,7 @@ def _audit_with(**current: bool) -> ReeAudit:
         build_experiment_environment=step("build_experiment_environment"),
         generate_sbom=step("generate_sbom"),
         cross_check_sbom=step("cross_check_sbom"),
+        freeze_working_environment=step("freeze_working_environment"),
         activate_experiment_environment=step("activate_experiment_environment"),
     )
 

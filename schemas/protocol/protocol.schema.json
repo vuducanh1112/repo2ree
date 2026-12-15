@@ -11,6 +11,7 @@
           "check_working_environment": "#/$defs/CheckWorkingEnvironmentCommand",
           "cross_check_sbom": "#/$defs/CrossCheckSbomCommand",
           "evaluate_reproducibility": "#/$defs/EvaluateReproducibilityCommand",
+          "freeze_working_environment": "#/$defs/FreezeWorkingEnvironmentCommand",
           "generate_sbom": "#/$defs/GenerateSbomCommand",
           "lint_scripts": "#/$defs/LintScriptsCommand",
           "load_ree_bundle": "#/$defs/LoadReeBundleCommand",
@@ -95,6 +96,9 @@
         },
         {
           "$ref": "#/$defs/LintScriptsCommand"
+        },
+        {
+          "$ref": "#/$defs/FreezeWorkingEnvironmentCommand"
         },
         {
           "$ref": "#/$defs/SealReeCommand"
@@ -258,6 +262,9 @@
     },
     "verify_experiment": {
       "$ref": "#/$defs/VerifyExperimentOutputs"
+    },
+    "freeze_working_environment": {
+      "$ref": "#/$defs/FreezeWorkingEnvironmentOutputs"
     },
     "activate_experiment_environment": {
       "$ref": "#/$defs/RunnableOperationOutputs"
@@ -4860,6 +4867,25 @@
           },
           "title": "Accesses",
           "type": "array"
+        },
+        "listing_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "x-digest-of": {
+                "covers": "file",
+                "entries": [
+                  "artifacts/file-accesses"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The list of every one of them, kept beside the receipt; None where none is kept.",
+          "title": "Listing Digest"
         }
       },
       "required": [
@@ -5089,6 +5115,255 @@
         "observed_bytes"
       ],
       "title": "FreeDiskCheck",
+      "type": "object"
+    },
+    "FreezeWorkingEnvironmentArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "again": {
+          "default": false,
+          "description": "Freeze it although the frozen one is current.",
+          "title": "Again",
+          "type": "boolean"
+        }
+      },
+      "title": "FreezeWorkingEnvironmentArgs",
+      "type": "object"
+    },
+    "FreezeWorkingEnvironmentCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "freeze_working_environment",
+          "default": "freeze_working_environment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/FreezeWorkingEnvironmentArgs",
+          "default": {
+            "again": false
+          }
+        }
+      },
+      "title": "FreezeWorkingEnvironmentCommand",
+      "type": "object"
+    },
+    "FreezeWorkingEnvironmentOutputs": {
+      "additionalProperties": false,
+      "properties": {
+        "root_relative_path": {
+          "title": "Root Relative Path",
+          "type": "string"
+        },
+        "manifest_relative_path": {
+          "title": "Manifest Relative Path",
+          "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/$defs/FreezeWorkingEnvironmentReceipt"
+        }
+      },
+      "required": [
+        "root_relative_path",
+        "manifest_relative_path",
+        "receipt"
+      ],
+      "title": "FreezeWorkingEnvironmentOutputs",
+      "type": "object"
+    },
+    "FreezeWorkingEnvironmentReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "format": "date-time",
+          "title": "Finished At",
+          "type": "string"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "operation": {
+          "const": "freeze_working_environment",
+          "default": "freeze_working_environment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "froze": {
+          "description": "The steps whose complete file access lists the freeze took, each once.",
+          "items": {
+            "$ref": "#/$defs/FrozenStep"
+          },
+          "minItems": 1,
+          "title": "Froze",
+          "type": "array"
+        },
+        "root_digest": {
+          "title": "Root Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "artifacts/working-environment/root.tar.gz"
+            ]
+          }
+        },
+        "manifest_digest": {
+          "title": "Manifest Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "artifacts/working-environment/root-manifest.json"
+            ]
+          }
+        },
+        "files": {
+          "minimum": 0,
+          "title": "Files",
+          "type": "integer"
+        },
+        "symlinks": {
+          "minimum": 0,
+          "title": "Symlinks",
+          "type": "integer"
+        },
+        "directories": {
+          "minimum": 0,
+          "title": "Directories",
+          "type": "integer"
+        },
+        "bytes": {
+          "description": "The frozen files' sizes, summed.",
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "packages": {
+          "description": "The packages owning a frozen file.",
+          "minimum": 0,
+          "title": "Packages",
+          "type": "integer"
+        },
+        "unowned": {
+          "description": "The frozen files no package owns.",
+          "minimum": 0,
+          "title": "Unowned",
+          "type": "integer"
+        },
+        "differing": {
+          "description": "The frozen files whose digest differs from their package's record.",
+          "minimum": 0,
+          "title": "Differing",
+          "type": "integer"
+        },
+        "loader_closure": {
+          "description": "Whether the libraries each frozen program loads were added.",
+          "title": "Loader Closure",
+          "type": "boolean"
+        },
+        "left_out": {
+          "default": [],
+          "description": "What the steps used and the freeze did not take.",
+          "items": {
+            "$ref": "#/$defs/LeftOut"
+          },
+          "title": "Left Out",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "recorded_at",
+        "froze",
+        "root_digest",
+        "manifest_digest",
+        "files",
+        "symlinks",
+        "directories",
+        "bytes",
+        "packages",
+        "unowned",
+        "differing",
+        "loader_closure"
+      ],
+      "title": "FreezeWorkingEnvironmentReceipt",
+      "type": "object"
+    },
+    "FrozenStep": {
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "enum": [
+            "check_working_environment",
+            "build_experiment_environment",
+            "activate_experiment_environment",
+            "run_experiment",
+            "verify_experiment"
+          ],
+          "title": "Step",
+          "type": "string"
+        },
+        "experiment_name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment Name"
+        },
+        "run_id": {
+          "description": "The run of the receipt whose file accesses the freeze took.",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "listing_digest": {
+          "title": "Listing Digest",
+          "type": "string",
+          "x-digest-of": {
+            "covers": "file",
+            "entries": [
+              "artifacts/file-accesses"
+            ]
+          }
+        }
+      },
+      "required": [
+        "step",
+        "run_id",
+        "listing_digest"
+      ],
+      "title": "FrozenStep",
       "type": "object"
     },
     "GPUDefinition": {
@@ -6282,6 +6557,35 @@
         "node"
       ],
       "title": "Launched",
+      "type": "object"
+    },
+    "LeftOut": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "relative",
+            "pseudo_filesystem",
+            "the_ree",
+            "ree_tools",
+            "generated",
+            "private",
+            "gone"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "paths": {
+          "minimum": 1,
+          "title": "Paths",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "paths"
+      ],
+      "title": "LeftOut",
       "type": "object"
     },
     "LfsFile": {
@@ -8777,6 +9081,9 @@
           },
           "title": "Experiments",
           "type": "array"
+        },
+        "freeze_working_environment": {
+          "$ref": "#/$defs/StepAudit"
         }
       },
       "required": [
@@ -8786,7 +9093,8 @@
         "build_experiment_environment",
         "generate_sbom",
         "cross_check_sbom",
-        "activate_experiment_environment"
+        "activate_experiment_environment",
+        "freeze_working_environment"
       ],
       "title": "ReeAudit",
       "type": "object"
@@ -9135,6 +9443,17 @@
           },
           "title": "Verifications",
           "type": "object"
+        },
+        "freeze_working_environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FreezeWorkingEnvironmentReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "ReeReceipts",
@@ -11706,6 +12025,12 @@
           "description": "Carry the experiments' results.",
           "title": "Results Included",
           "type": "boolean"
+        },
+        "working_environment_included": {
+          "default": true,
+          "description": "Carry the frozen working environment's files; its manifest and receipt travel either way.",
+          "title": "Working Environment Included",
+          "type": "boolean"
         }
       },
       "title": "SealReeArgs",
@@ -11725,7 +12050,8 @@
           "default": {
             "source_included": true,
             "experiment_environment_included": true,
-            "results_included": true
+            "results_included": true,
+            "working_environment_included": true
           }
         }
       },

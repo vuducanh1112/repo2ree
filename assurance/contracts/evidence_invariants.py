@@ -7,28 +7,38 @@ from pathlib import PurePosixPath
 
 from pydantic import BaseModel, ConfigDict
 
+from repo2ree_ree.capture import RunCaptures, ScriptCaptures
 from repo2ree_ree.digest import DIGEST_PREFIX, Digest, digest_bytes
 from repo2ree_ree.environment import ObservedSoftware
 from repo2ree_ree.layout import (
     ARTIFACTS,
     ENVIRONMENT_SBOMS,
+    FILE_ACCESSES,
     OVERLAY,
     REE_MANIFEST,
     REPRODUCIBILITY_REPORT,
     RESULTS,
+    ROOT_ARCHIVE,
+    ROOT_MANIFEST,
     SBOM,
     SIGNATURES,
     SNAPSHOT,
     SOURCE_HISTORY,
+    WORKING_ENVIRONMENT,
 )
 from repo2ree_ree.model import BundleEntry, Ree
 from repo2ree_ree.receipt import RunExperimentReceipt
 from repo2ree_ree.reserved_paths import experiment_slug
 from repo2ree_ree.signature import PREDICATE_TYPES, signature_path, signed_statement
+from repo2ree_ree.tracing import FileAccess
 
 REPORT = f"{ARTIFACTS}/{REPRODUCIBILITY_REPORT}"
 SBOM_FILE = f"{ARTIFACTS}/{SBOM}"
 ENVIRONMENT_SBOMS_DIR = f"{ARTIFACTS}/{ENVIRONMENT_SBOMS}/"
+FILE_ACCESSES_DIR = f"{ARTIFACTS}/{FILE_ACCESSES}/"
+WORKING_ENVIRONMENT_DIR = f"{ARTIFACTS}/{WORKING_ENVIRONMENT}/"
+FROZEN_ROOT = f"{WORKING_ENVIRONMENT_DIR}{ROOT_ARCHIVE}"
+FROZEN_MANIFEST = f"{WORKING_ENVIRONMENT_DIR}{ROOT_MANIFEST}"
 LFS_POINTER = re.compile(rb"version https://git-lfs.github.com/spec/v1\noid sha256:([0-9a-f]{64})\nsize ([0-9]+)\n")
 
 
@@ -116,8 +126,50 @@ def environment_sboms_named(ree: Ree) -> frozenset[Digest]:
     return frozenset(software.sbom_digest for software in observed if isinstance(software, ObservedSoftware))
 
 
-def sboms_dropped_with_their_receipts(before: Ree, after: Ree) -> frozenset[str]:
-    return frozenset(sbom_file(digest) for digest in environment_sboms_named(before) - environment_sboms_named(after))
+def file_access_listings_named(ree: Ree) -> frozenset[Digest]:
+    receipts = ree.subject.receipts
+    steps = (
+        receipts.check_working_environment,
+        receipts.build_experiment_environment,
+        receipts.activate_experiment_environment,
+    )
+    captured: tuple[RunCaptures | ScriptCaptures | None, ...] = (
+        *(receipt.captured for receipt in steps if receipt is not None),
+        *(receipt.run.captured for receipt in receipts.experiments.values()),
+        *(receipt.captured for receipt in receipts.verifications.values()),
+    )
+    accesses = (one.file_access for one in captured if one is not None)
+    return frozenset(one.listing_digest for one in accesses if isinstance(one, FileAccess) and one.listing_digest)
+
+
+def listing_file(digest: Digest) -> str:
+    return f"{FILE_ACCESSES_DIR}{digest.removeprefix(DIGEST_PREFIX)}.json"
+
+
+def the_file_access_listing_named_is_held(digest: Digest, files: Mapping[str, Held]) -> bool:
+    listing = files.get(listing_file(digest))
+    return listing is not None and listing.digest == digest
+
+
+def a_file_access_listing_held_is_one_named(ree: Ree, path: str) -> bool:
+    if not path.startswith(FILE_ACCESSES_DIR):
+        return True
+    return path in {listing_file(digest) for digest in file_access_listings_named(ree)}
+
+
+def frozen_files_dropped(before: Ree, after: Ree) -> frozenset[str]:
+    if before.subject.receipts.freeze_working_environment is None:
+        return frozenset()
+    if after.subject.receipts.freeze_working_environment is not None:
+        return frozenset()
+    return frozenset({FROZEN_MANIFEST, FROZEN_ROOT})
+
+
+def evidence_dropped_with_their_receipts(before: Ree, after: Ree) -> frozenset[str]:
+    sboms = environment_sboms_named(before) - environment_sboms_named(after)
+    listings = file_access_listings_named(before) - file_access_listings_named(after)
+    named = {*(sbom_file(digest) for digest in sboms), *(listing_file(digest) for digest in listings)}
+    return frozenset(named) | frozen_files_dropped(before, after)
 
 
 def sbom_file(digest: Digest) -> str:
@@ -183,6 +235,27 @@ def the_signature_signs_the_seal_under_the_claim_it_is_named_for(ree: Ree, path:
     )
 
 
+def the_root_manifest_held_is_the_one_frozen(ree: Ree, files: Mapping[str, Held]) -> bool:
+    receipt = ree.subject.receipts.freeze_working_environment
+    manifest = files.get(FROZEN_MANIFEST)
+    if receipt is None:
+        return manifest is None
+    return manifest is not None and manifest.digest == receipt.manifest_digest
+
+
+def the_frozen_root_held_is_the_one_frozen(ree: Ree, files: Mapping[str, Held]) -> bool:
+    receipt, root = ree.subject.receipts.freeze_working_environment, files.get(FROZEN_ROOT)
+    if root is None:
+        return True
+    return receipt is not None and root.digest == receipt.root_digest
+
+
+def a_working_environment_file_held_is_one_frozen(path: str) -> bool:
+    if not path.startswith(WORKING_ENVIRONMENT_DIR):
+        return True
+    return path in (FROZEN_ROOT, FROZEN_MANIFEST)
+
+
 def check_evidence(ree: Ree, files: Mapping[str, Held]) -> None:
     definition = ree.subject.definition
     assert the_snapshot_held_is_the_one_acquired(ree, files)
@@ -193,6 +266,13 @@ def check_evidence(ree: Ree, files: Mapping[str, Held]) -> None:
         assert the_environment_sbom_observed_is_held(digest, files)
     for path in files:
         assert an_environment_sbom_held_is_one_observed(ree, path)
+    for digest in file_access_listings_named(ree):
+        assert the_file_access_listing_named_is_held(digest, files)
+    for path in files:
+        assert a_file_access_listing_held_is_one_named(ree, path)
+        assert a_working_environment_file_held_is_one_frozen(path)
+    assert the_root_manifest_held_is_the_one_frozen(ree, files)
+    assert the_frozen_root_held_is_the_one_frozen(ree, files)
     assert the_environment_held_is_the_one_built(ree, files)
     environment, activation = definition.experiment_environment, definition.activate_experiment_environment
     check, launch = definition.check_working_environment, definition.launch

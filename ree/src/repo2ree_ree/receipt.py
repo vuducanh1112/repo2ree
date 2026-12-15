@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from repo2ree_ree.capture import NotCaptured, RunCaptures, ScriptCaptures
 from repo2ree_ree.environment import EnvironmentObservation
+from repo2ree_ree.frozen import LeftOut
 from repo2ree_ree.layout import digest_of
 from repo2ree_ree.primitives import (
     ArtifactPath,
@@ -20,6 +21,7 @@ from repo2ree_ree.primitives import (
     UtcInstant,
     WorkspacePath,
 )
+from repo2ree_ree.tracing import FileAccessListingDigest
 from repo2ree_ree.variables import ObservedVariables
 
 RECEIPT_SCHEMA_VERSION: Literal[1] = 1
@@ -39,6 +41,8 @@ OverlayDigest = Annotated[Digest, digest_of("tree", "overlay")]
 ExtraFilesDigest = Annotated[Digest, digest_of("tree", "overlay/.ree")]
 ReportDigest = Annotated[Digest, digest_of("file", "artifacts/reproducibility-report.json")]
 SbomDigest = Annotated[Digest, digest_of("file", "artifacts/sbom.json")]
+RootArchiveDigest = Annotated[Digest, digest_of("file", "artifacts/working-environment/root.tar.gz")]
+RootManifestDigest = Annotated[Digest, digest_of("file", "artifacts/working-environment/root-manifest.json")]
 BuildScriptDigest = Annotated[Digest, digest_of("file", _BUILD_SCRIPT)]
 ActivateScriptDigest = Annotated[Digest, digest_of("file", _ACTIVATE_SCRIPT)]
 LaunchScriptDigest = Annotated[Digest, digest_of("file", _LAUNCH_SCRIPT)]
@@ -263,6 +267,56 @@ class VerifyExperimentReceipt(ReceiptEnvelope):
         return self.captured
 
 
+FrozenStepKind = Literal[
+    "check_working_environment",
+    "build_experiment_environment",
+    "activate_experiment_environment",
+    "run_experiment",
+    "verify_experiment",
+]
+
+
+class FrozenStep(_ReceiptModel):
+    step: FrozenStepKind
+    experiment_name: str | None = Field(default=None, min_length=1)
+    run_id: RunId = Field(description="The run of the receipt whose file accesses the freeze took.")
+    listing_digest: FileAccessListingDigest
+
+    @model_validator(mode="after")
+    def _named_for_experiments(self) -> FrozenStep:
+        if (self.step in ("run_experiment", "verify_experiment")) != (self.experiment_name is not None):
+            raise ValueError("an experiment's run or verification, and only one, names its experiment")
+        return self
+
+
+class FreezeWorkingEnvironmentReceipt(ReceiptEnvelope):
+    operation: Literal["freeze_working_environment"] = "freeze_working_environment"
+    froze: tuple[FrozenStep, ...] = Field(
+        min_length=1, description="The steps whose complete file access lists the freeze took, each once."
+    )
+    root_digest: RootArchiveDigest
+    manifest_digest: RootManifestDigest
+    files: int = Field(ge=0)
+    symlinks: int = Field(ge=0)
+    directories: int = Field(ge=0)
+    bytes: int = Field(ge=0, description="The frozen files' sizes, summed.")
+    packages: int = Field(ge=0, description="The packages owning a frozen file.")
+    unowned: int = Field(ge=0, description="The frozen files no package owns.")
+    differing: int = Field(ge=0, description="The frozen files whose digest differs from their package's record.")
+    loader_closure: bool = Field(description="Whether the libraries each frozen program loads were added.")
+    left_out: tuple[LeftOut, ...] = Field(default=(), description="What the steps used and the freeze did not take.")
+
+    @model_validator(mode="after")
+    def _each_step_once(self) -> FreezeWorkingEnvironmentReceipt:
+        steps = [(step.step, step.experiment_name or "") for step in self.froze]
+        if steps != sorted(set(steps)):
+            raise ValueError("a freeze names each step once, in order")
+        reasons = [left.reason for left in self.left_out]
+        if reasons != sorted(set(reasons)):
+            raise ValueError("a freeze counts each reason once, in order")
+        return self
+
+
 RunReceipt = Annotated[
     AcquireSourceReceipt
     | EvaluateReproducibilityReceipt
@@ -272,7 +326,8 @@ RunReceipt = Annotated[
     | CrossCheckSbomReceipt
     | ActivateExperimentEnvironmentReceipt
     | RunExperimentReceipt
-    | VerifyExperimentReceipt,
+    | VerifyExperimentReceipt
+    | FreezeWorkingEnvironmentReceipt,
     Field(discriminator="operation"),
 ]
 

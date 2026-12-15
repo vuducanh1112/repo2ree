@@ -6,8 +6,10 @@ from repo2ree_protocol.command import SealReeArgs, SealReeCommand
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_protocol.outputs import SealOutputs
 from repo2ree_ree.digest import Digest
-from repo2ree_ree.layout import ARTIFACTS, RESULTS, SNAPSHOT, SOURCE_HISTORY
+from repo2ree_ree.layout import ARTIFACTS, RESULTS, ROOT_ARCHIVE, SNAPSHOT, SOURCE_HISTORY, WORKING_ENVIRONMENT
 from repo2ree_ree.model import Ree, ReeSeal
+
+FROZEN_ROOT = f"{ARTIFACTS}/{WORKING_ENVIRONMENT}/{ROOT_ARCHIVE}"
 
 
 def listed(ree: Ree, path: str) -> Digest | None:
@@ -43,9 +45,17 @@ def a_seal_lists_results_only_if_they_are_included(ree: Ree, args: SealReeArgs) 
     return results == []
 
 
+def a_seal_lists_the_frozen_root_if_the_working_environment_is_included(ree: Ree, args: SealReeArgs) -> bool:
+    receipt = ree.subject.receipts.freeze_working_environment
+    if not args.working_environment_included or receipt is None:
+        return listed(ree, FROZEN_ROOT) is None
+    return listed(ree, FROZEN_ROOT) == receipt.root_digest
+
+
 def sealed_as_asked(ree: Ree, args: SealReeArgs) -> bool:
     return (
-        a_seal_lists_the_snapshot_acquired_if_the_source_is_included(ree, args)
+        a_seal_lists_the_frozen_root_if_the_working_environment_is_included(ree, args)
+        and a_seal_lists_the_snapshot_acquired_if_the_source_is_included(ree, args)
         and a_seal_lists_the_source_history_acquired_if_the_source_is_included(ree, args)
         and a_seal_lists_the_declared_environment_if_it_is_included(ree, args)
         and a_seal_lists_results_only_if_they_are_included(ree, args)
@@ -68,7 +78,7 @@ def the_capture_stores_exactly_the_listed_payloads(ree: Ree) -> bool:
     payloads = {
         str(entry.path)
         for entry in ree.subject.contents.entries
-        if entry.path in (SNAPSHOT, SOURCE_HISTORY, environment) or entry.path.startswith(f"{RESULTS}/")
+        if entry.path in (SNAPSHOT, SOURCE_HISTORY, FROZEN_ROOT, environment) or entry.path.startswith(f"{RESULTS}/")
     }
     return {str(path) for path in ree.subject.capture.lfs_paths} == payloads
 

@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:8c9e34beee5bfc77f76e704b9a8c7dd2e6d89760623d73a90a054155d24a14c5",
+    "ree_digest": "sha256:f25cc9185306788b9a2636bfd54a67003e014f1c6a6e236ae9e5c89f7943c9e0",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -1759,7 +1759,17 @@
               "reason": "turned_off"
             },
             "file_access": {
-              "reason": "turned_off"
+              "accesses_total": 1,
+              "written": 0,
+              "read": 1,
+              "accesses": [
+                {
+                  "file": "results/metrics.json",
+                  "access": "read",
+                  "times": 1
+                }
+              ],
+              "listing_digest": "sha256:7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
             },
             "variables": {
               "variables": [
@@ -1827,6 +1837,43 @@
           },
           "extra_files_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
+      },
+      "freeze_working_environment": {
+        "schema_version": 1,
+        "operation": "freeze_working_environment",
+        "run_id": "run-freeze",
+        "started_at": "2026-10-01T08:40:00.000000Z",
+        "finished_at": "2026-10-01T08:42:00.000000Z",
+        "duration_ms": 120000,
+        "recorded_at": "2026-10-01T08:42:00.000000Z",
+        "froze": [
+          {
+            "step": "verify_experiment",
+            "experiment_name": "train model",
+            "run_id": "run-experiment-verify",
+            "listing_digest": "sha256:7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
+          }
+        ],
+        "root_digest": "sha256:5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d",
+        "manifest_digest": "sha256:6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+        "files": 2817,
+        "symlinks": 214,
+        "directories": 380,
+        "bytes": 87600000,
+        "packages": 45,
+        "unowned": 12,
+        "differing": 1,
+        "loader_closure": true,
+        "left_out": [
+          {
+            "reason": "pseudo_filesystem",
+            "paths": 31
+          },
+          {
+            "reason": "the_ree",
+            "paths": 120
+          }
+        ]
       }
     },
     "schema_version": 1

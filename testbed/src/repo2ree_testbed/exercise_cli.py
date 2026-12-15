@@ -38,6 +38,7 @@ from repo2ree_testbed.exercise import (
     FileChange,
     FileDrift,
     FilePart,
+    FreezeWorkingEnvironment,
     GenerateSbom,
     Help,
     HistoryChange,
@@ -259,6 +260,7 @@ def _declared(step: Declare) -> tuple[str, ...]:
     words = [word for flag, value in given if value is not None for word in (flag, value)]
     words += [word for contributor in step.contributors for word in ("--contributor", contributor)]
     words += [word for output in step.outputs for word in ("--output", output)]
+    words += [word for capture in step.turned_on_captures for word in ("--turn-on-capture", capture)]
     if step.launch is not None:
         words.append(_switch("launch", step.launch))
     return ("patch-ree-definition", *words)
@@ -324,6 +326,7 @@ def command_of(step: Step, staged: Path | None = None, served: ServedOrigins | N
             | GenerateSbom()
             | CrossCheckSbom()
             | ActivateExperimentEnvironment()
+            | FreezeWorkingEnvironment()
         ):
             return Command((step.operation.replace("_", "-"),))
         case RunExperiment(experiment=experiment):
@@ -337,6 +340,7 @@ def command_of(step: Step, staged: Path | None = None, served: ServedOrigins | N
                     _switch("source-included", step.source_included),
                     _switch("experiment-environment-included", step.experiment_environment_included),
                     _switch("results-included", step.results_included),
+                    _switch("working-environment-included", step.working_environment_included),
                 )
             )
         case SignRee(claim=claim, signature="keyless"):

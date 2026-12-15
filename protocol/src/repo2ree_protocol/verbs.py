@@ -13,6 +13,7 @@ from repo2ree_protocol.command import (
     Command,
     CrossCheckSbomCommand,
     EvaluateReproducibilityCommand,
+    FreezeWorkingEnvironmentCommand,
     GenerateSbomCommand,
     LintScriptsCommand,
     LoadReeBundleCommand,
@@ -69,6 +70,9 @@ SUMMARIES: dict[type[BaseModel], str] = {
     GenerateSbomCommand: "List the software in the experiment environment (SBOM)",
     CrossCheckSbomCommand: "Check the SBOM against the dependencies the source declares",
     EvaluateReproducibilityCommand: "Score how fully the source pins its dependencies",
+    FreezeWorkingEnvironmentCommand: (
+        "Freeze what the steps used of this machine, the working environment, from their file access lists"
+    ),
     SealReeCommand: "Seal the REE: freeze it and its evidence under one digest",
     SignReeCommand: "Sign the sealed REE with Sigstore, or add a bundle signed elsewhere (--bundle)",
     ReviewAcquireSourceCommand: "Open a review: acquire the source into an attempt of its own",

@@ -461,6 +461,7 @@ layers = [
     "operations",
     "bundle",
     "evidence",
+    "freezing",
     "analysis : execution : reproduction : source_repo",
     "workspace : hardware",
     "persistence",

@@ -23,6 +23,7 @@ Key = Literal[
     "upload",
     "claim",
     "sbom",
+    "listing",
 ]
 
 REE_MANIFEST = "ree.json"
@@ -38,6 +39,10 @@ OVERLAY = "overlay"
 ARTIFACTS = "artifacts"
 SBOM = "sbom.json"
 ENVIRONMENT_SBOMS = "environment-sboms"
+FILE_ACCESSES = "file-accesses"
+WORKING_ENVIRONMENT = "working-environment"
+ROOT_ARCHIVE = "root.tar.gz"
+ROOT_MANIFEST = "root-manifest.json"
 REPRODUCIBILITY_REPORT = "reproducibility-report.json"
 RESULTS = "results"
 WORKSPACE = "workspace"
@@ -271,6 +276,30 @@ REE_TREE = _directory(
             "observed them saw them, one per digest: a receipt names its own by digest, and one no receipt names is "
             "not kept.",
             _file("{sbom}.json", "produced", "git", "One SBOM in syft-json, named by its sha256.", key="sbom"),
+        ),
+        _directory(
+            FILE_ACCESSES,
+            "produced",
+            "git",
+            "Every file a step's processes accessed, where the receipt lists only the first of them, one list per "
+            "digest: a receipt names its own by digest, and one no receipt names is not kept.",
+            _file(
+                "{listing}.json", "produced", "git", "One list of accessed files, named by its sha256.", key="listing"
+            ),
+        ),
+        _directory(
+            WORKING_ENVIRONMENT,
+            "produced",
+            "git",
+            "The working environment frozen: what the author's steps used of the machine they ran on, copied from "
+            "it, with what completes it.",
+            _file(ROOT_ARCHIVE, "produced", "lfs", "The frozen files, a gzipped tar of the root they sit under."),
+            _file(
+                ROOT_MANIFEST,
+                "produced",
+                "git",
+                "Every frozen file: why it was taken, its digest, the package that owns it, and what was left out.",
+            ),
         ),
         _file(REPRODUCIBILITY_REPORT, "produced", "git", "The evaluate step's report."),
         _file(

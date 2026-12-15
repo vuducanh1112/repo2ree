@@ -14,6 +14,7 @@ from repo2ree_ree.receipt import (
     BuildExperimentEnvironmentReceipt,
     CheckWorkingEnvironmentReceipt,
     CrossCheckSbomReceipt,
+    FreezeWorkingEnvironmentReceipt,
     GenerateSbomReceipt,
     RunExperimentReceipt,
     VerifyExperimentReceipt,
@@ -141,6 +142,14 @@ class GenerateSbomOutputs(BaseModel):
     receipt: GenerateSbomReceipt
 
 
+class FreezeWorkingEnvironmentOutputs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    root_relative_path: str
+    manifest_relative_path: str
+    receipt: FreezeWorkingEnvironmentReceipt
+
+
 class CrossCheckSbomOutputs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -244,6 +253,7 @@ OUTPUTS: dict[str, Any] = {
     "evaluate_reproducibility": EvaluateOutputs,
     "run_experiment": RunnableOperationOutputs,
     "verify_experiment": VerifyExperimentOutputs,
+    "freeze_working_environment": FreezeWorkingEnvironmentOutputs,
     "activate_experiment_environment": RunnableOperationOutputs,
     "check_working_environment": RunnableOperationOutputs,
     "suggest_scripts": InferenceReport,

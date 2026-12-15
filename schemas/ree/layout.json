@@ -173,6 +173,46 @@
             ]
           },
           {
+            "name": "file-accesses",
+            "kind": "directory",
+            "origin": "produced",
+            "capture": "git",
+            "description": "Every file a step's processes accessed, where the receipt lists only the first of them, one list per digest: a receipt names its own by digest, and one no receipt names is not kept.",
+            "children": [
+              {
+                "name": "{listing}.json",
+                "kind": "file",
+                "origin": "produced",
+                "capture": "git",
+                "description": "One list of accessed files, named by its sha256.",
+                "key": "listing"
+              }
+            ]
+          },
+          {
+            "name": "working-environment",
+            "kind": "directory",
+            "origin": "produced",
+            "capture": "git",
+            "description": "The working environment frozen: what the author's steps used of the machine they ran on, copied from it, with what completes it.",
+            "children": [
+              {
+                "name": "root.tar.gz",
+                "kind": "file",
+                "origin": "produced",
+                "capture": "lfs",
+                "description": "The frozen files, a gzipped tar of the root they sit under."
+              },
+              {
+                "name": "root-manifest.json",
+                "kind": "file",
+                "origin": "produced",
+                "capture": "git",
+                "description": "Every frozen file: why it was taken, its digest, the package that owns it, and what was left out."
+              }
+            ]
+          },
+          {
             "name": "reproducibility-report.json",
             "kind": "file",
             "origin": "produced",

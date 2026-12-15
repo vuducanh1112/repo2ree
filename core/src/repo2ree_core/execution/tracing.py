@@ -15,6 +15,7 @@ from repo2ree_ree.tracing import (
     ExecutedProgram,
     FileAccess,
     FileAccessKind,
+    FileAccessListing,
     NetworkAccess,
     NetworkCall,
     NetworkEndpoint,
@@ -173,6 +174,15 @@ def network_of(tally: Tally) -> NetworkAccess:
         key=network_key,
     )
     return NetworkAccess(uses_total=len(uses), uses=tuple(uses[:LISTED]))
+
+
+def complete_listing(tally: Tally) -> FileAccessListing:
+    return FileAccessListing(
+        accesses=tuple(
+            AccessedFile(file=file, access=access, times=times) for (file, access), times in sorted(tally.files.items())
+        ),
+        programs=tuple(ExecutedProgram(program=program, runs=runs) for program, runs in sorted(tally.programs.items())),
+    )
 
 
 def file_access_of(tally: Tally) -> FileAccess:

@@ -4,11 +4,15 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from repo2ree_ree.digest import Digest
+from repo2ree_ree.layout import ARTIFACTS, FILE_ACCESSES, digest_of
+
 TracedPath = Annotated[str, StringConstraints(min_length=1)]
 NetworkFamily = Literal["inet", "inet6", "unix"]
 NetworkCall = Literal["connect", "bind", "sendto"]
 NetworkOutcome = Literal["succeeded", "in_progress", "failed"]
 FileAccessKind = Literal["read", "written", "created_directory", "renamed_from", "renamed_to", "deleted", "truncated"]
+FileAccessListingDigest = Annotated[Digest, digest_of("file", f"{ARTIFACTS}/{FILE_ACCESSES}")]
 
 
 class _TracedModel(BaseModel):
@@ -63,10 +67,28 @@ class FileAccess(_TracedModel):
     written: int = Field(ge=0, description="The distinct paths changed in any way.")
     read: int = Field(ge=0, description="The distinct paths opened for reading only.")
     accesses: tuple[AccessedFile, ...] = Field(default=(), description="The first of them by path.")
+    listing_digest: FileAccessListingDigest | None = Field(
+        default=None, description="The list of every one of them, kept beside the receipt; None where none is kept."
+    )
 
     @model_validator(mode="after")
     def _listed_in_order_within_the_count(self) -> Self:
         _in_order([(access.file, access.access) for access in self.accesses], self.accesses_total)
+        return self
+
+
+class FileAccessListing(_TracedModel):
+    accesses: tuple[AccessedFile, ...] = Field(description="Every file accessed, by path and kind of access.")
+    programs: tuple[ExecutedProgram, ...] = Field(default=(), description="Every program the processes executed.")
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        keys = [(access.file, access.access) for access in self.accesses]
+        if keys != sorted(set(keys)):
+            raise ValueError("a listing names each file and kind of access once, in order")
+        programs = [program.program for program in self.programs]
+        if programs != sorted(set(programs)):
+            raise ValueError("a listing names each program once, in order")
         return self
 
 

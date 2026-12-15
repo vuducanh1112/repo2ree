@@ -45,6 +45,7 @@ export const REE_RUN_OPERATIONS = [
   "activate_experiment_environment",
   "run_experiment",
   "verify_experiment",
+  "freeze_working_environment",
   "seal_ree",
   "sign_ree",
   "sign_review",
@@ -66,6 +67,7 @@ export const REE_AUDIT_KEYS = [
   "cross_check_sbom",
   "activate_experiment_environment",
   "experiments",
+  "freeze_working_environment",
 ] as const;
 export type ReeAuditKey = (typeof REE_AUDIT_KEYS)[number];
 
@@ -80,6 +82,7 @@ export const REE_RECEIPT_KEYS = [
   "activate_experiment_environment",
   "experiments",
   "verifications",
+  "freeze_working_environment",
 ] as const;
 export type ReeReceiptKey = (typeof REE_RECEIPT_KEYS)[number];
 
@@ -94,6 +97,7 @@ export const RECEIPT_OPERATIONS = [
   "activate_experiment_environment",
   "run_experiment",
   "verify_experiment",
+  "freeze_working_environment",
 ] as const;
 export type ReceiptOperation = (typeof RECEIPT_OPERATIONS)[number];
 

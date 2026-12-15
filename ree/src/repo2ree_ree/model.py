@@ -33,6 +33,7 @@ from repo2ree_ree.receipt import (
     CrossCheckSbomReceipt,
     EvaluateReproducibilityReceipt,
     ExtraFilesDigest,
+    FreezeWorkingEnvironmentReceipt,
     GenerateSbomReceipt,
     LaunchScriptDigest,
     RunExperimentReceipt,
@@ -236,6 +237,7 @@ class ReeReceipts(_DomainModel):
     activate_experiment_environment: ActivateExperimentEnvironmentReceipt | None = None
     experiments: dict[str, RunExperimentReceipt] = Field(default_factory=dict)
     verifications: dict[str, VerifyExperimentReceipt] = Field(default_factory=dict)
+    freeze_working_environment: FreezeWorkingEnvironmentReceipt | None = None
 
     @model_validator(mode="after")
     def _experiment_keys_match(self) -> ReeReceipts:

@@ -30,6 +30,13 @@
       {
         "ree": "author",
         "operation": "declare",
+        "turned_on_captures": [
+          "file_access"
+        ]
+      },
+      {
+        "ree": "author",
+        "operation": "declare",
         "experiment": "python-pip-hello",
         "outputs": [
           "result.txt"
@@ -95,6 +102,10 @@
       },
       {
         "ree": "author",
+        "operation": "freeze_working_environment"
+      },
+      {
+        "ree": "author",
         "operation": "declare",
         "description": "repo2ree's python_venv showcase: python-pip-hello",
         "license": "CC-BY-4.0",
@@ -112,7 +123,8 @@
         "operation": "seal_ree",
         "source_included": true,
         "experiment_environment_included": true,
-        "results_included": true
+        "results_included": true,
+        "working_environment_included": true
       },
       {
         "ree": "author",

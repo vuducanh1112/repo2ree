@@ -19,6 +19,7 @@ from repo2ree_core.execution.tools import TOOLS_DIR, InjectedTool, InjectedTools
 from repo2ree_core.execution.tracing import RECORD_PREFIX as TRACE_RECORD_PREFIX
 from repo2ree_core.execution.tracing import (
     TraceRecord,
+    complete_listing,
     described_traces,
     file_access_of,
     network_of,
@@ -40,7 +41,7 @@ from repo2ree_ree.capture import Capture, NotCaptured, RunCaptures, WorkspaceWri
 from repo2ree_ree.paths import resolve_within, validate_relative_path
 from repo2ree_ree.primitives import VariableName
 from repo2ree_ree.receipt import Launched
-from repo2ree_ree.tracing import FileAccess, NetworkAccess, ProcessesStarted
+from repo2ree_ree.tracing import FileAccess, FileAccessListing, NetworkAccess, ProcessesStarted
 from repo2ree_ree.variables import ObservedVariables
 from repo2ree_telemetry.bootstrap import get_tracer
 from repo2ree_telemetry.spans import ScriptSpanAttrs, record_command_status, record_span_facts
@@ -100,6 +101,7 @@ class Observations:
     processes: ProcessesStarted | NotCaptured = TURNED_OFF
     network: NetworkAccess | NotCaptured = TURNED_OFF
     file_access: FileAccess | NotCaptured = TURNED_OFF
+    listing: FileAccessListing | None = None
     environment: SeenEnvironment | None = None
     experiment_environment: SeenEnvironment | None = None
 
@@ -114,6 +116,7 @@ class ScriptOutcome:
     captured: RunCaptures | None = None
     environment: SeenEnvironment | None = None
     experiment_environment: SeenEnvironment | None = None
+    listing: FileAccessListing | None = None
 
     @property
     def variables(self) -> ObservedVariables | None:
@@ -227,6 +230,7 @@ class Traced:
             processes=processes_of(tally) if captures("processes") else TURNED_OFF,
             network=network_of(tally) if captures("network") else TURNED_OFF,
             file_access=file_access_of(tally) if captures("file_access") else TURNED_OFF,
+            listing=complete_listing(tally) if captures("file_access") else None,
         )
 
     def failed(self, observations: Observations, detail: str) -> Observations:
@@ -345,6 +349,7 @@ def _run_with(
         captured,
         observations.environment,
         observations.experiment_environment,
+        observations.listing,
     )
 
 

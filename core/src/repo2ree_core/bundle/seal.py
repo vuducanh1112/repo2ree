@@ -57,6 +57,7 @@ def seal_ree(
     source_included: bool,
     experiment_environment_included: bool,
     results_included: bool,
+    working_environment_included: bool,
     sealed_at: UtcInstant,
     progress: ProgressSink | None = None,
     is_canceled: CancelCheck | None = None,
@@ -95,6 +96,14 @@ def seal_ree(
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         paths.add(target.relative_to(layout.root).as_posix())
+    frozen = ree.subject.receipts.freeze_working_environment
+    if working_environment_included and frozen is not None:
+        if not layout.root_archive.is_file() or digest_file(layout.root_archive) != frozen.root_digest:
+            raise ReePreconditionError(
+                "the frozen working environment is not the one its receipt names: freeze it again with "
+                "`ree freeze-working-environment --again`, or seal without it with --no-working-environment-included"
+            )
+        paths.add(layout.root_archive.relative_to(layout.root).as_posix())
     if results_included:
         paths.update(f"results/{name}" for name in list_tree_relpaths(layout.results))
     policy = CapturePolicy(lfs_paths=tuple(ReePath(path) for path in sorted(paths)))

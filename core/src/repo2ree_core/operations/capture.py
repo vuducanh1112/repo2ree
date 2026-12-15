@@ -429,6 +429,7 @@ def step_evidence(layout: ReeLayout, log: LogSink) -> dict[str, str] | None:
             "generate_sbom",
             "cross_check_sbom",
             "activate_experiment_environment",
+            "freeze_working_environment",
         )
         if (step := getattr(report, name)) is not None
     }

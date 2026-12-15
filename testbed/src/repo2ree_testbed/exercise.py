@@ -116,6 +116,9 @@ class LoadReeBundle(_Step):
         return self
 
 
+TurnedOnCapture = Literal["file_access"]
+
+
 class Declare(_Step):
     operation: Literal["declare"] = "declare"
     name: str | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -127,6 +130,7 @@ class Declare(_Step):
     launch: bool | None = Field(default=None, exclude_if=lambda value: value is None)
     experiment: ExperimentName | None = Field(default=None, exclude_if=lambda value: value is None)
     outputs: tuple[ExperimentOutput, ...] = Field(default=(), exclude_if=lambda value: not value)
+    turned_on_captures: tuple[TurnedOnCapture, ...] = Field(default=(), exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def _outputs_of_one_experiment(self) -> Self:
@@ -245,6 +249,10 @@ class GenerateSbom(_Step):
     operation: Literal["generate_sbom"] = "generate_sbom"
 
 
+class FreezeWorkingEnvironment(_Step):
+    operation: Literal["freeze_working_environment"] = "freeze_working_environment"
+
+
 class CrossCheckSbom(_Step):
     operation: Literal["cross_check_sbom"] = "cross_check_sbom"
 
@@ -268,6 +276,7 @@ class SealRee(_Step):
     source_included: bool = True
     experiment_environment_included: bool = True
     results_included: bool = True
+    working_environment_included: bool = True
 
 
 class SignRee(_Step):
@@ -339,6 +348,7 @@ type Step = Annotated[
     | ActivateExperimentEnvironment
     | RunExperiment
     | VerifyExperiment
+    | FreezeWorkingEnvironment
     | SealRee
     | SignRee
     | ReviewAcquireSource

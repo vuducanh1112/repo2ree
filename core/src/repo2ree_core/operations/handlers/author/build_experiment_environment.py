@@ -14,6 +14,7 @@ from repo2ree_core.operations.steps.source_repository import lay_out_run
 from repo2ree_core.operations.steps.working_environment import (
     OBSERVING,
     discard,
+    kept_captures,
     observed_environment,
     scan_excludes,
     tell,
@@ -141,7 +142,7 @@ def handle_build_experiment_environment(
         launch_script_digest=_launch_digest(ree),
         extra_files_digest=ree.subject.definition.extra_files_digest,
         launched=outcome.launched,
-        captured=outcome.captured,
+        captured=kept_captures(outcome.captured, outcome.listing, layout),
     )
     committed = commit_receipt(ree, receipt)
     try:

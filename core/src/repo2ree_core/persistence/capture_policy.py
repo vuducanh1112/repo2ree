@@ -39,14 +39,15 @@ class CapturePlan(BaseModel):
 
 def capture_plan(layout: ReeLayout, lfs: frozenset[str]) -> CapturePlan:
     paths: set[Path] = set()
-    fixed = [*layout.history_files, layout.sbom, layout.reproducibility_report]
+    fixed = [*layout.history_files, layout.sbom, layout.reproducibility_report, layout.root_manifest]
     controls = (tree.GIT_ATTRIBUTES, tree.GIT_IGNORE, tree.REPRODUCER_SCRIPT, tree.REPRODUCER_README)
     fixed.extend(layout.root / name for name in controls)
     for path in fixed:
         if path.exists() or path.is_symlink():
             paths.add(path)
-    if layout.environment_sboms.is_dir():
-        paths.update(path for path in layout.environment_sboms.iterdir() if path.is_file())
+    for kept in (layout.environment_sboms, layout.file_access_listings):
+        if kept.is_dir():
+            paths.update(path for path in kept.iterdir() if path.is_file())
     for root in layout.history_trees:
         if root.is_symlink():
             paths.add(root)
@@ -78,6 +79,7 @@ def write_capture_controls(layout: ReeLayout, ree: Ree) -> None:
     ignored = (
         "/upstream/\n/workspace/\n/results/\n/artifacts/*\n/snapshot.tar.gz\n/upload-staging/\n/reviews/\n/runs/\n"
     )
-    for path in (layout.sbom, layout.environment_sboms, layout.reproducibility_report):
+    kept = (layout.sbom, layout.environment_sboms, layout.file_access_listings, layout.reproducibility_report)
+    for path in (*kept, layout.root_manifest):
         ignored += f"!/{path.relative_to(layout.root).as_posix()}\n"
     write_atomic(layout.root / tree.GIT_IGNORE, ignored.encode())

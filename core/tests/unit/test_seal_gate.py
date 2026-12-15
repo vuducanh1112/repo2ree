@@ -96,6 +96,7 @@ def test_a_consistent_ree_seals_and_carries_its_inventory(tmp_path: Path) -> Non
         source_included=False,
         experiment_environment_included=False,
         results_included=False,
+        working_environment_included=False,
         sealed_at=_NOW,
     )
 
@@ -131,6 +132,7 @@ def test_sealing_is_refused_while_a_receipt_is_stale(tmp_path: Path) -> None:
             source_included=False,
             experiment_environment_included=False,
             results_included=False,
+            working_environment_included=False,
             sealed_at=_NOW,
         )
 
@@ -146,6 +148,7 @@ def test_missing_evidence_still_seals(tmp_path: Path) -> None:
         source_included=False,
         experiment_environment_included=False,
         results_included=False,
+        working_environment_included=False,
         sealed_at=_NOW,
     )
 
@@ -174,6 +177,7 @@ def test_sealing_streams_experiment_environment_without_reading_the_whole_file(
         source_included=False,
         experiment_environment_included=True,
         results_included=False,
+        working_environment_included=False,
         sealed_at=_NOW,
         progress=progress.append,
     )
@@ -196,6 +200,7 @@ def test_canceling_a_streamed_seal_does_not_publish_partial_state(tmp_path: Path
             source_included=False,
             experiment_environment_included=True,
             results_included=False,
+            working_environment_included=False,
             sealed_at=_NOW,
             progress=progress.append,
             is_canceled=lambda: any(update.bytes_processed >= 1024 * 1024 for update in progress),
@@ -218,6 +223,7 @@ def test_sealing_is_refused_while_a_receipt_outlives_its_declaration(tmp_path: P
             source_included=False,
             experiment_environment_included=False,
             results_included=False,
+            working_environment_included=False,
             sealed_at=_NOW,
         )
 
@@ -236,6 +242,7 @@ def test_download_refuses_seal_without_published_operation(tmp_path):
         source_included=False,
         experiment_environment_included=False,
         results_included=False,
+        working_environment_included=False,
         sealed_at=_NOW,
     )
     as_recorded(store.layout)

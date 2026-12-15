@@ -18,6 +18,7 @@ from repo2ree_testbed.exercise import (
     EvaluateReproducibility,
     Exercise,
     Fetched,
+    FreezeWorkingEnvironment,
     GenerateSbom,
     Help,
     InitializeRee,
@@ -90,7 +91,8 @@ def every_operation() -> list[Step]:
         EvaluateReproducibility(ree=AUTHOR, strict=True),
         GenerateSbom(ree=AUTHOR),
         CrossCheckSbom(ree=AUTHOR),
-        SealRee(ree=AUTHOR, source_included=False),
+        FreezeWorkingEnvironment(ree=AUTHOR),
+        SealRee(ree=AUTHOR, source_included=False, working_environment_included=False),
     ]
 
 

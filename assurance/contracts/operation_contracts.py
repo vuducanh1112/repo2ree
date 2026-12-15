@@ -9,6 +9,7 @@ from operations import (
     check_working_environment,
     cross_check_sbom,
     evaluate_reproducibility,
+    freeze_working_environment,
     generate_sbom,
     initialize_ree,
     lint_scripts,
@@ -58,6 +59,7 @@ OPERATION_CONTRACTS: dict[OperationName, OperationContract] = {
     "activate_experiment_environment": activate_experiment_environment.check,
     "run_experiment": run_experiment.check,
     "verify_experiment": verify_experiment.check,
+    "freeze_working_environment": freeze_working_environment.check,
     "seal_ree": seal_ree.check,
     "sign_ree": sign_ree.check,
 }

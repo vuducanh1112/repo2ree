@@ -3,7 +3,7 @@
   "$id": "urn:repo2ree:schemas:behaviour:events",
   "title": "repo2ree behaviour journal record",
   "description": "One line of a behaviour journal. Generated from assurance/spec/vocabulary by `python -m scripts.schemas write behaviour-schema`; do not edit. Sequence, epochs, and the header are checked per journal by `python -m repo2ree_assurance_checker validate-journal`.",
-  "x-vocabulary": "sha256:fbfffaffb0f7773ae08f9590f8314a4a0b0f064a3486a3c5a6220c38c3f4ad8c",
+  "x-vocabulary": "sha256:ce89c392732859d6f4884b0646287ff3d2dff9de2e2ed890b320581aaeed8be4",
   "x-operations": {
     "operations": {
       "initialize_ree": "Start a new REE: its definition, its scripts, and the first commit of its history.",
@@ -23,6 +23,7 @@
       "activate_experiment_environment": "Run the activate experiment environment script alone: it enters the experiment environment and hands over.",
       "run_experiment": "Run one declared experiment, and keep the outputs it declares.",
       "verify_experiment": "Check one experiment's kept outputs with its verify script, in a workspace of their own.",
+      "freeze_working_environment": "Copy what the steps used of the machine they ran on, the working environment, from their complete file access lists, with what completes it: its files under one archive, and a manifest of each.",
       "seal_ree": "Freeze the REE and its evidence under one digest: nothing the seal covers changes after this.",
       "sign_ree": "Add one signed claim about a sealed REE: a Sigstore bundle over its digest, beside what the seal covers.",
       "sign_review": "Sign a review of a sealed REE: a Sigstore bundle naming the seal, with the review's record as its predicate; the review changes no more."
@@ -375,6 +376,7 @@
                 "activate_experiment_environment",
                 "run_experiment",
                 "verify_experiment",
+                "freeze_working_environment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review",
@@ -486,6 +488,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -598,6 +601,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -709,6 +713,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -842,6 +847,7 @@
                 "activate_experiment_environment",
                 "run_experiment",
                 "verify_experiment",
+                "freeze_working_environment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review"
@@ -960,6 +966,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review"
@@ -1206,6 +1213,7 @@
                 "activate_experiment_environment",
                 "run_experiment",
                 "verify_experiment",
+                "freeze_working_environment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review",
@@ -1309,6 +1317,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -1414,6 +1423,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -1518,6 +1528,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -1629,7 +1640,8 @@
                 "cross_check_sbom",
                 "activate_experiment_environment",
                 "run_experiment",
-                "verify_experiment"
+                "verify_experiment",
+                "freeze_working_environment"
               ]
             },
             "operation": {
@@ -1651,6 +1663,7 @@
                 "activate_experiment_environment",
                 "run_experiment",
                 "verify_experiment",
+                "freeze_working_environment",
                 "seal_ree",
                 "sign_ree",
                 "sign_review",
@@ -1712,7 +1725,8 @@
                       "cross_check_sbom",
                       "activate_experiment_environment",
                       "run_experiment",
-                      "verify_experiment"
+                      "verify_experiment",
+                      "freeze_working_environment"
                     ]
                   },
                   "operation": {
@@ -1734,6 +1748,7 @@
                       "activate_experiment_environment",
                       "run_experiment",
                       "verify_experiment",
+                      "freeze_working_environment",
                       "seal_ree",
                       "sign_ree",
                       "sign_review",
@@ -3047,6 +3062,7 @@
                           "activate_experiment_environment",
                           "run_experiment",
                           "verify_experiment",
+                          "freeze_working_environment",
                           "seal_ree",
                           "sign_ree",
                           "sign_review",

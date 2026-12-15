@@ -54,6 +54,12 @@ export const RUN_HUD_TABS = [
     operations: ["check_working_environment"],
   },
   {
+    key: "freeze_working_environment",
+    abbrev: "FRZ",
+    label: "Working environment frozen",
+    operations: ["freeze_working_environment"],
+  },
+  {
     key: "evaluate",
     abbrev: "EVAL",
     label: STEP_NAMES.evaluate_reproducibility,

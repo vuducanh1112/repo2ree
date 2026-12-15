@@ -164,7 +164,7 @@
       },
       {
         "kind": "claim",
-        "claim": "activate_experiment_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
+        "claim": "activate_experiment_environment.a_changed_file_is_ree_json_or_observed_evidence"
       },
       {
         "kind": "claim",
@@ -196,7 +196,7 @@
       },
       {
         "kind": "claim",
-        "claim": "build_experiment_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
+        "claim": "build_experiment_environment.a_changed_file_is_ree_json_or_observed_evidence"
       },
       {
         "kind": "claim",
@@ -288,7 +288,7 @@
       },
       {
         "kind": "claim",
-        "claim": "run_experiment.a_changed_file_is_ree_json_or_an_environment_sbom"
+        "claim": "run_experiment.a_changed_file_is_ree_json_or_observed_evidence"
       },
       {
         "kind": "claim",

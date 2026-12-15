@@ -27,6 +27,7 @@ from repo2ree_protocol.outputs import (
     BuildExperimentEnvironmentOutputs,
     CrossCheckSbomOutputs,
     EvaluateOutputs,
+    FreezeWorkingEnvironmentOutputs,
     GenerateSbomOutputs,
     LintScriptsOutputs,
     LoadReeBundleOutputs,
@@ -227,6 +228,7 @@ def document(doc: WorkbenchReeDocument) -> str:
             for item in doc.audit.experiments
             for step in ((f"experiment {item.name}", item.run), (f"verification of {item.name}", item.verify))
         ),
+        ("frozen working environment", doc.audit.freeze_working_environment),
     )
     lines += [f"  {name}: {_evidence_word(step)}" for name, step in named]
     ran = (
@@ -667,6 +669,18 @@ def sbom(outputs: GenerateSbomOutputs) -> str:
     return (
         f"wrote {outputs.sbom_relative_path} ({outputs.format}) of {outputs.experiment_environment_relative_path}"
         f"{_took(outputs.receipt)}"
+    )
+
+
+def frozen(outputs: FreezeWorkingEnvironmentOutputs) -> str:
+    receipt = outputs.receipt
+    left = ", ".join(f"{left.paths} {left.reason.replace('_', ' ')}" for left in receipt.left_out)
+    return (
+        f"froze {receipt.files} files, {receipt.symlinks} symlinks and {receipt.directories} directories, "
+        f"{_size(receipt.bytes)}{_took(receipt)}\n"
+        f"  into {outputs.root_relative_path}, listed in {outputs.manifest_relative_path}\n"
+        f"  {receipt.packages} packages; {receipt.unowned} files no package owns, {receipt.differing} changed "
+        "since their package installed them" + (f"\n  left out: {left}" if left else "")
     )
 
 

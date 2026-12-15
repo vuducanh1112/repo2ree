@@ -73,4 +73,5 @@ def test_author_receipts_cross_as_a_typed_document(
         "activate_experiment_environment": None,
         "experiments": {},
         "verifications": {},
+        "freeze_working_environment": None,
     }

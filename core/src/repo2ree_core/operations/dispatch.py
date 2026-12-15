@@ -16,6 +16,7 @@ from repo2ree_core.operations.handlers.author.cross_check_sbom import handle_cro
 from repo2ree_core.operations.handlers.author.evaluate_reproducibility import (
     handle_evaluate_reproducibility,
 )
+from repo2ree_core.operations.handlers.author.freeze_working_environment import handle_freeze_working_environment
 from repo2ree_core.operations.handlers.author.generate_sbom import handle_generate_sbom
 from repo2ree_core.operations.handlers.author.lint_scripts import handle_lint_scripts
 from repo2ree_core.operations.handlers.author.load_ree_bundle import handle_load_ree_bundle
@@ -50,6 +51,7 @@ from repo2ree_protocol.command import (
     Command,
     CrossCheckSbomCommand,
     EvaluateReproducibilityCommand,
+    FreezeWorkingEnvironmentCommand,
     GenerateSbomCommand,
     LintScriptsCommand,
     LoadReeBundleCommand,
@@ -204,6 +206,8 @@ def _dispatch(
         return handle_suggest_scripts(cmd.args, layout=layout, log=log, is_canceled=cancel)
     if isinstance(cmd, LintScriptsCommand):
         return handle_lint_scripts(cmd.args, layout=layout, log=log, is_canceled=cancel)
+    if isinstance(cmd, FreezeWorkingEnvironmentCommand):
+        return handle_freeze_working_environment(cmd.args, layout=layout, run_id=run_id, log=log, is_canceled=cancel)
     if isinstance(cmd, SealReeCommand):
         return handle_seal_ree(cmd.args, layout=layout, log=log, is_canceled=cancel)
     return _unhandled_command(cmd)

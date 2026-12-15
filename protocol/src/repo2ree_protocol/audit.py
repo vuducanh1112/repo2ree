@@ -36,6 +36,7 @@ class ReeAudit(_AuditModel):
     cross_check_sbom: StepAudit
     activate_experiment_environment: StepAudit
     experiments: tuple[ExperimentAudit, ...] = ()
+    freeze_working_environment: StepAudit
 
     def stale_steps(self) -> tuple[tuple[str, StepAudit], ...]:
         named = [

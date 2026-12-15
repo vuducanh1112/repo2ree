@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from evidence_invariants import sboms_dropped_with_their_receipts
+from evidence_invariants import evidence_dropped_with_their_receipts
 
 from repo2ree_protocol.command import PatchReeDefinitionArgs, PatchReeDefinitionCommand
 from repo2ree_protocol.history import CompletedOperation
@@ -105,7 +105,7 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert a_failed_patch_changes_nothing(changed)
         return
     outputs = PatchReeDefinitionOutputs.model_validate(attempt.result.outputs)
-    for path in changed - sboms_dropped_with_their_receipts(before, after):
+    for path in changed - evidence_dropped_with_their_receipts(before, after):
         assert a_patch_changes_only_ree_json_the_reproducer_and_experiment_scripts(path)
     assert changes_only_the_fields_it_names(before, after, args)
     assert declares_the_experiments_it_names(after, args)

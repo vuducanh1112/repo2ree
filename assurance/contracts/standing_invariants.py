@@ -11,6 +11,8 @@ from basis import (
     check_basis_of,
     cross_check_basis_now,
     cross_check_basis_of,
+    freeze_basis_now,
+    freeze_basis_of,
     run_basis_now,
     run_basis_of,
     sbom_basis_now,
@@ -33,6 +35,7 @@ FIXED = (
     "generate_sbom",
     "cross_check_sbom",
     "activate_experiment_environment",
+    "freeze_working_environment",
 )
 KEYED = ("run_experiment", "verify_experiment")
 
@@ -130,6 +133,15 @@ def the_verification_stands_as_its_basis_gives(ree: Ree, name: str, recorded: Ev
     return recorded == "stale"
 
 
+def the_freeze_stands_as_its_basis_gives(ree: Ree, recorded: EvidenceStatus | None) -> bool:
+    receipt = ree.subject.receipts.freeze_working_environment
+    if receipt is None:
+        return recorded == "not_applicable"
+    if freeze_basis_of(receipt) == freeze_basis_now(ree):
+        return recorded == "current"
+    return recorded == "stale"
+
+
 def core_records_the_standings_after_every_attempt(attempt: CompletedOperation) -> bool:
     return attempt.step_evidence_after is not None
 
@@ -145,6 +157,7 @@ def check_standings(attempt: CompletedOperation, after: Ree) -> None:
     assert the_sbom_stands_as_its_basis_gives(after, recorded.get("generate_sbom"))
     assert the_cross_check_stands_as_its_basis_gives(after, recorded.get("cross_check_sbom"))
     assert the_activation_stands_as_its_basis_gives(after, recorded.get("activate_experiment_environment"))
+    assert the_freeze_stands_as_its_basis_gives(after, recorded.get("freeze_working_environment"))
     for step, standing in recorded.items():
         kind, _, name = step.partition(":")
         if kind == "run_experiment":

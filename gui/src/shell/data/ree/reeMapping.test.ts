@@ -44,6 +44,11 @@ function baseRee(overrides: Partial<ReeDocument> = {}): ReeDocument {
         reasons: [],
       },
       experiments: [],
+      freeze_working_environment: {
+        evidence: "not_applicable",
+        payload: "not_applicable",
+        reasons: [],
+      },
     },
     steps: { steps: [], next: null },
     workspace_files: [],

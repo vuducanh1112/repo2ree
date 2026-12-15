@@ -102,6 +102,7 @@ def handle_seal_ree(
             source_included=args.source_included,
             experiment_environment_included=args.experiment_environment_included,
             results_included=args.results_included,
+            working_environment_included=args.working_environment_included,
             sealed_at=utc_now_instant(),
             progress=_ProgressLogger(log),
             is_canceled=is_canceled,
@@ -139,8 +140,11 @@ def _sealed_as_asked(layout: ReeLayout, ree: Ree, args: SealReeArgs) -> bool:
     snapshot = layout.snapshot_archive.relative_to(layout.root).as_posix()
     declared = ree.subject.definition.experiment_environment.artifact_path
     environment = f"{ARTIFACTS_DIRNAME}/{PurePosixPath(str(declared)).name}" if declared else None
+    frozen = layout.root_archive.relative_to(layout.root).as_posix()
     return (
         (snapshot in sealed) == args.source_included
+        and (frozen in sealed)
+        == (args.working_environment_included and ree.subject.receipts.freeze_working_environment is not None)
         and (environment in sealed if environment else False)
         == (args.experiment_environment_included and bool(environment))
         and any(path.startswith(f"{RESULTS_DIRNAME}/") for path in sealed)

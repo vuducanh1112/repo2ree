@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from evidence_invariants import sboms_dropped_with_their_receipts
+from evidence_invariants import evidence_dropped_with_their_receipts
 
 from repo2ree_protocol.history import CompletedOperation
 from repo2ree_ree.layout import (
@@ -60,5 +60,5 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
     assert keeps_only_the_check_of_the_working_environment(before, after)
     assert changes_no_other_part_of_the_definition(before, after)
     assert changes_no_file_but_ree_json_and_what_came_from_the_source(
-        changed - sboms_dropped_with_their_receipts(before, after)
+        changed - evidence_dropped_with_their_receipts(before, after)
     )

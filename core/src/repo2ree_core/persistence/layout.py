@@ -128,6 +128,25 @@ class ReeLayout:
         return self.environment_sboms / f"{digest.removeprefix('sha256:')}.json"
 
     @property
+    def file_access_listings(self) -> Path:
+        return self.artifacts / tree.FILE_ACCESSES
+
+    def file_access_listing(self, digest: str) -> Path:
+        return self.file_access_listings / f"{digest.removeprefix('sha256:')}.json"
+
+    @property
+    def working_environment(self) -> Path:
+        return self.artifacts / tree.WORKING_ENVIRONMENT
+
+    @property
+    def root_archive(self) -> Path:
+        return self.working_environment / tree.ROOT_ARCHIVE
+
+    @property
+    def root_manifest(self) -> Path:
+        return self.working_environment / tree.ROOT_MANIFEST
+
+    @property
     def reproducibility_report(self) -> Path:
         return self.artifacts / REPRODUCIBILITY_REPORT_FILENAME
 

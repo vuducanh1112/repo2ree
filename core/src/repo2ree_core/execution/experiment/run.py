@@ -15,6 +15,7 @@ from repo2ree_protocol.frames import LogSink
 from repo2ree_protocol.result import ActionStatus
 from repo2ree_ree.capture import RunCaptures
 from repo2ree_ree.receipt import Launched
+from repo2ree_ree.tracing import FileAccessListing
 from repo2ree_telemetry.bootstrap import get_tracer
 from repo2ree_telemetry.spans import ScriptSpanAttrs, record_current_span_facts, record_exit_code
 
@@ -36,6 +37,7 @@ class ExperimentRunOutcome:
     captured: RunCaptures | None = None
     environment: SeenEnvironment | None = None
     experiment_environment: SeenEnvironment | None = None
+    listing: FileAccessListing | None = None
 
 
 def run_runnable(
@@ -85,6 +87,7 @@ def run_runnable(
         captured=outcome.captured,
         environment=outcome.environment,
         experiment_environment=outcome.experiment_environment,
+        listing=outcome.listing,
     )
 
 

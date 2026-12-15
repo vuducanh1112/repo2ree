@@ -4,8 +4,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from repo2ree_protocol.audit import EvidenceStatus, ExperimentAudit, PayloadStatus, ReeAudit, StepAudit
+from repo2ree_ree.capture import RunCaptures, ScriptCaptures
 from repo2ree_ree.model import ExperimentDefinition, Ree, ReeDefinition, ReeReceipts
 from repo2ree_ree.primitives import Digest, RunId
+from repo2ree_ree.receipt import FrozenStep
+from repo2ree_ree.tracing import FileAccess
 
 
 @dataclass(frozen=True)
@@ -293,6 +296,59 @@ def _audit_verification(subject: _Subject, experiment: ExperimentDefinition) -> 
     return _step(receipt.run_id, reasons)
 
 
+def frozen_steps(receipts: ReeReceipts) -> tuple[FrozenStep, ...]:
+    single = (
+        receipts.check_working_environment,
+        receipts.build_experiment_environment,
+        receipts.activate_experiment_environment,
+    )
+    steps = [
+        FrozenStep(step=receipt.operation, run_id=receipt.run_id, listing_digest=digest)
+        for receipt in single
+        if receipt is not None and (digest := _listing(receipt.captured))
+    ]
+    for name, experiment in receipts.experiments.items():
+        if digest := _listing(experiment.run.captured):
+            steps.append(
+                FrozenStep(step="run_experiment", experiment_name=name, run_id=experiment.run_id, listing_digest=digest)
+            )
+    for name, verification in receipts.verifications.items():
+        if digest := _listing(verification.captured):
+            steps.append(
+                FrozenStep(
+                    step="verify_experiment", experiment_name=name, run_id=verification.run_id, listing_digest=digest
+                )
+            )
+    return tuple(sorted(steps, key=lambda step: (step.step, step.experiment_name or "")))
+
+
+def _listing(captured: RunCaptures | ScriptCaptures | None) -> Digest | None:
+    if captured is None or not isinstance(captured.file_access, FileAccess):
+        return None
+    return captured.file_access.listing_digest
+
+
+def frozen_step_label(step: FrozenStep) -> str:
+    named = f" '{step.experiment_name}'" if step.experiment_name else ""
+    return f"{step.step.replace('_', ' ')}{named}"
+
+
+def _audit_freeze_working_environment(subject: _Subject) -> StepAudit:
+    receipt = subject.receipts.freeze_working_environment
+    if receipt is None:
+        return _step(None, applicable=False)
+    now = {(step.step, step.experiment_name): step for step in frozen_steps(subject.receipts)}
+    reasons: list[str] = []
+    for froze in receipt.froze:
+        step = now.pop((froze.step, froze.experiment_name), None)
+        if step is None:
+            reasons.append(f"the {frozen_step_label(froze)} it froze has no file access list any more")
+        elif step.run_id != froze.run_id:
+            reasons.append(f"the {frozen_step_label(froze)} ran again since the freeze")
+    reasons.extend(f"the {frozen_step_label(step)} ran since the freeze" for step in now.values())
+    return _step(receipt.run_id, reasons, payload=subject.payload(receipt.root_digest))
+
+
 def audit(ree: Ree) -> ReeAudit:
     subject = _Subject.of(ree)
 
@@ -314,4 +370,5 @@ def audit(ree: Ree) -> ReeAudit:
         cross_check_sbom=cross_check_sbom_audit,
         activate_experiment_environment=activate_experiment_environment_audit,
         experiments=experiments_audit,
+        freeze_working_environment=_audit_freeze_working_environment(subject),
     )

@@ -312,6 +312,15 @@
           },
           "title": "Outputs",
           "type": "array"
+        },
+        "turned_on_captures": {
+          "default": [],
+          "items": {
+            "const": "file_access",
+            "type": "string"
+          },
+          "title": "Turned On Captures",
+          "type": "array"
         }
       },
       "required": [
@@ -714,6 +723,32 @@
         "change"
       ],
       "title": "FileDrift",
+      "type": "object"
+    },
+    "FreezeWorkingEnvironment": {
+      "additionalProperties": false,
+      "properties": {
+        "ree": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "title": "Ree",
+          "type": "string"
+        },
+        "fails": {
+          "default": false,
+          "title": "Fails",
+          "type": "boolean"
+        },
+        "operation": {
+          "const": "freeze_working_environment",
+          "default": "freeze_working_environment",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ree"
+      ],
+      "title": "FreezeWorkingEnvironment",
       "type": "object"
     },
     "FromRecipe": {
@@ -1786,6 +1821,11 @@
           "default": true,
           "title": "Results Included",
           "type": "boolean"
+        },
+        "working_environment_included": {
+          "default": true,
+          "title": "Working Environment Included",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1931,6 +1971,7 @@
           "deposit": "#/$defs/Deposit",
           "edit_file": "#/$defs/EditFile",
           "evaluate_reproducibility": "#/$defs/EvaluateReproducibility",
+          "freeze_working_environment": "#/$defs/FreezeWorkingEnvironment",
           "generate_sbom": "#/$defs/GenerateSbom",
           "help": "#/$defs/Help",
           "initialize_ree": "#/$defs/InitializeRee",
@@ -2037,6 +2078,9 @@
         },
         {
           "$ref": "#/$defs/VerifyExperiment"
+        },
+        {
+          "$ref": "#/$defs/FreezeWorkingEnvironment"
         },
         {
           "$ref": "#/$defs/SealRee"

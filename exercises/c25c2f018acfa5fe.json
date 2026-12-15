@@ -19,6 +19,20 @@
       },
       {
         "ree": "author",
+        "operation": "write_script",
+        "script": "check_working_environment",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "check_working_environment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "check_working_environment"
+      },
+      {
+        "ree": "author",
         "operation": "patch_ree_definition",
         "patch": {
           "experiment_environment": {
@@ -41,8 +55,9 @@
         "operation": "write_script",
         "script": "activate_experiment_environment",
         "content": {
-          "kind": "text",
-          "text": "#!/usr/bin/env sh\nset -eu\n\nMARK=/tmp/activated-once\n[ ! -e \"$MARK\" ] || { echo \"activated on this machine before\" >&2; exit 1; }\ntouch \"$MARK\"\nexec \"$@\"\n"
+          "kind": "recipe",
+          "project": "instant",
+          "file": "activate_experiment_environment.sh"
         }
       },
       {
@@ -55,10 +70,57 @@
       },
       {
         "ree": "author",
+        "operation": "patch_ree_definition",
+        "patch": {
+          "experiments": [
+            {
+              "name": "instant-hello",
+              "output_paths": [
+                "result.txt"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "experiment_run",
+        "experiment": "instant-hello",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "experiment.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "write_script",
+        "script": "experiment_verify",
+        "experiment": "instant-hello",
+        "content": {
+          "kind": "recipe",
+          "project": "instant",
+          "file": "experiment.verify.sh"
+        }
+      },
+      {
+        "ree": "author",
+        "operation": "run_experiment",
+        "experiment": "instant-hello"
+      },
+      {
+        "ree": "author",
         "operation": "seal_ree",
         "source_included": true,
         "experiment_environment_included": true,
         "results_included": true
+      },
+      {
+        "ree": "author",
+        "operation": "sign_ree",
+        "claim": "author_approval",
+        "signature": "valid"
       },
       {
         "ree": "author",
@@ -71,18 +133,36 @@
         "operation": "review_build_experiment_environment",
         "review": "first",
         "basis": "auto"
-      },
-      {
-        "ree": "author",
-        "operation": "review_activate_experiment_environment",
-        "review": "first"
       }
     ],
     "faults": [],
     "drifts": []
   },
   "origin": {
-    "kind": "hand_written"
+    "kind": "searched",
+    "search": "branch-cov",
+    "run": "a874583940de4820b7875d3de3d94b56",
+    "commit": "773ea50782f05cad59faf1bb9b5d35d26a584a9c",
+    "dirty": true,
+    "kept_for": {
+      "kind": "new_arcs",
+      "files": {
+        "core/src/repo2ree_core/analysis/hbom/cpu_profiler.py": 61,
+        "core/src/repo2ree_core/analysis/hbom/generate_hbom.py": 21,
+        "core/src/repo2ree_core/analysis/hbom/gpu_profiler.py": 14,
+        "core/src/repo2ree_core/analysis/hbom/memory_profiler.py": 20,
+        "core/src/repo2ree_core/analysis/hbom/network_profiler.py": 37,
+        "core/src/repo2ree_core/analysis/hbom/profiler_utils.py": 22,
+        "core/src/repo2ree_core/analysis/hbom/storage_profiler.py": 57,
+        "core/src/repo2ree_core/domain/ree/steps.py": 2,
+        "core/src/repo2ree_core/operations/dispatch.py": 2,
+        "core/src/repo2ree_core/operations/handlers/author/observe_hardware.py": 33,
+        "core/src/repo2ree_core/operations/handlers/review/build_experiment_environment.py": 2,
+        "ree/src/repo2ree_ree/canonical.py": 2,
+        "ree/src/repo2ree_ree/hbom.py": 8,
+        "telemetry/src/repo2ree_telemetry/spans.py": 2
+      }
+    }
   },
   "expects": {
     "kind": "conforms"
@@ -120,7 +200,7 @@
       },
       {
         "kind": "claim",
-        "claim": "activate_experiment_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
+        "claim": "activate_experiment_environment.a_changed_file_is_ree_json_or_observed_evidence"
       },
       {
         "kind": "claim",
@@ -144,11 +224,19 @@
       },
       {
         "kind": "claim",
+        "claim": "attempt_invariants.a_sealed_ree_gains_only_signatures"
+      },
+      {
+        "kind": "claim",
+        "claim": "attempt_invariants.a_sealed_ree_is_left_as_it_is"
+      },
+      {
+        "kind": "claim",
         "claim": "attempt_invariants.the_record_says_whether_the_attempt_changed_the_ree"
       },
       {
         "kind": "claim",
-        "claim": "build_experiment_environment.a_changed_file_is_ree_json_or_an_environment_sbom"
+        "claim": "build_experiment_environment.a_changed_file_is_ree_json_or_observed_evidence"
       },
       {
         "kind": "claim",
@@ -172,6 +260,34 @@
       },
       {
         "kind": "claim",
+        "claim": "check_working_environment.a_changed_file_is_ree_json_or_observed_evidence"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.changes_only_the_check_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.changes_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.the_check_is_current"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "check_working_environment.the_result_reports_the_receipt"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.a_signature_is_committed_to_git"
+      },
+      {
+        "kind": "claim",
         "claim": "evidence_invariants.an_environment_sbom_held_is_one_observed"
       },
       {
@@ -192,7 +308,15 @@
       },
       {
         "kind": "claim",
+        "claim": "evidence_invariants.the_results_held_are_what_the_run_kept"
+      },
+      {
+        "kind": "claim",
         "claim": "evidence_invariants.the_script_held_is_the_one_declared"
+      },
+      {
+        "kind": "claim",
+        "claim": "evidence_invariants.the_signature_signs_the_seal_under_the_claim_it_is_named_for"
       },
       {
         "kind": "claim",
@@ -208,11 +332,19 @@
       },
       {
         "kind": "claim",
+        "claim": "patch_ree_definition.a_patch_changes_only_ree_json_the_reproducer_and_experiment_scripts"
+      },
+      {
+        "kind": "claim",
         "claim": "patch_ree_definition.changes_only_the_definition_and_receipts"
       },
       {
         "kind": "claim",
         "claim": "patch_ree_definition.changes_only_the_fields_it_names"
+      },
+      {
+        "kind": "claim",
+        "claim": "patch_ree_definition.declares_the_experiments_it_names"
       },
       {
         "kind": "claim",
@@ -229,6 +361,10 @@
       {
         "kind": "claim",
         "claim": "ree_invariants.a_receipt_made_from_the_source_records_the_acquired_snapshot"
+      },
+      {
+        "kind": "claim",
+        "claim": "ree_invariants.a_run_rests_on_an_activation"
       },
       {
         "kind": "claim",
@@ -285,34 +421,6 @@
       {
         "kind": "claim",
         "claim": "review_acquire_source.the_source_is_acquired_on_the_basis_asked#3"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.a_changed_file_is_the_activations_evidence_or_an_environment_sbom"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.changes_only_the_activation"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.the_activation_passes_only_when_its_script_succeeds#2"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.the_activation_runs_the_declared_script_in_the_certified_environment"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.the_outcome_records_the_activation_on_the_reviews_bases"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.the_receipt_is_this_attempts"
-      },
-      {
-        "kind": "claim",
-        "claim": "review_activate_experiment_environment.the_result_reports_the_receipt_and_the_outcome"
       },
       {
         "kind": "claim",
@@ -412,6 +520,30 @@
       },
       {
         "kind": "claim",
+        "claim": "run_experiment.a_run_keeps_outputs_exactly_when_its_experiment_declares_them"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.changes_only_this_experiments_run"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.changes_ree_json"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.the_receipt_is_this_attempts"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.the_result_reports_the_receipt#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "run_experiment.the_run_is_current"
+      },
+      {
+        "kind": "claim",
         "claim": "seal_ree.a_seal_lists_the_declared_environment_if_it_is_included"
       },
       {
@@ -448,6 +580,14 @@
       },
       {
         "kind": "claim",
+        "claim": "sealed_ree_invariants.the_experiment_ran_its_declared_run_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.the_experiment_ran_under_the_tested_activation"
+      },
+      {
+        "kind": "claim",
         "claim": "sealed_ree_invariants.the_seal_is_the_digest_of_the_subject_it_seals"
       },
       {
@@ -461,6 +601,22 @@
       {
         "kind": "claim",
         "claim": "sealed_ree_invariants.the_step_used_the_environment_built"
+      },
+      {
+        "kind": "claim",
+        "claim": "sealed_ree_invariants.the_working_environment_was_checked_with_the_declared_script"
+      },
+      {
+        "kind": "claim",
+        "claim": "sign_ree.a_signature_leaves_the_ree_as_it_is"
+      },
+      {
+        "kind": "claim",
+        "claim": "sign_ree.changes_no_file_but_the_claims_signature"
+      },
+      {
+        "kind": "claim",
+        "claim": "sign_ree.the_result_reports_the_signature"
       },
       {
         "kind": "claim",
@@ -496,6 +652,10 @@
       },
       {
         "kind": "claim",
+        "claim": "standing_invariants.the_check_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
         "claim": "standing_invariants.the_cross_check_stands_as_its_basis_gives#2"
       },
       {
@@ -504,7 +664,19 @@
       },
       {
         "kind": "claim",
+        "claim": "standing_invariants.the_run_stands_as_its_basis_gives#1"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_run_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
         "claim": "standing_invariants.the_sbom_stands_as_its_basis_gives#2"
+      },
+      {
+        "kind": "claim",
+        "claim": "standing_invariants.the_verification_stands_as_its_basis_gives#1"
       },
       {
         "kind": "claim",
@@ -539,6 +711,11 @@
       },
       {
         "kind": "outcome",
+        "command": "check-working-environment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
         "command": "initialize-ree",
         "status": "succeeded"
       },
@@ -554,17 +731,27 @@
       },
       {
         "kind": "outcome",
-        "command": "review activate-experiment-environment",
-        "status": "succeeded"
-      },
-      {
-        "kind": "outcome",
         "command": "review build-experiment-environment",
         "status": "succeeded"
       },
       {
         "kind": "outcome",
+        "command": "run-experiment",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
         "command": "seal-ree",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "show",
+        "status": "succeeded"
+      },
+      {
+        "kind": "outcome",
+        "command": "sign-ree",
         "status": "succeeded"
       },
       {

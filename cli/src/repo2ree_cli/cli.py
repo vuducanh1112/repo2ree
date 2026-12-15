@@ -107,6 +107,7 @@ from repo2ree_protocol.outputs import (
     BuildExperimentEnvironmentOutputs,
     CrossCheckSbomOutputs,
     EvaluateOutputs,
+    FreezeWorkingEnvironmentOutputs,
     GenerateSbomOutputs,
     LintScriptsOutputs,
     LoadReeBundleOutputs,
@@ -518,6 +519,8 @@ def _shown(outputs: BaseModel, layout: ReeLayout) -> str:
             return render.sbom(outputs)
         case CrossCheckSbomOutputs():
             return render.cross_checked(outputs)
+        case FreezeWorkingEnvironmentOutputs():
+            return render.frozen(outputs)
         case SealOutputs():
             return render.sealed(outputs)
         case SignOutputs() | SignReviewOutputs():
