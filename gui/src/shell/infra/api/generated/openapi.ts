@@ -2691,6 +2691,12 @@ export interface components {
              * @description The steps whose complete file access lists the freeze took, each once.
              */
             froze: components["schemas"]["FrozenStep"][];
+            /**
+             * Arch
+             * @description The machine architecture the frozen programs run on.
+             * @enum {string}
+             */
+            arch: "x86_64" | "aarch64";
             /** Root Digest */
             root_digest: string;
             /** Manifest Digest */
@@ -4569,7 +4575,7 @@ export interface components {
              * @default author
              * @enum {string}
              */
-            mode: "author" | "native";
+            mode: "author" | "native" | "frozen";
             /**
              * Options
              * @default []

@@ -17,7 +17,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from repo2ree_ree.reserved_paths import WORKSPACE_CONTROL_PREFIXES
-from repo2ree_testbed.api_models import ScriptTarget
+from repo2ree_testbed.api_models import ReviewLaunchMode, ScriptTarget
 from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.cli_machine import Machine
 from repo2ree_testbed.environment_journal import EnvironmentJournal
@@ -242,6 +242,10 @@ def _switch(name: str, on: bool) -> str:
     return f"--{name}" if on else f"--no-{name}"
 
 
+def _launched(launch: ReviewLaunchMode) -> tuple[str, ...]:
+    return () if launch == "author" else ("--launch.mode", launch)
+
+
 def text_of(content: ScriptContent) -> str:
     if isinstance(content, Text):
         return content.text
@@ -314,8 +318,8 @@ def command_of(step: Step, staged: Path | None = None, served: ServedOrigins | N
             return Command(_declared(step))
         case Update():
             return Command(("update",))
-        case ReviewAll(review=review, basis=basis):
-            return Command(("review", "all", "--review-id", review, "--basis", basis))
+        case ReviewAll(review=review, basis=basis, launch=launch):
+            return Command(("review", "all", "--review-id", review, "--basis", basis, *_launched(launch)))
         case LintScripts(targets=targets):
             return Command(("lint-scripts", *_targets(targets)))
         case EvaluateReproducibility(strict=strict):
@@ -347,8 +351,8 @@ def command_of(step: Step, staged: Path | None = None, served: ServedOrigins | N
             return Command(("sign-ree", "--claim", claim, "--trust-config", str(staged)))
         case SignRee(claim=claim):
             return Command(("sign-ree", "--claim", claim, "--bundle", str(staged)))
-        case ReviewAcquireSource(review=review, basis=basis):
-            return Command(("review", "acquire-source", "--review-id", review, "--basis", basis))
+        case ReviewAcquireSource(review=review, basis=basis, launch=launch):
+            return Command(("review", "acquire-source", "--review-id", review, "--basis", basis, *_launched(launch)))
         case ReviewBuildExperimentEnvironment(review=review, basis=basis):
             return Command(("review", "build-experiment-environment", "--review-id", review, "--basis", basis))
         case ReviewActivateExperimentEnvironment(review=review):

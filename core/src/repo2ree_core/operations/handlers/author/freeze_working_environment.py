@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import platform
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from repo2ree_ree.model import Ree, ReeReceipts
 from repo2ree_ree.receipt import (
     ActivateExperimentEnvironmentReceipt,
     FreezeWorkingEnvironmentReceipt,
+    FrozenArch,
     FrozenStep,
     RunExperimentReceipt,
 )
@@ -47,6 +49,16 @@ def _outputs(layout: ReeLayout, receipt: FreezeWorkingEnvironmentReceipt) -> dic
         manifest_relative_path=_relative(layout, layout.root_manifest),
         receipt=receipt,
     ).model_dump(mode="json", exclude_none=True)
+
+
+_ARCHES: dict[str, FrozenArch] = {"x86_64": "x86_64", "aarch64": "aarch64"}
+
+
+def _arch() -> FrozenArch:
+    arch = _ARCHES.get(platform.machine())
+    if arch is None:
+        raise ReePreconditionError(f"a working environment on {platform.machine()} cannot boot as a virtual machine")
+    return arch
 
 
 def _current_receipt(layout: ReeLayout, ree: Ree) -> FreezeWorkingEnvironmentReceipt | None:
@@ -146,6 +158,7 @@ def handle_freeze_working_environment(
         if current is not None:
             log("system", "info", "the frozen working environment is current: nothing to do (--again freezes anyway)")
             return ActionResult(status="succeeded", exit_code=0, outputs=_outputs(layout, current))
+        arch = _arch()
         steps, listings, sboms = _basis(layout, ree)
     except ReePreconditionError as exc:
         log("system", "error", f"cannot freeze the working environment: {exc}")
@@ -181,6 +194,7 @@ def handle_freeze_working_environment(
     receipt = FreezeWorkingEnvironmentReceipt(
         **receipt_envelope(run_id, timing),
         froze=steps,
+        arch=arch,
         root_digest=root_digest,
         manifest_digest=manifest_digest,
         files=len(files),

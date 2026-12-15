@@ -1492,6 +1492,15 @@
           "title": "Froze",
           "type": "array"
         },
+        "arch": {
+          "description": "The machine architecture the frozen programs run on.",
+          "enum": [
+            "x86_64",
+            "aarch64"
+          ],
+          "title": "Arch",
+          "type": "string"
+        },
         "root_digest": {
           "title": "Root Digest",
           "type": "string",
@@ -1573,6 +1582,7 @@
         "duration_ms",
         "recorded_at",
         "froze",
+        "arch",
         "root_digest",
         "manifest_digest",
         "files",

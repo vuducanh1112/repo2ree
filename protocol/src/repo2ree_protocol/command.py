@@ -69,7 +69,7 @@ class ReviewAcquireSourceArgs(BaseModel):
     launch: ReviewLaunch = Field(
         default_factory=ReviewLaunch,
         description="How every script of the review is launched: the author's launch with the reviewer's options, "
-        "or natively.",
+        "natively, or frozen: in a virtual machine booted from the working environment the author froze.",
     )
 
 

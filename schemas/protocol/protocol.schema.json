@@ -5220,6 +5220,15 @@
           "title": "Froze",
           "type": "array"
         },
+        "arch": {
+          "description": "The machine architecture the frozen programs run on.",
+          "enum": [
+            "x86_64",
+            "aarch64"
+          ],
+          "title": "Arch",
+          "type": "string"
+        },
         "root_digest": {
           "title": "Root Digest",
           "type": "string",
@@ -5301,6 +5310,7 @@
         "duration_ms",
         "recorded_at",
         "froze",
+        "arch",
         "root_digest",
         "manifest_digest",
         "files",
@@ -9886,7 +9896,7 @@
         },
         "launch": {
           "$ref": "#/$defs/ReviewLaunch",
-          "description": "How every script of the review is launched: the author's launch with the reviewer's options, or natively."
+          "description": "How every script of the review is launched: the author's launch with the reviewer's options, natively, or frozen: in a virtual machine booted from the working environment the author froze."
         }
       },
       "required": [
@@ -10614,7 +10624,8 @@
           "default": "author",
           "enum": [
             "author",
-            "native"
+            "native",
+            "frozen"
           ],
           "title": "Mode",
           "type": "string"

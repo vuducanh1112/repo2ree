@@ -78,7 +78,9 @@ let
     };
   };
 
-  bins = pkgs.lib.mapAttrs (_name: t: "${t.pkg}/bin/${t.bin}") toolPkgs;
+  frozenBoot = import ./frozen-boot.nix { inherit pkgs; };
+
+  bins = pkgs.lib.mapAttrs (_name: t: "${t.pkg}/bin/${t.bin}") toolPkgs // frozenBoot.bins;
 
   # One PATH entry covering every tool, for the executor to prepend.
   binDir = pkgs.buildEnv {
@@ -99,7 +101,8 @@ let
     rootPaths = [
       binDir
       pkgs.cacert
-    ];
+    ]
+    ++ frozenBoot.roots;
   };
 
   manifest = pkgs.runCommand "repo2ree-tools-manifest.json" { nativeBuildInputs = [ pkgs.jq ]; } ''

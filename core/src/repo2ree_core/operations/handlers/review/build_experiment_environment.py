@@ -127,7 +127,7 @@ def handle_review_build_experiment_environment(
     check = ree.subject.definition.check_working_environment
     try:
         workspace = lay_out_review(review_layout, started, run_id, after_build=False)
-        check_launch = review_launch(started, ree, workspace)
+        check_launch = review_launch(started, ree, workspace, layout=layout, review=review_layout)
     except ReePreconditionError as exc:
         return stop("failed", f"cannot run the author's check: {exc}")
     log("system", "info", f"review {args.review_id}: checking the working environment with the author's check")
@@ -173,7 +173,7 @@ def handle_review_build_experiment_environment(
     else:
         try:
             workspace = lay_out_review(review_layout, started, run_id, after_build=False)
-            launch = review_launch(started, ree, workspace)
+            launch = review_launch(started, ree, workspace, layout=layout, review=review_layout)
         except ReePreconditionError as exc:
             discard(seen)
             return stop("failed", f"cannot run the author's build: {exc}")

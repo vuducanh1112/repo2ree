@@ -5,7 +5,14 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, model_validator
 
-from repo2ree_testbed.api_models import DefinitionPatch, InferenceRule, ReviewBasis, ScriptKind, ScriptTarget
+from repo2ree_testbed.api_models import (
+    DefinitionPatch,
+    InferenceRule,
+    ReviewBasis,
+    ReviewLaunchMode,
+    ScriptKind,
+    ScriptTarget,
+)
 from repo2ree_testbed.showcases import ALL_PROJECTS, ArchiveName, ProjectName, RecipeScript
 from repo2ree_testbed.upstream import Release, UpstreamLayout
 
@@ -170,6 +177,7 @@ class ReviewAll(_Step):
     operation: Literal["review_all"] = "review_all"
     review: Label
     basis: ReviewBasis = "auto"
+    launch: ReviewLaunchMode = Field(default="author", exclude_if=lambda value: value == "author")
 
 
 class ReserveDoi(_Step):
@@ -289,6 +297,7 @@ class ReviewAcquireSource(_Step):
     operation: Literal["review_acquire_source"] = "review_acquire_source"
     review: Label
     basis: ReviewBasis = "auto"
+    launch: ReviewLaunchMode = Field(default="author", exclude_if=lambda value: value == "author")
 
 
 class ReviewBuildExperimentEnvironment(_Step):

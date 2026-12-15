@@ -3,6 +3,9 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import platform
+import stat
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -10,7 +13,9 @@ import pytest
 
 from repo2ree_core.bundle.seal import seal_ree
 from repo2ree_core.domain.ree.audit import audit
-from repo2ree_core.domain.ree.transitions import commit_receipt, revision_of
+from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
+from repo2ree_core.execution.launch import launched_command, read_launched
+from repo2ree_core.freezing.boot import frozen_launch, write_initrd
 from repo2ree_core.freezing.packer import freeze
 from repo2ree_core.operations.handlers.author import freeze_working_environment as handler
 from repo2ree_core.operations.initialize import initialize_ree
@@ -20,6 +25,7 @@ from repo2ree_core.persistence.layout import ReeLayout
 from repo2ree_core.persistence.repository import load_ree, save_ree
 from repo2ree_protocol.command import FreezeWorkingEnvironmentArgs
 from repo2ree_protocol.outputs import FreezeWorkingEnvironmentOutputs
+from repo2ree_protocol.tools import tool_env_var
 from repo2ree_ree.capture import NotCaptured, RunCaptures
 from repo2ree_ree.environment import EnvironmentObservation
 from repo2ree_ree.frozen import FrozenFile, RootManifest
@@ -238,3 +244,110 @@ def test_a_seal_carries_the_frozen_root_only_when_asked(
     assert ("artifacts/working-environment/root.tar.gz" in paths) == included
     assert "artifacts/working-environment/root-manifest.json" in paths
     assert audit(ree).freeze_working_environment.payload == ("present" if included else "omitted")
+
+
+def _cpio(data: bytes) -> dict[str, tuple[int, bytes]]:
+    entries: dict[str, tuple[int, bytes]] = {}
+    offset = 0
+    while True:
+        header = data[offset : offset + 110]
+        assert header[:6] == b"070701"
+        fields = [int(header[6 + 8 * index : 14 + 8 * index], 16) for index in range(13)]
+        mode, size, name_size = fields[1], fields[6], fields[11]
+        start = offset + 110
+        name = data[start : start + name_size - 1].decode()
+        body = start + name_size + (-(start + name_size) % 4)
+        if name == "TRAILER!!!":
+            return entries
+        entries[name] = (mode, data[body : body + size])
+        offset = body + size + (-(body + size) % 4)
+
+
+def _frozen_ree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[ReeLayout, Path]:
+    monkeypatch.setattr(handler, "observed_here", lambda _observed: True)
+    layout = ReeLayout(root=tmp_path / "ree")
+    initialize_ree(layout, name="demo")
+    machine = _machine(tmp_path)
+    _with(layout, _checked(layout, _read(machine / "lib/tool/core.txt"), "check-1"))
+    assert _freeze(layout)[0] == "succeeded"
+    return layout, machine
+
+
+def test_a_frozen_root_boots_as_a_cpio_after_the_boot_fragment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    layout, machine = _frozen_ree(tmp_path, monkeypatch)
+    fragment = tmp_path / "boot.cpio"
+    fragment.write_bytes(b"fragment-")
+    initrd = tmp_path / "initrd.cpio"
+
+    write_initrd(fragment, layout.root_archive, initrd, is_canceled=lambda: False)
+
+    data = initrd.read_bytes()
+    assert data.startswith(b"fragment-\0\0\0")
+    entries = _cpio(data[12:])
+    root = str(machine).lstrip("/")
+    mode, content = entries[f"{root}/usr/lib/tool/core.txt"]
+    assert stat.S_ISREG(mode)
+    assert content == b"core\n"
+    mode, target = entries[f"{root}/lib"]
+    assert stat.S_ISLNK(mode)
+    assert target == b"usr/lib"
+    assert stat.S_ISDIR(entries[f"{root}/usr/lib/tool"][0])
+    assert len(data) % 512 == 0
+
+
+_GUEST = """#!/bin/sh
+for word; do case "$word" in console=*) append=$word;; esac; done
+run=${append##*run=}
+xargs -0 -x -s 1048576 sh -c 'env -i "$@" sh "$0/cmd.sh"; echo $? > "$0/exit"' "$run" \\
+  < "$run/env" > "$run/stdout" 2> "$run/stderr"
+"""
+
+
+def _boot_pieces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pieces = tmp_path / "pieces"
+    pieces.mkdir()
+    qemu = pieces / "qemu-system"
+    qemu.write_text(_GUEST)
+    qemu.chmod(0o755)
+    (pieces / "kernel").write_bytes(b"kernel")
+    (pieces / "boot.cpio").write_bytes(b"boot")
+    monkeypatch.setenv(tool_env_var("qemu-system"), str(qemu))
+    monkeypatch.setenv(tool_env_var("frozen-kernel"), str(pieces / "kernel"))
+    monkeypatch.setenv(tool_env_var("frozen-boot"), str(pieces / "boot.cpio"))
+
+
+def test_a_frozen_launch_runs_the_command_in_the_booted_machine_and_returns_its_outcome(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, _ = _frozen_ree(tmp_path, monkeypatch)
+    _boot_pieces(tmp_path, monkeypatch)
+    receipt = load_ree(layout).subject.receipts.freeze_working_environment
+    assert receipt is not None
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+
+    launch = frozen_launch(receipt, layout.root_archive, tmp_path / "runs")
+    command, record = launched_command(workspace, launch, ["sh", "-c", "echo out; echo err >&2; exit 3"])
+    ran = subprocess.run(command, cwd=workspace, capture_output=True, check=False)
+
+    assert (ran.returncode, ran.stdout, ran.stderr) == (3, b"out\n", b"err\n")
+    assert read_launched(record) is not None
+    assert launch.kind == "frozen"
+    assert list((tmp_path / "runs").glob("frozen-*.cpio"))
+    assert not [path for path in workspace.iterdir() if path.name.startswith(".workspace-launched-frozen-")]
+
+
+def test_a_frozen_launch_is_refused_on_another_architecture_or_without_the_boot_pieces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout, _ = _frozen_ree(tmp_path, monkeypatch)
+    receipt = load_ree(layout).subject.receipts.freeze_working_environment
+    assert receipt is not None
+    other = "aarch64" if platform.machine() == "x86_64" else "x86_64"
+    for name in ("qemu-system", "frozen-kernel", "frozen-boot"):
+        monkeypatch.delenv(tool_env_var(name), raising=False)
+
+    with pytest.raises(ReePreconditionError, match="frozen on"):
+        frozen_launch(receipt.model_copy(update={"arch": other}), layout.root_archive, tmp_path / "runs")
+    with pytest.raises(ReePreconditionError, match="no qemu-system"):
+        frozen_launch(receipt, layout.root_archive, tmp_path / "runs")

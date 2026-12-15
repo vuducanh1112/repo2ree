@@ -36,7 +36,7 @@ ExperimentVerdict = Literal["identical", "reproduced", "unverified", "different"
 VerificationVerdict = Literal["holds", "fails", "inconclusive"]
 
 EvidenceBasis = Literal["independent", "bundled"]
-ReviewLaunchMode = Literal["author", "native"]
+ReviewLaunchMode = Literal["author", "native", "frozen"]
 
 
 class _ReviewModel(BaseModel):
@@ -52,8 +52,8 @@ class ReviewLaunch(_ReviewModel):
 
     @model_validator(mode="after")
     def _options_need_a_launch(self) -> ReviewLaunch:
-        if self.mode == "native" and self.options:
-            raise ValueError("launch options apply to the author's launch, not to a native one")
+        if self.mode != "author" and self.options:
+            raise ValueError("launch options apply to the author's launch only")
         return self
 
 

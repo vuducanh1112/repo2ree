@@ -1495,6 +1495,16 @@
           ],
           "title": "Basis",
           "type": "string"
+        },
+        "launch": {
+          "default": "author",
+          "enum": [
+            "author",
+            "native",
+            "frozen"
+          ],
+          "title": "Launch",
+          "type": "string"
         }
       },
       "required": [
@@ -1568,6 +1578,16 @@
             "bundled"
           ],
           "title": "Basis",
+          "type": "string"
+        },
+        "launch": {
+          "default": "author",
+          "enum": [
+            "author",
+            "native",
+            "frozen"
+          ],
+          "title": "Launch",
           "type": "string"
         }
       },

@@ -4,6 +4,7 @@ import uuid
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from repo2ree_core.digests import digest_file
 from repo2ree_core.domain.ree.transitions import ReePreconditionError
@@ -18,10 +19,14 @@ _RECORDER = (
 )
 
 
+LaunchKind = Literal["declared", "frozen"]
+
+
 @dataclass(frozen=True)
 class Launch:
     script: str
     options: tuple[LaunchOption, ...] = ()
+    kind: LaunchKind = "declared"
 
 
 def declared_launch(definition: LaunchDefinition, workspace: Path, options: tuple[LaunchOption, ...] = ()) -> Launch:

@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:f25cc9185306788b9a2636bfd54a67003e014f1c6a6e236ae9e5c89f7943c9e0",
+    "ree_digest": "sha256:a3d853240c8f114bbb0a5ff277e18c918afbe4472239a66b5fb32f7e2bd5afc9",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -1854,6 +1854,7 @@
             "listing_digest": "sha256:7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
           }
         ],
+        "arch": "x86_64",
         "root_digest": "sha256:5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d",
         "manifest_digest": "sha256:6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
         "files": 2817,

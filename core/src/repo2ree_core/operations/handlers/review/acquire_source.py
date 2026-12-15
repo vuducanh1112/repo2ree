@@ -19,6 +19,7 @@ from repo2ree_core.operations.steps.review import (
     tell_turned_off,
     tell_turned_on,
     undeclared_values,
+    unfrozen,
     values_without_variables,
 )
 from repo2ree_core.persistence.files import write_atomic
@@ -73,6 +74,9 @@ def handle_review_acquire_source(
         if refusal is not None:
             log("system", "error", refusal)
             return ActionResult.failed("validation", refusal)
+    if (refusal := unfrozen(ree, layout, args.launch)) is not None:
+        log("system", "error", refusal)
+        return ActionResult.failed("precondition", refusal)
 
     step = begin_review_step(
         review_layout,

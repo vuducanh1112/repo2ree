@@ -148,6 +148,12 @@ def the_result_reports_the_receipt_and_the_comparison(
     )
 
 
+def only_the_authors_launch_names_a_launch_script(before: ReviewRecord, receipt: ReviewRunExperimentReceipt) -> bool:
+    if before.launch.mode == "author":
+        return True
+    return receipt.launch_script_digest is None
+
+
 def check(
     attempt: CompletedOperation,
     before: ReviewRecord | None,
@@ -172,6 +178,7 @@ def check(
     assert the_run_runs_the_declared_scripts_in_the_certified_environment(before, reviewed, receipt)
     assert a_run_keeps_outputs_only_when_it_succeeds_and_its_experiment_declares_them(reviewed, receipt)
     assert the_review_expects_the_run_the_author_kept(reviewed, receipt, comparison)
+    assert only_the_authors_launch_names_a_launch_script(before, receipt)
     assert the_comparison_records_the_reproduction_on_the_reviews_bases(before, receipt, comparison)
     assert a_reproduction_keeps_only_a_check_of_the_authors_outputs(before, comparison)
     assert changes_only_this_experiments_reproduction(before, after, receipt)

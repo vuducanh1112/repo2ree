@@ -108,7 +108,7 @@ def handle_review_verify_experiment(
         verified = lay_back_outputs(store, workspace, outputs)
         if verified is None:
             raise ReePreconditionError(f"no declared output of {experiment.name!r} is kept in {store}")
-        launch = review_launch(step.record, ree, workspace)
+        launch = review_launch(step.record, ree, workspace, layout=layout, review=review_layout)
     except ReePreconditionError as exc:
         return step.stop("failed", str(exc))
 

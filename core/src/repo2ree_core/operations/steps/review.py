@@ -17,6 +17,7 @@ from repo2ree_core.execution.hardware import described_comparison
 from repo2ree_core.execution.launch import Launch, declared_launch
 from repo2ree_core.execution.tracing import described_traced
 from repo2ree_core.execution.variables import described
+from repo2ree_core.freezing.boot import frozen_launch
 from repo2ree_core.operations.steps.source_repository import lay_review_repository
 from repo2ree_core.operations.steps.working_environment import (
     OBSERVING_BOTH,
@@ -47,6 +48,7 @@ from repo2ree_ree.review import (
     ExperimentEnvironmentVerdict,
     ExperimentVerdict,
     ReviewBuildExperimentEnvironmentReceipt,
+    ReviewLaunch,
     ReviewRecord,
     ReviewStatus,
     ReviewStepKey,
@@ -327,14 +329,33 @@ def lay_out_review(review: ReviewLayout, record: ReviewRecord, run_id: str, *, a
 ReviewAdmission = Callable[[ReviewRecord, CertifiedExperimentEnvironment], str | None]
 
 
-def review_launch(record: ReviewRecord, ree: Ree, workspace: Path) -> Launch | None:
+def review_launch(
+    record: ReviewRecord, ree: Ree, workspace: Path, *, layout: ReeLayout, review: ReviewLayout
+) -> Launch | None:
     if record.launch.mode == "native":
         return None
-    return declared_launch(ree.subject.definition.launch, workspace, record.launch.options)
+    if record.launch.mode == "author":
+        return declared_launch(ree.subject.definition.launch, workspace, record.launch.options)
+    receipt = ree.subject.receipts.freeze_working_environment
+    if receipt is None:
+        raise ReePreconditionError("the REE holds no frozen working environment to boot")
+    return frozen_launch(receipt, layout.root_archive, review.runs)
+
+
+def unfrozen(ree: Ree, layout: ReeLayout, launch: ReviewLaunch) -> str | None:
+    if launch.mode != "frozen":
+        return None
+    if ree.subject.receipts.freeze_working_environment is None:
+        return "the REE holds no frozen working environment to review in: review with another launch"
+    if not layout.root_archive.is_file():
+        return "the REE was sealed without its frozen working environment: review with another launch"
+    return None
 
 
 def launch_digest(ree: Ree, launch: Launch | None) -> Digest | None:
-    return ree.subject.definition.launch.launch_script_digest if launch is not None else None
+    if launch is None or launch.kind == "frozen":
+        return None
+    return ree.subject.definition.launch.launch_script_digest
 
 
 @dataclass(frozen=True)
@@ -434,7 +455,7 @@ def open_review_run(
         )
 
     try:
-        launch = review_launch(started.record, ree, workspace)
+        launch = review_launch(started.record, ree, workspace, layout=layout, review=review_layout)
     except ReePreconditionError as exc:
         return started.stop("failed", f"cannot launch the author's scripts: {exc}")
     excluded = scan_excludes(layout)

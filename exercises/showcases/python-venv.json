@@ -1,5 +1,5 @@
 {
-  "summary": "A pip venv is inferred, built, run, sealed and published; a reviewer reproduces the experiment in it.",
+  "summary": "A pip venv is inferred, built, run, sealed and published; a reviewer reproduces the experiment in it, on this machine and in the working environment the author froze.",
   "showcase": "python_venv",
   "machine": "bare",
   "exercise": {
@@ -160,6 +160,13 @@
         "operation": "sign_review",
         "review": "first",
         "signature": "keyless"
+      },
+      {
+        "ree": "reviewer",
+        "operation": "review_all",
+        "review": "frozen",
+        "basis": "auto",
+        "launch": "frozen"
       }
     ],
     "faults": [],
@@ -169,6 +176,13 @@
     {
       "ree": "reviewer",
       "review": "first",
+      "experiments": {
+        "python-pip-hello": "identical"
+      }
+    },
+    {
+      "ree": "reviewer",
+      "review": "frozen",
       "experiments": {
         "python-pip-hello": "identical"
       }

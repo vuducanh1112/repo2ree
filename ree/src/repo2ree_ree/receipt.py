@@ -267,6 +267,7 @@ class VerifyExperimentReceipt(ReceiptEnvelope):
         return self.captured
 
 
+FrozenArch = Literal["x86_64", "aarch64"]
 FrozenStepKind = Literal[
     "check_working_environment",
     "build_experiment_environment",
@@ -294,6 +295,7 @@ class FreezeWorkingEnvironmentReceipt(ReceiptEnvelope):
     froze: tuple[FrozenStep, ...] = Field(
         min_length=1, description="The steps whose complete file access lists the freeze took, each once."
     )
+    arch: FrozenArch = Field(description="The machine architecture the frozen programs run on.")
     root_digest: RootArchiveDigest
     manifest_digest: RootManifestDigest
     files: int = Field(ge=0)

@@ -9,6 +9,7 @@ RunStatus = Literal["queued", "provisioning", "running", "canceling", "succeeded
 ReviewStatus = Literal["running", "completed", "failed", "canceled"]
 ComparisonBasis = Literal["independent", "bundled"]
 ReviewBasis = Literal["auto", "independent", "bundled"]
+ReviewLaunchMode = Literal["author", "native", "frozen"]
 SourceVerdict = Literal["identical", "different", "inconclusive"]
 ExperimentEnvironmentVerdict = Literal["identical", "equivalent", "different", "inconclusive"]
 ExperimentVerdict = Literal["identical", "reproduced", "unverified", "different", "inconclusive"]
