@@ -194,21 +194,21 @@
             "kind": "directory",
             "origin": "produced",
             "capture": "git",
-            "description": "The working environment frozen: what the author's steps used of the machine they ran on, copied from it, with what completes it.",
+            "description": "The working environment frozen: what the author's steps used of the machine they ran on, or what its SBOMs list, with what completes it.",
             "children": [
               {
-                "name": "root.tar.gz",
+                "name": "root.tar",
                 "kind": "file",
                 "origin": "produced",
                 "capture": "lfs",
-                "description": "The frozen files, a gzipped tar of the root they sit under."
+                "description": "A tar of the packages the frozen files are unpacked from, under sources/ by digest, and of the files no archive holds, copied from the machine under copied/."
               },
               {
                 "name": "root-manifest.json",
                 "kind": "file",
                 "origin": "produced",
                 "capture": "git",
-                "description": "Every frozen file: why it was taken, its digest, the package that owns it, and what was left out."
+                "description": "Every frozen entry: why it was taken, its digest and mode, the package that owns it, the source its bytes are unpacked from, and what was left out."
               }
             ]
           },

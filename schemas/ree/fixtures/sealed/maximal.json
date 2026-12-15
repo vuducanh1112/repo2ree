@@ -1,6 +1,6 @@
 {
   "seal": {
-    "ree_digest": "sha256:15e76999a3859664d2268f02cf9ba44bb1b263ecea679eaa72b076c2d2f03c90",
+    "ree_digest": "sha256:8b8725a13db560a8e268ae9cb29b4796a9cdc310eb93953c9af19361d95cb945",
     "sealed_at": "2026-10-01T09:30:00.123456Z"
   },
   "subject": {
@@ -34,9 +34,9 @@
         "contributors": [
           {
             "affiliation_identifier": "https://ror.org/01y9bpm73",
-            "affiliation_name": "Universität Göttingen",
+            "affiliation_name": "Universit\u00e4t G\u00f6ttingen",
             "identifier": "https://orcid.org/0000-0002-1825-0097",
-            "name": "Jürgen Müller"
+            "name": "J\u00fcrgen M\u00fcller"
           }
         ],
         "corresponding_author_identifier": "https://orcid.org/0000-0002-1825-0097",
@@ -48,7 +48,7 @@
         "description": "An REE that sets every field the v1 format declares.",
         "keywords": [
           "reproducibility",
-          "überall"
+          "\u00fcberall"
         ],
         "version": "1.2.3",
         "website": "https://example.org/maximal"
@@ -96,7 +96,7 @@
         "extra_info": {
           "rack": "R-07",
           "rack_power_w": 16000,
-          "site": "Göttingen"
+          "site": "G\u00f6ttingen"
         },
         "gpus": {
           "NVIDIA H100": {
@@ -1887,6 +1887,8 @@
         "packages": 45,
         "unowned": 12,
         "differing": 1,
+        "sources": 45,
+        "copied": 12,
         "loader_closure": true,
         "left_out": [
           {

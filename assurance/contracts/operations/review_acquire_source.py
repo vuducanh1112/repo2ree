@@ -83,7 +83,9 @@ def a_frozen_review_opens_only_on_a_frozen_root_with_a_published_kernel(
     }
     freeze = reviewed.subject.receipts.freeze_working_environment
     published = freeze is not None and isinstance(freeze.kernel, PublishedKernel)
-    return carried and published
+    copied = freeze is not None and freeze.copied > 0
+    copies_held = carried or not copied
+    return published and copies_held
 
 
 def the_review_names_the_ree_it_reviews(after: ReviewRecord, reviewed: Ree) -> bool:

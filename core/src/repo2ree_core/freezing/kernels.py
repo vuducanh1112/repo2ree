@@ -55,7 +55,7 @@ class ArchiveUnreachableError(Exception):
 class Archive(Protocol):
     def get(self, url: str) -> bytes | None: ...
 
-    def download(self, url: str, target: Path) -> None: ...
+    def download(self, url: str, target: Path) -> bool: ...
 
 
 class CurlArchive:
@@ -67,10 +67,14 @@ class CurlArchive:
             raise ArchiveUnreachableError(f"{url}: {ran.err.strip() or ran.returncode}")
         return ran.stdout
 
-    def download(self, url: str, target: Path) -> None:
+    def download(self, url: str, target: Path) -> bool:
         ran = _curl(["-fsSL", "--retry", "3", "-o", str(target), url], timeout=3600)
+        if ran.returncode == 22:
+            target.unlink(missing_ok=True)
+            return False
         if ran.returncode != 0:
             raise ArchiveUnreachableError(f"{url}: {ran.err.strip() or ran.returncode}")
+        return True
 
 
 def _curl(arguments: list[str], *, timeout: float) -> ToolRun:
@@ -80,55 +84,55 @@ def _curl(arguments: list[str], *, timeout: float) -> ToolRun:
         raise ArchiveUnreachableError(f"curl cannot run here: {exc}") from exc
 
 
-class _Response(BaseModel):
+class ArchiveResponse(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
 
-class _Publication(_Response):
+class _Publication(ArchiveResponse):
     self_link: str
     binary_package_version: str
     distro_arch_series_link: str
     date_removed: str | None = None
 
 
-class _Publications(_Response):
+class _Publications(ArchiveResponse):
     entries: tuple[_Publication, ...] = ()
     next_collection_link: str | None = None
 
 
-class _PublishedFile(_Response):
+class _PublishedFile(ArchiveResponse):
     url: str
     sha256: str
     size: int
 
 
-class _SnapshotVersion(_Response):
+class _SnapshotVersion(ArchiveResponse):
     binary_version: str
 
 
-class _SnapshotVersions(_Response):
+class _SnapshotVersions(ArchiveResponse):
     result: tuple[_SnapshotVersion, ...] = ()
 
 
-class _SnapshotBinfile(_Response):
+class SnapshotBinfile(ArchiveResponse):
     architecture: str
     hash: str
 
 
-class _SnapshotFile(_Response):
+class _SnapshotFile(ArchiveResponse):
     name: str
     size: int
 
 
-class _SnapshotBinfiles(_Response):
-    result: tuple[_SnapshotBinfile, ...] = ()
+class SnapshotBinfiles(ArchiveResponse):
+    result: tuple[SnapshotBinfile, ...] = ()
     fileinfo: dict[str, tuple[_SnapshotFile, ...]] = {}
 
 
 _PUBLISHED_FILES = TypeAdapter(tuple[_PublishedFile, ...])
 
 
-class _NotPublishedError(Exception):
+class NotPublishedError(Exception):
     pass
 
 
@@ -151,7 +155,7 @@ def lookup_kernel(kernel: ObservedKernel | None, arch: FrozenArch, archive: Arch
         packages = _debian(kernel, arch, archive, scratch)
         if packages is not None:
             return _published(kernel, arch, "debian", packages)
-    except _NotPublishedError:
+    except NotPublishedError:
         return _unpublished(kernel, "not_published")
     except (ArchiveUnreachableError, ValidationError):
         return _unpublished(kernel, "archive_unreachable")
@@ -183,16 +187,16 @@ def _ubuntu(kernel: ObservedKernel, arch: FrozenArch, archive: Archive) -> tuple
         return None
     version = f"{release['abi']}.{upload['upload']}{upload['backport'] or ''}"
     names = (f"linux-image-unsigned-{kernel.release}", f"linux-modules-{kernel.release}")
-    return tuple(_launchpad_package(name, version, ARCHITECTURES[arch], archive) for name in names)
+    return tuple(launchpad_package(name, version, ARCHITECTURES[arch], archive) for name in names)
 
 
-def _launchpad_package(name: str, version: str, architecture: str, archive: Archive) -> KernelPackage:
+def launchpad_package(name: str, version: str, architecture: str, archive: Archive) -> KernelPackage:
     query = urlencode({"ws.op": "getPublishedBinaries", "binary_name": name, "exact_match": "true"})
     link: str | None = f"{LAUNCHPAD}?{query}"
     while link is not None:
         body = archive.get(link)
         if body is None:
-            raise _NotPublishedError(name)
+            raise NotPublishedError(name)
         page = _Publications.model_validate_json(body)
         for publication in page.entries:
             series = publication.distro_arch_series_link.rstrip("/").rsplit("/", 1)[-1]
@@ -200,16 +204,16 @@ def _launchpad_package(name: str, version: str, architecture: str, archive: Arch
             if held and series == architecture and publication.binary_package_version == version:
                 return _launchpad_file(name, version, publication, archive)
         link = page.next_collection_link
-    raise _NotPublishedError(name)
+    raise NotPublishedError(name)
 
 
 def _launchpad_file(name: str, version: str, publication: _Publication, archive: Archive) -> KernelPackage:
     body = archive.get(f"{publication.self_link}?ws.op=binaryFileUrls&include_meta=true")
     if body is None:
-        raise _NotPublishedError(name)
+        raise NotPublishedError(name)
     files = [one for one in _files(body) if one.url.endswith(".deb")]
     if len(files) != 1:
-        raise _NotPublishedError(name)
+        raise NotPublishedError(name)
     one = files[0]
     return KernelPackage(name=name, version=version, url=one.url, sha256=Digest(f"sha256:{one.sha256}"), size=one.size)
 
@@ -229,20 +233,21 @@ def _debian(
     if listed is None or version not in {
         one.binary_version for one in _SnapshotVersions.model_validate_json(listed).result
     }:
-        raise _NotPublishedError(name)
+        raise NotPublishedError(name)
     body = archive.get(f"{SNAPSHOT}/mr/binary/{quote(name)}/{quote(version)}/binfiles?fileinfo=1")
     if body is None:
-        raise _NotPublishedError(name)
-    binfiles = _SnapshotBinfiles.model_validate_json(body)
+        raise NotPublishedError(name)
+    binfiles = SnapshotBinfiles.model_validate_json(body)
     sha1 = next((one.hash for one in binfiles.result if one.architecture == ARCHITECTURES[arch]), None)
     if sha1 is None:
-        raise _NotPublishedError(name)
+        raise NotPublishedError(name)
     url = f"{SNAPSHOT}/file/{sha1}"
     scratch.mkdir(parents=True, exist_ok=True)
     fetched = scratch / f"{sha1}.deb"
     try:
-        archive.download(url, fetched)
-        if _sha1(fetched) != sha1:
+        if not archive.download(url, fetched):
+            raise NotPublishedError(name)
+        if sha1_of(fetched) != sha1:
             raise ArchiveUnreachableError(f"{url}: the file does not have the digest the archive names")
         package = KernelPackage(
             name=name, version=version, url=url, sha256=digest_file(fetched), size=fetched.stat().st_size
@@ -252,7 +257,7 @@ def _debian(
     return (package,)
 
 
-def _sha1(path: Path) -> str:
+def sha1_of(path: Path) -> str:
     digest = hashlib.sha1()  # noqa: S324
     with path.open("rb") as handle:
         while chunk := handle.read(_CHUNK):
@@ -276,7 +281,7 @@ def boot_kernel(kernel: PublishedKernel, directory: Path, archive: Archive) -> B
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir()
     try:
-        trees = [_data_tree(_fetched(package, directory, archive), work) for package in kernel.packages]
+        trees = [data_tree(_fetched(package, directory, archive), work) for package in kernel.packages]
         unpacked = _Unpacked.of(trees, kernel.release)
         _write_image(unpacked.image(kernel.release), image)
         _write_modules(unpacked, modules)
@@ -291,7 +296,8 @@ def _fetched(package: KernelPackage, directory: Path, archive: Archive) -> Path:
         return held
     staged = staging_path(held)
     try:
-        archive.download(package.url, staged)
+        if not archive.download(package.url, staged):
+            raise ReePreconditionError(f"{package.url} no longer holds the kernel package {package.name}")
         if digest_file(staged) != package.sha256 or staged.stat().st_size != package.size:
             raise ReePreconditionError(f"{package.name} from {package.url} is not the package the freeze named")
         publish_atomic(staged, held)
@@ -302,7 +308,7 @@ def _fetched(package: KernelPackage, directory: Path, archive: Archive) -> Path:
     return held
 
 
-def _data_tree(deb: Path, work: Path) -> Path:
+def data_tree(deb: Path, work: Path) -> Path:
     with deb.open("rb") as handle:
         if handle.read(8) != b"!<arch>\n":
             raise ReePreconditionError(f"{deb.name} is not a Debian package")
@@ -323,7 +329,7 @@ def _decompressed_tar(handle: IO[bytes], size: int, name: str, target: Path) -> 
         with target.open("wb") as out:
             ran = run_tool([resolve_tool("zstd"), "-dcq", str(packed)], stdout=out, timeout=1800)
         if ran.returncode != 0:
-            raise ReePreconditionError(f"cannot unpack the kernel package: {ran.err.strip()}")
+            raise ReePreconditionError(f"cannot unpack the package: {ran.err.strip()}")
     elif name.endswith(".xz"):
         with lzma.open(packed, "rb") as source, target.open("wb") as out:
             shutil.copyfileobj(source, out, _CHUNK)
@@ -342,7 +348,7 @@ def _copy(source: IO[bytes], out: IO[bytes], size: int) -> None:
     while left:
         chunk = source.read(min(left, _CHUNK))
         if not chunk:
-            raise ReePreconditionError("the kernel package ends early")
+            raise ReePreconditionError("the package ends early")
         out.write(chunk)
         left -= len(chunk)
 

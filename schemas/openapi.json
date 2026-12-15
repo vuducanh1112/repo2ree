@@ -13459,7 +13459,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Froze",
-            "description": "The steps whose complete file access lists the freeze took, each once."
+            "description": "The steps the freeze took, each once."
           },
           "arch": {
             "type": "string",
@@ -13495,7 +13495,7 @@
             "x-digest-of": {
               "covers": "file",
               "entries": [
-                "artifacts/working-environment/root.tar.gz"
+                "artifacts/working-environment/root.tar"
               ]
             }
           },
@@ -13548,6 +13548,18 @@
             "title": "Differing",
             "description": "The frozen files whose digest differs from their package's record."
           },
+          "sources": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Sources",
+            "description": "The packages frozen files are unpacked from, as their archives publish them."
+          },
+          "copied": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Copied",
+            "description": "The frozen files copied from the machine, no archive holding them."
+          },
           "loader_closure": {
             "type": "boolean",
             "title": "Loader Closure",
@@ -13583,6 +13595,8 @@
           "packages",
           "unowned",
           "differing",
+          "sources",
+          "copied",
           "loader_closure"
         ],
         "title": "FreezeWorkingEnvironmentReceipt"
@@ -13615,25 +13629,32 @@
           "run_id": {
             "type": "string",
             "title": "Run Id",
-            "description": "The run of the receipt whose file accesses the freeze took."
+            "description": "The run of the receipt the freeze took."
           },
           "listing_digest": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "x-digest-of": {
+                  "covers": "file",
+                  "entries": [
+                    "artifacts/file-accesses"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Listing Digest",
-            "x-digest-of": {
-              "covers": "file",
-              "entries": [
-                "artifacts/file-accesses"
-              ]
-            }
+            "description": "The step's complete file access list; none when it kept none, and the freeze took what the steps' SBOMs list instead of what the steps used."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "step",
-          "run_id",
-          "listing_digest"
+          "run_id"
         ],
         "title": "FrozenStep"
       },

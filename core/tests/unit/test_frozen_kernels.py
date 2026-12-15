@@ -51,11 +51,14 @@ class FakeArchive:
             raise ArchiveUnreachableError(url)
         return self.pages.get(url)
 
-    def download(self, url: str, target: Path) -> None:
+    def download(self, url: str, target: Path) -> bool:
         self.asked.append(url)
-        if url not in self.files:
+        if self.unreachable:
             raise ArchiveUnreachableError(url)
+        if url not in self.files:
+            return False
         target.write_bytes(self.files[url])
+        return True
 
 
 def _launchpad_query(name: str) -> str:

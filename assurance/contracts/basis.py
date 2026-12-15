@@ -269,24 +269,32 @@ def _listed(captured: RunCaptures | ScriptCaptures | None) -> Digest | None:
 def freeze_basis_now(ree: Ree) -> tuple[FrozenStep, ...]:
     receipts = ree.subject.receipts
     steps = (
-        (receipts.check_working_environment, None, receipts.check_working_environment),
-        (receipts.build_experiment_environment, None, receipts.build_experiment_environment),
-        (receipts.activate_experiment_environment, None, receipts.activate_experiment_environment),
+        receipts.check_working_environment,
+        receipts.build_experiment_environment,
+        receipts.activate_experiment_environment,
     )
     found = [
-        FrozenStep(step=receipt.operation, experiment_name=name, run_id=receipt.run_id, listing_digest=digest)
-        for receipt, name, captures in steps
-        if receipt is not None and captures is not None and (digest := _listed(captures.captured))
+        FrozenStep(step=receipt.operation, run_id=receipt.run_id, listing_digest=_listed(receipt.captured))
+        for receipt in steps
+        if receipt is not None
     ]
     found += [
-        FrozenStep(step="run_experiment", experiment_name=name, run_id=receipt.run_id, listing_digest=digest)
+        FrozenStep(
+            step="run_experiment",
+            experiment_name=name,
+            run_id=receipt.run_id,
+            listing_digest=_listed(receipt.run.captured),
+        )
         for name, receipt in receipts.experiments.items()
-        if (digest := _listed(receipt.run.captured))
     ]
     found += [
-        FrozenStep(step="verify_experiment", experiment_name=name, run_id=receipt.run_id, listing_digest=digest)
+        FrozenStep(
+            step="verify_experiment",
+            experiment_name=name,
+            run_id=receipt.run_id,
+            listing_digest=_listed(receipt.captured),
+        )
         for name, receipt in receipts.verifications.items()
-        if (digest := _listed(receipt.captured))
     ]
     return tuple(sorted(found, key=lambda step: (step.step, step.experiment_name or "")))
 

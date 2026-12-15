@@ -341,7 +341,7 @@ def review_launch(
     receipt = ree.subject.receipts.freeze_working_environment
     if receipt is None:
         raise ReePreconditionError("the REE holds no frozen working environment to boot")
-    return frozen_launch(receipt, layout.root_archive, review.runs, archive=CurlArchive())
+    return frozen_launch(receipt, layout.root_manifest, layout.root_archive, review.runs, archive=CurlArchive())
 
 
 def unfrozen(ree: Ree, layout: ReeLayout, launch: ReviewLaunch) -> str | None:
@@ -349,9 +349,15 @@ def unfrozen(ree: Ree, layout: ReeLayout, launch: ReviewLaunch) -> str | None:
         return None
     if ree.subject.receipts.freeze_working_environment is None:
         return "the REE holds no frozen working environment to review in: review with another launch"
-    if not layout.root_archive.is_file():
-        return "the REE was sealed without its frozen working environment: review with another launch"
-    kernel = ree.subject.receipts.freeze_working_environment.kernel
+    freeze = ree.subject.receipts.freeze_working_environment
+    if not layout.root_manifest.is_file():
+        return "the REE holds no root manifest of its frozen working environment: review with another launch"
+    if freeze.copied and not layout.root_archive.is_file():
+        return (
+            f"the REE was sealed without its frozen working environment, and {freeze.copied} of its files were copied "
+            "from the author's machine: review with another launch"
+        )
+    kernel = freeze.kernel
     if not isinstance(kernel, PublishedKernel):
         return f"the freeze found no published kernel to boot ({kernel.reason}): review with another launch"
     return None

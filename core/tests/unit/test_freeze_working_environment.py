@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
 import platform
@@ -18,7 +17,8 @@ from repo2ree_core.execution.launch import launched_command, read_launched
 from repo2ree_core.freezing import boot
 from repo2ree_core.freezing.boot import frozen_launch, write_initrd
 from repo2ree_core.freezing.kernels import BootKernel, CurlArchive
-from repo2ree_core.freezing.packer import freeze
+from repo2ree_core.freezing.materialize import materialize
+from repo2ree_core.freezing.packer import Frozen, freeze
 from repo2ree_core.operations.handlers.author import freeze_working_environment as handler
 from repo2ree_core.operations.initialize import initialize_ree
 from repo2ree_core.operations.steps.working_environment import kept_captures
@@ -70,17 +70,40 @@ def _sbom(tmp_path: Path, machine: Path) -> Path:
     return sbom
 
 
+class NoArchive:
+    def get(self, url: str) -> bytes | None:
+        raise AssertionError(url)
+
+    def download(self, url: str, target: Path) -> bool:
+        raise AssertionError(url)
+
+
+def _freeze_now(
+    tmp_path: Path, listings: list[FileAccessListing] | None, sboms: list[Path], ree_root: Path, archive: Path
+) -> Frozen:
+    return freeze(
+        listings,
+        sboms,
+        ree_root=ree_root,
+        archive=archive,
+        fetch=NoArchive(),
+        scratch=tmp_path / "scratch",
+        architecture="amd64",
+    )
+
+
 def _frozen(manifest: RootManifest, path: Path) -> FrozenFile:
     return next(frozen for frozen in manifest.files if frozen.path == str(path))
 
 
-def test_a_freeze_takes_what_the_steps_read_with_the_way_to_it_and_what_completes_it(tmp_path: Path) -> None:
+def test_a_freeze_takes_what_the_steps_read_with_the_way_to_it(tmp_path: Path) -> None:
     machine = _machine(tmp_path)
     ree_root = tmp_path / "ree"
     (ree_root / "workspace").mkdir(parents=True)
     (ree_root / "workspace" / "data").write_text("data\n")
     listing = _read(
-        machine / "lib" / "tool" / "core.txt",
+        machine / "lib" / "tool" / ".." / "tool" / "core.txt",
+        machine / "usr" / "lib" / "tool" / "extra.txt",
         machine / "secret",
         machine / "gone",
         machine / "usr" / "lib" / "py" / "__pycache__" / "mod.cpython-313.pyc",
@@ -88,19 +111,19 @@ def test_a_freeze_takes_what_the_steps_read_with_the_way_to_it_and_what_complete
         "/proc/self/status",
         "relative.txt",
     )
-    archive = tmp_path / "out" / "root.tar.gz"
+    archive = tmp_path / "out" / "root.tar"
 
-    frozen = freeze([listing], [_sbom(tmp_path, machine)], ree_root=ree_root, archive=archive)
+    frozen = _freeze_now(tmp_path, [listing], [_sbom(tmp_path, machine)], ree_root, archive)
 
     manifest = frozen.manifest
     assert _frozen(manifest, machine / "lib").target == "usr/lib"
     assert _frozen(manifest, machine / "lib").reasons == ("on_the_way",)
     core = _frozen(manifest, machine / "usr/lib/tool/core.txt")
-    assert core.reasons == ("accessed", "package")
+    assert core.reasons == ("accessed",)
     assert core.package is not None
     assert core.package.check == "matches"
     extra = _frozen(manifest, machine / "usr/lib/tool/extra.txt")
-    assert extra.reasons == ("package",)
+    assert extra.reasons == ("accessed",)
     assert extra.package is not None
     assert extra.package.check == "differs"
     assert _frozen(manifest, machine / "usr/lib/py/mod.py").reasons == ("bytecode_source",)
@@ -120,9 +143,11 @@ def test_a_freeze_takes_what_the_steps_read_with_the_way_to_it_and_what_complete
         "relative": 1,
         "the_ree": 1,
     }
-    with gzip.open(archive) as unzipped, tarfile.open(fileobj=unzipped) as tar:
+    assert core.mode == 0o644
+    assert not manifest.sources
+    with tarfile.open(archive) as tar:
         names = set(tar.getnames())
-    assert names == {frozen.path.lstrip("/") for frozen in manifest.files}
+    assert names == {f"copied/{frozen.path.lstrip('/')}" for frozen in manifest.files if frozen.kind == "file"}
 
 
 def test_a_freeze_takes_every_program_the_steps_ran(tmp_path: Path) -> None:
@@ -130,7 +155,7 @@ def test_a_freeze_takes_every_program_the_steps_ran(tmp_path: Path) -> None:
     program = machine / "usr" / "lib" / "tool" / "core.txt"
     listing = FileAccessListing(accesses=(), programs=(ExecutedProgram(program=str(program), runs=2),))
 
-    frozen = freeze([listing], [], ree_root=tmp_path / "ree", archive=tmp_path / "root.tar.gz")
+    frozen = _freeze_now(tmp_path, [listing], [], tmp_path / "ree", tmp_path / "root.tar")
 
     assert _frozen(frozen.manifest, program).reasons == ("executed",)
 
@@ -179,7 +204,7 @@ def _freeze(
     return result.status, result.failure.category if result.failure else None, outputs
 
 
-def test_a_freeze_is_refused_while_no_step_kept_a_list(tmp_path: Path) -> None:
+def test_a_freeze_is_refused_while_no_step_ran(tmp_path: Path) -> None:
     layout = ReeLayout(root=tmp_path / "ree")
     initialize_ree(layout, name="demo")
 
@@ -243,7 +268,7 @@ def test_a_seal_carries_the_frozen_root_only_when_asked(
 
     ree = load_ree(layout)
     paths = {str(entry.path) for entry in ree.subject.contents.entries}
-    assert ("artifacts/working-environment/root.tar.gz" in paths) == included
+    assert ("artifacts/working-environment/root.tar" in paths) == included
     assert "artifacts/working-environment/root-manifest.json" in paths
     assert audit(ree).freeze_working_environment.payload == ("present" if included else "omitted")
 
@@ -281,7 +306,9 @@ def test_a_frozen_root_boots_as_a_cpio_after_the_boot_fragment(tmp_path: Path, m
     fragment.write_bytes(b"fragment-")
     initrd = tmp_path / "initrd.cpio"
 
-    write_initrd((fragment,), layout.root_archive, initrd, is_canceled=lambda: False)
+    manifest = RootManifest.model_validate_json(layout.root_manifest.read_bytes())
+    materialized = materialize(manifest, layout.root_archive, NoArchive(), tmp_path / "work")
+    write_initrd((fragment,), materialized, initrd, is_canceled=lambda: False)
 
     data = initrd.read_bytes()
     assert data.startswith(b"fragment-\0\0\0")
@@ -354,7 +381,7 @@ def test_a_frozen_launch_runs_the_command_in_the_booted_machine_and_returns_its_
     workspace = tmp_path / "workspace"
     workspace.mkdir()
 
-    launch = frozen_launch(receipt, layout.root_archive, tmp_path / "runs", archive=CurlArchive())
+    launch = frozen_launch(receipt, layout.root_manifest, layout.root_archive, tmp_path / "runs", archive=CurlArchive())
     command, record = launched_command(workspace, launch, ["sh", "-c", "echo out; echo err >&2; exit 3"])
     ran = subprocess.run(command, cwd=workspace, capture_output=True, check=False)
 
@@ -376,10 +403,11 @@ def test_a_frozen_launch_is_refused_on_another_architecture_without_a_published_
         monkeypatch.delenv(tool_env_var(name), raising=False)
     runs, archive = tmp_path / "runs", CurlArchive()
 
+    held = (layout.root_manifest, layout.root_archive, runs)
     with pytest.raises(ReePreconditionError, match="frozen on"):
-        frozen_launch(receipt.model_copy(update={"arch": other}), layout.root_archive, runs, archive=archive)
+        frozen_launch(receipt.model_copy(update={"arch": other}), *held, archive=archive)
     unpublished = UnpublishedKernel(release="6.12.104", reason="unknown_distribution")
     with pytest.raises(ReePreconditionError, match="no published kernel"):
-        frozen_launch(receipt.model_copy(update={"kernel": unpublished}), layout.root_archive, runs, archive=archive)
+        frozen_launch(receipt.model_copy(update={"kernel": unpublished}), *held, archive=archive)
     with pytest.raises(ReePreconditionError, match="no qemu-system"):
-        frozen_launch(receipt, layout.root_archive, runs, archive=archive)
+        frozen_launch(receipt, *held, archive=archive)

@@ -2688,7 +2688,7 @@ export interface components {
             operation: "freeze_working_environment";
             /**
              * Froze
-             * @description The steps whose complete file access lists the freeze took, each once.
+             * @description The steps the freeze took, each once.
              */
             froze: components["schemas"]["FrozenStep"][];
             /**
@@ -2733,6 +2733,16 @@ export interface components {
              */
             differing: number;
             /**
+             * Sources
+             * @description The packages frozen files are unpacked from, as their archives publish them.
+             */
+            sources: number;
+            /**
+             * Copied
+             * @description The frozen files copied from the machine, no archive holding them.
+             */
+            copied: number;
+            /**
              * Loader Closure
              * @description Whether the libraries each frozen program loads were added.
              */
@@ -2755,11 +2765,14 @@ export interface components {
             experiment_name?: string | null;
             /**
              * Run Id
-             * @description The run of the receipt whose file accesses the freeze took.
+             * @description The run of the receipt the freeze took.
              */
             run_id: string;
-            /** Listing Digest */
-            listing_digest: string;
+            /**
+             * Listing Digest
+             * @description The step's complete file access list; none when it kept none, and the freeze took what the steps' SBOMs list instead of what the steps used.
+             */
+            listing_digest?: string | null;
         };
         /** GPUDefinition */
         GPUDefinition: {

@@ -41,7 +41,7 @@ OverlayDigest = Annotated[Digest, digest_of("tree", "overlay")]
 ExtraFilesDigest = Annotated[Digest, digest_of("tree", "overlay/.ree")]
 ReportDigest = Annotated[Digest, digest_of("file", "artifacts/reproducibility-report.json")]
 SbomDigest = Annotated[Digest, digest_of("file", "artifacts/sbom.json")]
-RootArchiveDigest = Annotated[Digest, digest_of("file", "artifacts/working-environment/root.tar.gz")]
+RootArchiveDigest = Annotated[Digest, digest_of("file", "artifacts/working-environment/root.tar")]
 RootManifestDigest = Annotated[Digest, digest_of("file", "artifacts/working-environment/root-manifest.json")]
 BuildScriptDigest = Annotated[Digest, digest_of("file", _BUILD_SCRIPT)]
 ActivateScriptDigest = Annotated[Digest, digest_of("file", _ACTIVATE_SCRIPT)]
@@ -280,8 +280,12 @@ FrozenStepKind = Literal[
 class FrozenStep(_ReceiptModel):
     step: FrozenStepKind
     experiment_name: str | None = Field(default=None, min_length=1)
-    run_id: RunId = Field(description="The run of the receipt whose file accesses the freeze took.")
-    listing_digest: FileAccessListingDigest
+    run_id: RunId = Field(description="The run of the receipt the freeze took.")
+    listing_digest: FileAccessListingDigest | None = Field(
+        default=None,
+        description="The step's complete file access list; none when it kept none, and the freeze took what the "
+        "steps' SBOMs list instead of what the steps used.",
+    )
 
     @model_validator(mode="after")
     def _named_for_experiments(self) -> FrozenStep:
@@ -292,9 +296,7 @@ class FrozenStep(_ReceiptModel):
 
 class FreezeWorkingEnvironmentReceipt(ReceiptEnvelope):
     operation: Literal["freeze_working_environment"] = "freeze_working_environment"
-    froze: tuple[FrozenStep, ...] = Field(
-        min_length=1, description="The steps whose complete file access lists the freeze took, each once."
-    )
+    froze: tuple[FrozenStep, ...] = Field(min_length=1, description="The steps the freeze took, each once.")
     arch: FrozenArch = Field(description="The machine architecture the frozen programs run on.")
     kernel: KernelLookup = Field(description="Where the kernel the steps ran on is published, or why it is not.")
     root_digest: RootArchiveDigest
@@ -306,6 +308,10 @@ class FreezeWorkingEnvironmentReceipt(ReceiptEnvelope):
     packages: int = Field(ge=0, description="The packages owning a frozen file.")
     unowned: int = Field(ge=0, description="The frozen files no package owns.")
     differing: int = Field(ge=0, description="The frozen files whose digest differs from their package's record.")
+    sources: int = Field(
+        ge=0, description="The packages frozen files are unpacked from, as their archives publish them."
+    )
+    copied: int = Field(ge=0, description="The frozen files copied from the machine, no archive holding them.")
     loader_closure: bool = Field(description="Whether the libraries each frozen program loads were added.")
     left_out: tuple[LeftOut, ...] = Field(default=(), description="What the steps used and the freeze did not take.")
 

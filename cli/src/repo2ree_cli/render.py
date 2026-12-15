@@ -679,6 +679,8 @@ def frozen(outputs: FreezeWorkingEnvironmentOutputs) -> str:
         f"froze {receipt.files} files, {receipt.symlinks} symlinks and {receipt.directories} directories, "
         f"{_size(receipt.bytes)}{_took(receipt)}\n"
         f"  into {outputs.root_relative_path}, listed in {outputs.manifest_relative_path}\n"
+        f"  {receipt.files - receipt.copied} files unpacked from {receipt.sources} published packages, "
+        f"{receipt.copied} copied from this machine\n"
         f"  {receipt.packages} packages; {receipt.unowned} files no package owns, {receipt.differing} changed "
         "since their package installed them" + (f"\n  left out: {left}" if left else "")
     )

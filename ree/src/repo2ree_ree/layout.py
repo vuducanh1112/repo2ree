@@ -41,7 +41,7 @@ SBOM = "sbom.json"
 ENVIRONMENT_SBOMS = "environment-sboms"
 FILE_ACCESSES = "file-accesses"
 WORKING_ENVIRONMENT = "working-environment"
-ROOT_ARCHIVE = "root.tar.gz"
+ROOT_ARCHIVE = "root.tar"
 ROOT_MANIFEST = "root-manifest.json"
 REPRODUCIBILITY_REPORT = "reproducibility-report.json"
 RESULTS = "results"
@@ -291,14 +291,21 @@ REE_TREE = _directory(
             WORKING_ENVIRONMENT,
             "produced",
             "git",
-            "The working environment frozen: what the author's steps used of the machine they ran on, copied from "
-            "it, with what completes it.",
-            _file(ROOT_ARCHIVE, "produced", "lfs", "The frozen files, a gzipped tar of the root they sit under."),
+            "The working environment frozen: what the author's steps used of the machine they ran on, or what its "
+            "SBOMs list, with what completes it.",
+            _file(
+                ROOT_ARCHIVE,
+                "produced",
+                "lfs",
+                "A tar of the packages the frozen files are unpacked from, under sources/ by digest, and of the files "
+                "no archive holds, copied from the machine under copied/.",
+            ),
             _file(
                 ROOT_MANIFEST,
                 "produced",
                 "git",
-                "Every frozen file: why it was taken, its digest, the package that owns it, and what was left out.",
+                "Every frozen entry: why it was taken, its digest and mode, the package that owns it, the source its "
+                "bytes are unpacked from, and what was left out.",
             ),
         ),
         _file(REPRODUCIBILITY_REPORT, "produced", "git", "The evaluate step's report."),

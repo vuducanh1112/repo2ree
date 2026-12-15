@@ -303,22 +303,28 @@ def frozen_steps(receipts: ReeReceipts) -> tuple[FrozenStep, ...]:
         receipts.activate_experiment_environment,
     )
     steps = [
-        FrozenStep(step=receipt.operation, run_id=receipt.run_id, listing_digest=digest)
+        FrozenStep(step=receipt.operation, run_id=receipt.run_id, listing_digest=_listing(receipt.captured))
         for receipt in single
-        if receipt is not None and (digest := _listing(receipt.captured))
+        if receipt is not None
     ]
-    for name, experiment in receipts.experiments.items():
-        if digest := _listing(experiment.run.captured):
-            steps.append(
-                FrozenStep(step="run_experiment", experiment_name=name, run_id=experiment.run_id, listing_digest=digest)
-            )
-    for name, verification in receipts.verifications.items():
-        if digest := _listing(verification.captured):
-            steps.append(
-                FrozenStep(
-                    step="verify_experiment", experiment_name=name, run_id=verification.run_id, listing_digest=digest
-                )
-            )
+    steps += [
+        FrozenStep(
+            step="run_experiment",
+            experiment_name=name,
+            run_id=experiment.run_id,
+            listing_digest=_listing(experiment.run.captured),
+        )
+        for name, experiment in receipts.experiments.items()
+    ]
+    steps += [
+        FrozenStep(
+            step="verify_experiment",
+            experiment_name=name,
+            run_id=verification.run_id,
+            listing_digest=_listing(verification.captured),
+        )
+        for name, verification in receipts.verifications.items()
+    ]
     return tuple(sorted(steps, key=lambda step: (step.step, step.experiment_name or "")))
 
 

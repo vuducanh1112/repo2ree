@@ -10,8 +10,9 @@ from repo2ree_core.domain.ree.audit import audit, frozen_step_label, frozen_step
 from repo2ree_core.domain.ree.envelope import receipt_envelope
 from repo2ree_core.domain.ree.transitions import ReePreconditionError, commit_receipt, revision_of
 from repo2ree_core.failures import failed_from_exception
-from repo2ree_core.freezing.kernels import CurlArchive, lookup_kernel, steps_kernel
-from repo2ree_core.freezing.packer import FreezeCanceledError, freeze
+from repo2ree_core.freezing.kernels import ARCHITECTURES, CurlArchive, lookup_kernel, steps_kernel
+from repo2ree_core.freezing.packer import FreezeCanceledError, Frozen, freeze
+from repo2ree_core.freezing.sources import Resolution
 from repo2ree_core.operations.stage import live_root
 from repo2ree_core.operations.steps.working_environment import observed_here
 from repo2ree_core.persistence.directory import ReeDirectory
@@ -38,7 +39,8 @@ from repo2ree_ree.receipt import (
 from repo2ree_ree.tracing import FileAccessListing
 
 _TURN_ON = (
-    "turn on the file_access capture (`ree patch-ree-definition --turn-on-capture file_access`) and run the steps again"
+    "to freeze only what the steps used, turn on the file_access capture "
+    "(`ree patch-ree-definition --turn-on-capture file_access`) and run the steps again"
 )
 
 
@@ -135,7 +137,7 @@ def _sboms(layout: ReeLayout, observed: Iterator[EnvironmentObservation]) -> tup
     return tuple(path for digest in digests if (path := layout.environment_sbom(digest)).is_file())
 
 
-_Basis = tuple[tuple[FrozenStep, ...], tuple[FileAccessListing, ...], tuple[Path, ...], ObservedKernel | None]
+_Basis = tuple[tuple[FrozenStep, ...], tuple[FileAccessListing, ...] | None, tuple[Path, ...], ObservedKernel | None]
 
 
 def _basis(layout: ReeLayout, ree: Ree) -> _Basis:
@@ -143,7 +145,7 @@ def _basis(layout: ReeLayout, ree: Ree) -> _Basis:
         raise ReePreconditionError("a sealed REE cannot freeze its working environment")
     steps = frozen_steps(ree.subject.receipts)
     if not steps:
-        raise ReePreconditionError(f"no step kept a complete list of the files it accessed: {_TURN_ON}")
+        raise ReePreconditionError("no step has run on this machine: run the steps first")
     observed: list[EnvironmentObservation] = []
     listings: list[FileAccessListing] = []
     for step in steps:
@@ -159,12 +161,34 @@ def _basis(layout: ReeLayout, ree: Ree) -> _Basis:
         observed.append(working)
         if entered is not None:
             observed.append(entered.activation.experiment_environment)
+        if step.listing_digest is None:
+            continue
         kept = layout.file_access_listing(step.listing_digest)
         if not kept.is_file() or digest_file(kept) != step.listing_digest:
             raise ReePreconditionError(f"the file access list of the {frozen_step_label(step)} is not held")
         listings.append(FileAccessListing.model_validate_json(kept.read_bytes()))
     kernel = steps_kernel(one.kernel if isinstance(one.kernel, ObservedKernel) else None for one in observed)
-    return steps, tuple(listings), _sboms(layout, iter(observed)), kernel
+    sboms = _sboms(layout, iter(observed))
+    traced = all(step.listing_digest is not None for step in steps)
+    if not traced and not sboms:
+        raise ReePreconditionError(f"the steps kept neither complete file access lists nor SBOMs: {_TURN_ON}")
+    return steps, tuple(listings) if traced else None, sboms, kernel
+
+
+_RESOLUTIONS: dict[Resolution, str] = {
+    "fetched": "fetched",
+    "not_published": "not published",
+    "unreachable": "archive unreachable",
+    "matched_nothing": "published, but no file matches",
+}
+
+
+def _tell_sources(frozen: Frozen, log: LogSink) -> None:
+    counted: dict[Resolution, int] = {}
+    for one in frozen.resolved:
+        counted[one.resolution] = counted.get(one.resolution, 0) + 1
+    told = ", ".join(f"{count} {_RESOLUTIONS[resolution]}" for resolution, count in sorted(counted.items()))
+    log("system", "info", f"looked up the packages owning frozen files in their archives: {told or 'none'}")
 
 
 def handle_freeze_working_environment(
@@ -195,7 +219,11 @@ def handle_freeze_working_environment(
     before_revision = revision_of(ree)
     timer = OperationTimer.start()
     told = ", ".join(frozen_step_label(step) for step in steps)
-    log("system", "info", f"freezing what these steps used of this machine: {told}")
+    if listings is None:
+        log("system", "info", f"freezing what the SBOMs of these steps list of this machine: {told}")
+        log("system", "info", f"not every step kept a complete file access list: {_TURN_ON}")
+    else:
+        log("system", "info", f"freezing what these steps used of this machine: {told}")
     scratch = layout.working_environment / ".kernel-lookup"
     try:
         kernel = lookup_kernel(observed_kernel, arch, CurlArchive(), scratch)
@@ -203,9 +231,19 @@ def handle_freeze_working_environment(
         shutil.rmtree(scratch, ignore_errors=True)
     _tell_kernel(kernel, log)
     archive, manifest = staging_path(layout.root_archive), staging_path(layout.root_manifest)
+    sources = layout.working_environment / ".sources"
     try:
         layout.working_environment.mkdir(parents=True, exist_ok=True)
-        frozen = freeze(listings, sboms, ree_root=live_root(layout), archive=archive, is_canceled=is_canceled)
+        frozen = freeze(
+            listings,
+            sboms,
+            ree_root=live_root(layout),
+            archive=archive,
+            fetch=CurlArchive(),
+            scratch=sources,
+            architecture=ARCHITECTURES[arch],
+            is_canceled=is_canceled,
+        )
         write_atomic(manifest, frozen.manifest.model_dump_json(indent=1).encode() + b"\n")
         root_digest, manifest_digest = digest_file(archive), digest_file(manifest)
         publish_atomic(archive, layout.root_archive)
@@ -218,8 +256,12 @@ def handle_freeze_working_environment(
     except Exception as exc:
         archive.unlink(missing_ok=True)
         manifest.unlink(missing_ok=True)
-        log("system", "error", f"freezing failed: {exc}")
-        return failed_from_exception(exc, f"freezing failed: {exc}")
+        told = str(exc) or type(exc).__name__
+        log("system", "error", f"freezing failed: {told}")
+        return failed_from_exception(exc, f"freezing failed: {told}")
+    finally:
+        shutil.rmtree(sources, ignore_errors=True)
+    _tell_sources(frozen, log)
 
     files = [one for one in frozen.manifest.files if one.kind == "file"]
     timing = timer.finish()
@@ -237,6 +279,8 @@ def handle_freeze_working_environment(
         packages=len({(one.package.name, one.package.version) for one in files if one.package}),
         unowned=sum(one.package is None for one in files),
         differing=sum(one.package is not None and one.package.check == "differs" for one in files),
+        sources=len(frozen.manifest.sources),
+        copied=sum(one.source is None for one in files),
         loader_closure=frozen.loader_closure,
         left_out=frozen.left_out,
     )
@@ -255,6 +299,8 @@ def handle_freeze_working_environment(
         "system",
         "info",
         f"froze {receipt.files} files, {receipt.symlinks} symlinks and {receipt.directories} directories "
-        f"({receipt.bytes} bytes) from {receipt.packages} packages in {format_duration_ms(timing.duration_ms)}",
+        f"({receipt.bytes} bytes) from {receipt.packages} packages in {format_duration_ms(timing.duration_ms)}: "
+        f"{receipt.files - receipt.copied} unpacked from {receipt.sources} published packages, "
+        f"{receipt.copied} copied from this machine",
     )
     return ActionResult(status="succeeded", exit_code=0, outputs=_outputs(layout, receipt))

@@ -4,8 +4,7 @@ import os
 import platform
 import shlex
 import shutil
-import tarfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Literal
@@ -15,9 +14,10 @@ from repo2ree_core.domain.ree.transitions import ReePreconditionError
 from repo2ree_core.execution.launch import RECORD_PREFIX, Launch
 from repo2ree_core.freezing import cpio
 from repo2ree_core.freezing.kernels import Archive, boot_kernel
+from repo2ree_core.freezing.materialize import RootEntry, materialize
 from repo2ree_core.persistence.files import publish_atomic, staging_path
 from repo2ree_protocol.tools import tool_env_var
-from repo2ree_ree.frozen import PublishedKernel
+from repo2ree_ree.frozen import PublishedKernel, RootManifest
 from repo2ree_ree.receipt import FreezeWorkingEnvironmentReceipt, FrozenArch
 
 BootPiece = Literal["qemu-system", "frozen-boot"]
@@ -80,6 +80,7 @@ def boot_pieces() -> BootPieces:
 
 def frozen_launch(
     receipt: FreezeWorkingEnvironmentReceipt,
+    root_manifest: Path,
     root_archive: Path,
     directory: Path,
     *,
@@ -96,16 +97,22 @@ def frozen_launch(
     pieces = boot_pieces()
     directory.mkdir(parents=True, exist_ok=True)
     booted = boot_kernel(kernel, directory, archive)
-    initrd = directory / f"frozen-{receipt.root_digest.removeprefix('sha256:')}-{booted.image.name}.cpio"
+    initrd = directory / f"frozen-{receipt.manifest_digest.removeprefix('sha256:')}-{booted.image.name}.cpio"
     if not initrd.is_file():
-        if not root_archive.is_file() or digest_file(root_archive) != receipt.root_digest:
+        if not root_manifest.is_file() or digest_file(root_manifest) != receipt.manifest_digest:
+            raise ReePreconditionError("the REE does not hold the root manifest its freeze names")
+        held = root_archive if root_archive.is_file() else None
+        if held is not None and digest_file(held) != receipt.root_digest:
             raise ReePreconditionError("the REE does not hold the frozen working environment its freeze names")
-        staged = staging_path(initrd)
+        manifest = RootManifest.model_validate_json(root_manifest.read_bytes())
+        staged, work = staging_path(initrd), directory / f"{initrd.name}.work"
         try:
-            write_initrd((pieces.boot, booted.modules), root_archive, staged, is_canceled=is_canceled)
+            entries = materialize(manifest, held, archive, work, is_canceled=is_canceled)
+            write_initrd((pieces.boot, booted.modules), entries, staged, is_canceled=is_canceled)
             publish_atomic(staged, initrd)
         finally:
             staged.unlink(missing_ok=True)
+            shutil.rmtree(work, ignore_errors=True)
     machine, console = _MACHINES[receipt.arch]
     launcher = directory / "frozen-launch.sh"
     launcher.write_text(
@@ -127,43 +134,31 @@ class FrozenBootCanceledError(Exception):
 
 
 def write_initrd(
-    fragments: tuple[Path, ...], root_archive: Path, target: Path, *, is_canceled: Callable[[], bool]
+    fragments: tuple[Path, ...], entries: Iterable[RootEntry], target: Path, *, is_canceled: Callable[[], bool]
 ) -> None:
     with target.open("wb") as out:
         for fragment in fragments:
             with fragment.open("rb") as handle:
                 shutil.copyfileobj(handle, out, _CHUNK)
             cpio.pad(out)
-        inode = 1
-        with tarfile.open(root_archive, mode="r:gz") as tar:
-            for member in tar:
-                if is_canceled():
-                    raise FrozenBootCanceledError
-                inode += 1
-                _member(out, tar, member, inode)
+        for inode, entry in enumerate(entries, start=2):
+            if is_canceled():
+                raise FrozenBootCanceledError
+            _entry(out, entry, inode)
         cpio.trailer(out)
 
 
-def _member(out: IO[bytes], tar: tarfile.TarFile, member: tarfile.TarInfo, inode: int) -> None:
-    name = member.name.lstrip("/").removeprefix("./")
-    owner = {"inode": inode, "uid": member.uid, "gid": member.gid, "mtime": int(member.mtime)}
-    if member.isdir():
-        cpio.entry(out, name, mode=cpio.DIRECTORY | member.mode, size=0, **owner)
-    elif member.issym():
-        target = member.linkname.encode()
-        cpio.entry(out, name, mode=cpio.SYMLINK | 0o777, size=len(target), **owner)
+def _entry(out: IO[bytes], entry: RootEntry, inode: int) -> None:
+    owner = {"inode": inode, "uid": 0, "gid": 0, "mtime": 0}
+    if entry.kind == "directory":
+        cpio.entry(out, entry.path, mode=cpio.DIRECTORY | entry.mode, size=0, **owner)
+    elif entry.kind == "symlink":
+        target = str(entry.target).encode()
+        cpio.entry(out, entry.path, mode=cpio.SYMLINK | 0o777, size=len(target), **owner)
         out.write(target)
         cpio.pad(out)
-    elif member.isreg() or member.islnk():
-        data = tar.extractfile(member)
-        if data is None:
-            return
-        with data:
-            content = data.read() if member.islnk() else None
-            size = len(content) if content is not None else member.size
-            cpio.entry(out, name, mode=cpio.REGULAR | member.mode, size=size, **owner)
-            if content is not None:
-                out.write(content)
-            else:
-                shutil.copyfileobj(data, out, _CHUNK)
+    else:
+        data = entry.data or b""
+        cpio.entry(out, entry.path, mode=cpio.REGULAR | entry.mode, size=len(data), **owner)
+        out.write(data)
         cpio.pad(out)

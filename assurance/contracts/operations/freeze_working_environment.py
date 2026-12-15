@@ -11,7 +11,7 @@ from repo2ree_ree.model import Ree
 from repo2ree_ree.receipt import FreezeWorkingEnvironmentReceipt, FrozenStep
 
 
-def a_freeze_is_refused_unless_a_draft_has_a_list_to_take(before: Ree, attempt: CompletedOperation) -> bool:
+def a_freeze_is_refused_unless_a_draft_has_a_step_to_take(before: Ree, attempt: CompletedOperation) -> bool:
     if before.seal is None and freeze_basis_now(before):
         return True
     failure = attempt.result.failure
@@ -22,7 +22,7 @@ def a_failed_freeze_changes_nothing(changed: frozenset[str]) -> bool:
     return not changed
 
 
-def the_freeze_took_every_list_the_steps_kept(ree: Ree) -> bool:
+def the_freeze_took_every_step_that_ran(ree: Ree) -> bool:
     receipt = ree.subject.receipts.freeze_working_environment
     return receipt is not None and freeze_basis_of(receipt) == freeze_basis_now(ree)
 
@@ -30,7 +30,7 @@ def the_freeze_took_every_list_the_steps_kept(ree: Ree) -> bool:
 def a_freeze_is_left_as_it_is_only_when_current_and_not_asked_again(
     before: Ree, args: FreezeWorkingEnvironmentArgs
 ) -> bool:
-    return not args.again and the_freeze_took_every_list_the_steps_kept(before)
+    return not args.again and the_freeze_took_every_step_that_ran(before)
 
 
 def the_receipt_is_this_attempts(receipt: FreezeWorkingEnvironmentReceipt, attempt: CompletedOperation) -> bool:
@@ -82,7 +82,7 @@ def a_frozen_step_ran_on_the_kernel_the_freeze_names(
 def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozenset[str]) -> None:
     args = FreezeWorkingEnvironmentCommand.model_validate(attempt.command).args
     if attempt.result.status != "succeeded":
-        assert a_freeze_is_refused_unless_a_draft_has_a_list_to_take(before, attempt)
+        assert a_freeze_is_refused_unless_a_draft_has_a_step_to_take(before, attempt)
         assert a_failed_freeze_changes_nothing(changed)
         return
     outputs = FreezeWorkingEnvironmentOutputs.model_validate(attempt.result.outputs)
@@ -94,7 +94,7 @@ def check(attempt: CompletedOperation, before: Ree, after: Ree, changed: frozens
         assert the_receipt_is_this_attempts(receipt, attempt)
         assert changes_no_file_but_ree_json_and_the_frozen_root(changed)
         assert changes_only_the_freeze_receipt(before, after)
-    assert the_freeze_took_every_list_the_steps_kept(after)
+    assert the_freeze_took_every_step_that_ran(after)
     for step in receipt.froze:
         assert a_frozen_step_ran_on_the_kernel_the_freeze_names(after, receipt, step)
     assert the_result_reports_the_receipt(receipt, outputs)
