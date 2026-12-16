@@ -19,45 +19,65 @@ def test_each_further_store_has_a_workbench_and_a_directory_of_its_own() -> None
     assert (store["REPO2REE_STORE_ID"], store["REPO2REE_STORE_DIR"]) == ("lab-3", f"{image_stack.STORE_ROOT}/lab-3")
 
 
-def test_global_cleanup_takes_only_job_and_bench_containers_and_unused_anonymous_volumes(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_global_cleanup_takes_only_unused_anonymous_volumes(monkeypatch: pytest.MonkeyPatch) -> None:
     anonymous = "a" * 64
+    listed = [anonymous, "unrelated-volume"]
+    monkeypatch.setattr(cleanup, "lines", lambda args: listed if "dangling=true" in args else [])
 
-    def fake_lines(args: list[str]) -> list[str]:
-        query = " ".join(args)
-        if "name=^repo2ree-job-" in query:
-            return ["job-1"]
-        if "name=^repo2ree-wb-" in query:
-            return ["bench-1"]
-        if "dangling=true" in query:
-            return [anonymous, "unrelated-volume"]
-        return []
-
-    monkeypatch.setattr(cleanup, "lines", fake_lines)
-
-    assert cleanup.workbench_containers(None) == ["bench-1", "job-1"]
     assert cleanup.global_volumes() == [anonymous]
 
 
-def test_global_cleanup_takes_the_machines_of_stacks_whose_clients_no_longer_run(
+OWNER = "repo2ree.resource-owner"
+STARTER = "repo2ree.started-by"
+HERE = "0123456789ab"
+OTHER = "fedcba987654"
+
+
+def machines(monkeypatch: pytest.MonkeyPatch, listed: list[str]) -> None:
+    monkeypatch.setattr(cleanup, "lines", lambda args: listed if f"label={OWNER}" in args else [])
+    monkeypatch.setattr(cleanup, "starter", lambda: HERE)
+
+
+def test_global_cleanup_takes_the_machines_of_stacks_whose_clients_here_no_longer_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    label = "repo2ree.resource-owner"
-    listed = [
-        f"e2e-live-1\t{label}=e2e-live",
-        f"e2e-dead-1\tother=x,{label}=e2e-dead",
-        f"e2e-dead-2\t{label}=e2e-dead",
-        f"repo2ree-job-x\t{label}=e2e-plain",
-    ]
-    monkeypatch.setattr(cleanup, "lines", lambda args: listed if f"label={label}" in args else [])
+    machines(
+        monkeypatch,
+        [
+            f"e2e-live-1\t{OWNER}=e2e-live,{STARTER}={HERE}",
+            f"e2e-dead-1\tother=x,{OWNER}=e2e-dead,{STARTER}={HERE}",
+            f"e2e-dead-2\t{OWNER}=e2e-dead,{STARTER}={HERE}",
+            f"other-name\t{OWNER}=e2e-plain,{STARTER}={HERE}",
+        ],
+    )
     running = [
         ("/usr/bin/docker", "run", "--rm", "--init", "--name", "e2e-live-1", "--hostname", "bare", "image"),
         ("python", "-m", "pytest", "--name", "e2e-dead-1"),
     ]
 
-    assert cleanup.orphaned_owners(running) == ["e2e-dead"]
-    assert cleanup.orphaned_owners([]) == ["e2e-dead", "e2e-live"]
+    assert cleanup.orphaned_owners(running, []) == ["e2e-dead"]
+    assert cleanup.orphaned_owners([], []) == ["e2e-dead", "e2e-live"]
+
+
+def test_global_cleanup_leaves_the_machines_another_running_dev_container_started(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    machines(monkeypatch, [f"e2e-theirs-1\t{OWNER}=e2e-theirs,{STARTER}={OTHER}"])
+
+    assert cleanup.orphaned_owners([], [OTHER + "0" * 52]) == []
+    assert cleanup.orphaned_owners([], [HERE + "0" * 52]) == ["e2e-theirs"]
+
+
+def test_global_cleanup_leaves_the_machines_started_outside_any_container(monkeypatch: pytest.MonkeyPatch) -> None:
+    machines(
+        monkeypatch,
+        [
+            f"e2e-host-1\t{OWNER}=e2e-host,{STARTER}=laptop",
+            f"e2e-unmarked-1\t{OWNER}=e2e-unmarked",
+        ],
+    )
+
+    assert cleanup.orphaned_owners([], []) == []
 
 
 def test_running_commands_are_read_from_each_process_command_line(tmp_path: Path) -> None:

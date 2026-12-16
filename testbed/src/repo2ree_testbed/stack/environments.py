@@ -9,6 +9,7 @@ from typing import Literal
 
 from repo2ree_testbed.artifacts import ROOT
 from repo2ree_testbed.stack.docker import engine_side
+from repo2ree_testbed.stack.workbench_cleanup import OWNER_LABEL, STARTER_LABEL, starter
 
 _SOURCE_ONLY = frozenset({"REPO2REE_CLI_PATH", "WORKBENCH_TOOLS_BUNDLE"})
 
@@ -74,13 +75,13 @@ def machine_command(
 ) -> list[str]:
     user = f"{os.getuid()}:{os.getgid()}"
     command = ["docker", "run", "--rm", "--init", "--name", container, "--hostname", environment.name]
-    command += ["--label", f"repo2ree.resource-owner={owner}"]
+    command += ["--label", f"{OWNER_LABEL}={owner}", "--label", f"{STARTER_LABEL}={starter()}"]
     command += ["--network", network] if network else ["--add-host", "host.docker.internal:host-gateway"]
     command += (
         ["--privileged", "--env", f"REPO2REE_ENVIRONMENT_USER={user}"] if environment.privileged else ["--user", user]
     )
     for index, target in enumerate(environment.scratch):
-        volume = f"source={container}-scratch-{index},target={target},volume-label=repo2ree.resource-owner={owner}"
+        volume = f"source={container}-scratch-{index},target={target},volume-label={OWNER_LABEL}={owner}"
         command += ["--mount", f"type=volume,{volume}"]
     for path in mounts:
         command += ["--volume", f"{engine_side(path)}:{path}"]

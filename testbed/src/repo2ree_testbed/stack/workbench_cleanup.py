@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import socket
 import subprocess
 import sys
 from collections.abc import Iterable
@@ -11,19 +12,17 @@ from repo2ree_testbed.stack.process import lines
 
 ANONYMOUS_VOLUME = re.compile(r"[0-9a-f]{64}")
 OWNER_LABEL = "repo2ree.resource-owner"
+STARTER_LABEL = "repo2ree.started-by"
+CONTAINER_HOSTNAME = re.compile(r"[0-9a-f]{12}")
 PROCESSES = Path("/proc")
 
 
-def workbench_containers(owner: str | None) -> list[str]:
-    if owner:
-        return sorted(set(lines(["docker", "ps", "-aq", "--filter", f"label=repo2ree.resource-owner={owner}"])))
-    return sorted(
-        {
-            name
-            for prefix in ("repo2ree-job-", "repo2ree-wb-")
-            for name in lines(["docker", "ps", "-aq", "--filter", f"name=^{prefix}"])
-        }
-    )
+def starter() -> str:
+    return socket.gethostname()
+
+
+def workbench_containers(owner: str) -> list[str]:
+    return sorted(set(lines(["docker", "ps", "-aq", "--filter", f"label={OWNER_LABEL}={owner}"])))
 
 
 def save_bench_logs(owner: str, directory: Path) -> list[Path]:
@@ -58,16 +57,36 @@ def started_here(container: str, commands: Iterable[tuple[str, ...]]) -> bool:
     )
 
 
-def orphaned_owners(commands: Iterable[tuple[str, ...]] | None = None) -> list[str]:
-    machines: dict[str, list[str]] = {}
+def running_containers() -> list[str]:
+    return lines(["docker", "ps", "-q", "--no-trunc"])
+
+
+def orphaned_owners(
+    commands: Iterable[tuple[str, ...]] | None = None, containers: Iterable[str] | None = None
+) -> list[str]:
+    machines: dict[str, list[tuple[str, str]]] = {}
     listing = ["docker", "ps", "-a", "--filter", f"label={OWNER_LABEL}", "--format", "{{.Names}}\t{{.Labels}}"]
     for line in lines(listing):
         name, _, labels = line.partition("\t")
-        owner = dict(label.partition("=")[::2] for label in labels.split(",")).get(OWNER_LABEL, "")
+        parsed = dict(label.partition("=")[::2] for label in labels.split(","))
+        owner = parsed.get(OWNER_LABEL, "")
         if owner and re.fullmatch(rf"{re.escape(owner)}-[0-9]+", name):
-            machines.setdefault(owner, []).append(name)
+            machines.setdefault(owner, []).append((name, parsed.get(STARTER_LABEL, "")))
+    here = starter()
     running = running_commands() if commands is None else list(commands)
-    return sorted(owner for owner, names in machines.items() if not any(started_here(name, running) for name in names))
+    live: list[str] | None = None if containers is None else list(containers)
+
+    def held(name: str, started_by: str) -> bool:
+        nonlocal live
+        if started_by == here:
+            return started_here(name, running)
+        if not CONTAINER_HOSTNAME.fullmatch(started_by):
+            return True
+        if live is None:
+            live = running_containers()
+        return any(container.startswith(started_by) for container in live)
+
+    return sorted(owner for owner, named in machines.items() if not any(held(*machine) for machine in named))
 
 
 def owned_volumes(owner: str) -> list[str]:
@@ -97,7 +116,6 @@ def cleanup(owner: str | None) -> None:
         remove("containers", workbench_containers(owner), owner)
         remove("volumes", owned_volumes(owner), owner)
         return
-    remove("containers", workbench_containers(None), None)
     cleanup_orphans()
     remove("volumes", global_volumes(), None)
 

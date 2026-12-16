@@ -57,6 +57,12 @@ def test_a_machines_scratch_volume_carries_its_owner_for_cleanup() -> None:
     assert mount in command("docker")
 
 
+def test_a_machine_carries_where_it_was_started_for_cleanup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(environments, "starter", lambda: "0123456789ab")
+
+    assert "repo2ree.started-by=0123456789ab" in command("bare")
+
+
 def test_a_check_runs_a_container_where_the_machine_has_an_engine() -> None:
     assert "repo2ree-workbench --help" in probe(ENVIRONMENTS[EnvironmentName.BARE])
     assert "docker run --rm" not in probe(ENVIRONMENTS[EnvironmentName.BARE])

@@ -245,7 +245,7 @@ stack-down:
 stack-clean:
     python -m repo2ree_testbed images down --volumes
 
-# Remove the job and bench containers runs left, the machines of stacks no longer running, and the volumes nothing uses any more.
+# Remove the machines of stacks no longer running, here or in a dev container that has stopped, and the volumes nothing uses any more.
 [group('Stack management')]
 clean-workbenches:
     python -m repo2ree_testbed workbench-cleanup
