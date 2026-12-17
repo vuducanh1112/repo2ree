@@ -2,7 +2,8 @@
 # Give a VM a dedicated e2e user that your SSH agent can log in as, or take it away again.
 #
 #   tools/ssh/setup-vm.sh [--confirm] [--name machine] <admin login> [vm user]
-#   tools/ssh/setup-vm.sh --revoke [--name machine] <admin login> [vm user]
+#   tools/ssh/setup-vm.sh --public-key <file.pub | 'key'> [--name machine] <admin login> [vm user]
+#   tools/ssh/setup-vm.sh --revoke [--public-key <file.pub | 'key'>] [--name machine] <admin login> [vm user]
 #
 # <admin login> is how you reach the VM today with root or sudo rights, such as
 # ubuntu@203.0.113.7 or an alias from ~/.ssh/config. Setting up
@@ -35,6 +36,15 @@
 # Run it on your own computer, not in the dev container: the private key stays
 # here, and the container uses it through the agent that VS Code forwards.
 #
+# --public-key authorizes a key whose private half lives elsewhere, such as in a
+# dev container on another machine that no agent is forwarded to (one that runs
+# Claude Code on a VM): its .pub file, or the key itself, quoted as one argument.
+# Steps 1, 2 and 4 are skipped: there is no key to make or
+# load here, nor one to log in with. Steps 5 and 6 fill this checkout's .config as
+# usual; that dev container needs a copy of it, which the last step prints how to
+# make. Revoking with --public-key only takes the key off the VM, and leaves this
+# checkout's .config alone, since your own key may still use it.
+#
 # Examples:
 #   tools/ssh/setup-vm.sh ubuntu@203.0.113.7             user repo2ree, via your admin login
 #   tools/ssh/setup-vm.sh my-vm                          the same, via a ~/.ssh/config alias
@@ -43,20 +53,38 @@
 #   tools/ssh/setup-vm.sh --name big ubuntu@203.0.113.7  the e2e machine `big`
 #   tools/ssh/setup-vm.sh --revoke ubuntu@203.0.113.7
 #   tools/ssh/setup-vm.sh --revoke ubuntu@203.0.113.7 e2e
+#   tools/ssh/setup-vm.sh --public-key agent.pub ubuntu@203.0.113.7
+#   tools/ssh/setup-vm.sh --public-key 'ssh-ed25519 AAAA... repo2ree-agent@vm' ubuntu@203.0.113.7
+#   tools/ssh/setup-vm.sh --revoke --public-key agent.pub ubuntu@203.0.113.7
 # Revoke with the admin login you set up with: the key is named after its host
 # part, so ubuntu@203.0.113.7 and my-vm are different VMs here.
 set -euo pipefail
 
-action=setup add=(ssh-add) name=vm
+action=setup add=(ssh-add) name=vm public=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --confirm) add=(ssh-add -c); shift ;;
     --revoke) action=revoke; shift ;;
     --name) name=${2:?--name needs a machine name}; shift 2 ;;
+    --public-key) public=${2:?--public-key needs a .pub file or a key}; shift 2 ;;
     *) break ;;
   esac
 done
-[ $# -ge 1 ] || { sed -n '4,5s/^# //p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '4,6s/^# //p' "$0"; exit 2; }
+if [ -n "$public" ]; then
+  [ "${add[*]}" = ssh-add ] || { echo "--confirm is for a key loaded here; --public-key loads none." >&2; exit 2; }
+  case $public in
+    ssh-* | ecdsa-* | sk-*) ;;
+    *) [ -f "$public" ] || { echo "$public is neither a public key nor a file." >&2; exit 1; }
+       public=$(head -n 1 "$public") ;;
+  esac
+  read -r kind blob comment <<<"$public"
+  case $kind in
+    ssh-* | ecdsa-* | sk-*) ssh-keygen -lf - <<<"$public" >/dev/null 2>&1 || { echo "That is not a public key." >&2; exit 1; } ;;
+    *) echo "That is not a public key: give the .pub file or its line, never the private key." >&2; exit 1 ;;
+  esac
+  named="the key ${comment:-${blob: -12}}"
+fi
 admin=$1 user=${2:-repo2ree}
 host=${admin#*@}
 key=~/.ssh/repo2ree-${host//[^A-Za-z0-9.-]/_}
@@ -136,7 +164,15 @@ logs_in() {
   ssh -o BatchMode=yes -o IdentitiesOnly=yes -i "$key" -l "$user" "$host" "$@"
 }
 
-if [ $action = setup ]; then
+if [ $action = setup ] && [ -n "$public" ]; then
+  echo ">> Authorizing $named for $user on $host"
+  authorize_key "$public" "$user"
+  share_host_key
+  add_machine
+  echo ">> Done: $user@$host accepts $named. Give the dev container that holds its private key"
+  echo "   this checkout's .config, then check there with: ssh $user@$address true"
+  echo "     tar -C $(dirname "$config") -cf - .config | ssh <its machine> docker exec -i --user nixuser <its container> tar -C /repo2ree -xf -"
+elif [ $action = setup ]; then
   [ -e "$key" ] || ssh-keygen -t ed25519 -C "repo2ree-$user@$host" -f "$key"
   "${add[@]}" "$key"
   echo ">> Authorizing $key.pub for $user on $host"
@@ -147,6 +183,10 @@ if [ $action = setup ]; then
   share_host_key
   add_machine
   echo ">> Done: $user@$host accepts the key in your agent. Next, in the dev container: just gate-e2e-on $name"
+elif [ -n "$public" ]; then
+  echo ">> Revoking $named for $user on $host"
+  authorize_key --revoke "$blob" "$user"
+  echo ">> Done: $user@$host no longer lists $named. This checkout's .config is left as it is."
 else
   [ -e "$key.pub" ] || { echo "No key $key.pub for $host." >&2; exit 1; }
   read -r _ blob _ <"$key.pub"
